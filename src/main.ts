@@ -70,19 +70,19 @@ const profile = loadProfile();
 function applyGraphicsQuality(quality: GraphicsQuality): void {
   const nativeDpr = window.devicePixelRatio || 1;
   if (quality === 'fast') {
-    renderer.setPixelRatio(Math.min(nativeDpr, 0.78));
+    renderer.setPixelRatio(Math.min(nativeDpr, 0.85));
     renderer.shadowMap.enabled = false;
     stage.setShadowSettings(false, 512);
     stage.setCrowdDensity('medium');
-    particles.setDensity(0.35);
+    particles.setDensity(0.4);
   } else if (quality === 'balanced') {
     renderer.setPixelRatio(Math.min(nativeDpr, 1.0));
     renderer.shadowMap.enabled = true;
     stage.setShadowSettings(true, 512);
     stage.setCrowdDensity('full');
-    particles.setDensity(0.7);
+    particles.setDensity(0.75);
   } else {
-    renderer.setPixelRatio(Math.min(nativeDpr, 1.35));
+    renderer.setPixelRatio(Math.min(nativeDpr, 1.2));
     renderer.shadowMap.enabled = true;
     stage.setShadowSettings(true, 1024);
     stage.setCrowdDensity('full');
@@ -704,6 +704,8 @@ const ui = new GameUI(uiRoot, {
   },
   onChangeQuality: (quality: GraphicsQuality) => {
     profile.graphicsQuality = quality;
+    profile.graphicsLockedByUser = true;
+    lowFpsStreak = 0;
     saveProfile(profile);
     applyGraphicsQuality(quality);
     if (ui.getView() === 'menu') ui.renderMenu(profile, audio.isMuted());
@@ -1331,6 +1333,7 @@ let lastNow = performance.now();
 let fpsFrames = 0;
 let fpsClock = 0;
 let lowFpsStreak = 0;
+let fpsWarmupClock = 0;
 
 function animate(now: number): void {
   requestAnimationFrame(animate);
@@ -1339,14 +1342,17 @@ function animate(now: number): void {
 
   fpsFrames++;
   fpsClock += rawDt;
+  fpsWarmupClock += rawDt;
   if (fpsClock >= 0.5) {
     const fps = Math.round(fpsFrames / fpsClock);
     const drawCalls = renderer.info.render.calls;
     ui.updateFps(fps, drawCalls, profile.graphicsQuality);
 
-    if (fps < 26 && profile.graphicsQuality !== 'fast') {
+    // Only auto-downgrade for first-time players who haven't manually picked a Graphics Quality,
+    // after initial shader warmup, and only if sustained framerate is severely low (<18 FPS for 4s).
+    if (!profile.graphicsLockedByUser && !document.hidden && fpsWarmupClock > 4.0 && fps < 18 && profile.graphicsQuality !== 'fast') {
       lowFpsStreak++;
-      if (lowFpsStreak >= 4) {
+      if (lowFpsStreak >= 8) {
         lowFpsStreak = 0;
         profile.graphicsQuality = 'fast';
         saveProfile(profile);

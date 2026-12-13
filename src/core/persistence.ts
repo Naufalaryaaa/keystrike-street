@@ -53,6 +53,7 @@ export interface PlayerProfile {
   redeemedCodes: string[];
   audioMode: AudioMode;
   graphicsQuality: GraphicsQuality;
+  graphicsLockedByUser: boolean;
   cameraStyle: CameraStyle;
   showFps: boolean;
   showBlood: boolean;
@@ -91,6 +92,7 @@ const DEFAULT_PROFILE: PlayerProfile = {
   redeemedCodes: [],
   audioMode: 'adaptive',
   graphicsQuality: 'balanced',
+  graphicsLockedByUser: false,
   cameraStyle: 'brawler',
   showFps: true,
   showBlood: true,
@@ -217,6 +219,7 @@ export function loadProfile(): PlayerProfile {
         parsed.graphicsQuality === 'high'
           ? parsed.graphicsQuality
           : 'balanced',
+      graphicsLockedByUser: Boolean(parsed.graphicsLockedByUser),
       cameraStyle: parsed.cameraStyle === 'side' ? 'side' : 'brawler',
       showFps: typeof parsed.showFps === 'boolean' ? parsed.showFps : true,
       showBlood: typeof parsed.showBlood === 'boolean' ? parsed.showBlood : true,
