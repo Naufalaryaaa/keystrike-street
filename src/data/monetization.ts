@@ -31,7 +31,7 @@ export const SUPPORTER_COSTUME_IDS = [
  *      node -e "const hash=(r)=>{const s='KS26::'+r.trim().toUpperCase().replace(/\s+/g,'')+'::STREET';let a=0x811c9dc5,b=0x01000193;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,0x01000193)>>>0;b=Math.imul(b^(c+i*31),0x85ebca6b)>>>0;}return a.toString(16).padStart(8,'0')+'-'+b.toString(16).padStart(8,'0');}; console.log(hash('YOUR-NEW-CODE'));"
  */
 export const MONETIZATION_CONFIG = {
-  saweriaUrl: 'https://saweria.co/keystrike',
+  saweriaUrl: 'https://saweria.co/falinlove',
   supporterPackName: 'MYTHIC STREET VIP PACK',
   packPriceLabel: 'Rp 30.000',
   packPriceAmount: 30000,
