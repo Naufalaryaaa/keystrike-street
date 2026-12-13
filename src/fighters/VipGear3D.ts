@@ -652,50 +652,395 @@ function buildGoldSovereignChest(): THREE.Group {
 
 /**
  * ============================================================================
- * 5. CRIMSON ARMOR MK-88 (Iron Striker) — Armored Helmet, Arc Reactor & Twin Jet Thrusters!
+ * SUPERHERO MASK / HELMET SCULPTING & CANVAS TEXTURE HELPERS
+ * Calibrated directly to fighter_base.glb's Head bone local space:
+ * - Head center: (0, 0.115, 0.004), radius ~0.105
+ * - Fighter eyes: y = 0.094, x = ±0.044, z = 0.112
+ * - Crown top: y = 0.227
+ * ============================================================================
+ */
+function createSculptedHeadShell(
+  rx: number,
+  ry: number,
+  rz: number,
+  cy: number,
+  cz: number,
+  jawTaper = 0.15
+): THREE.BufferGeometry {
+  // phiStart = -PI/2 puts u = 0.5 dead center on +Z (front face) and hides the UV seam cleanly at -Z (back)!
+  const geo = new THREE.SphereGeometry(1, 32, 24, -Math.PI / 2, Math.PI * 2, 0, Math.PI);
+  const pos = geo.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const vx = pos.getX(i);
+    const vy = pos.getY(i);
+    const vz = pos.getZ(i);
+    const taper = vy < 0 ? 1 - jawTaper * Math.pow(-vy, 1.35) : 1;
+    pos.setXYZ(i, vx * rx * taper, cy + vy * ry, cz + vz * rz);
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Projects a 2D angular polygon ([ax, ay] in radians around front +Z) directly onto the sculpted head ellipsoid.
+ * Guarantees outward-facing triangle winding & zero flat box-corner clipping!
+ */
+function createCurvedHeadPatch(
+  contour: [number, number][],
+  rx: number,
+  ry: number,
+  rz: number,
+  cy: number,
+  cz: number,
+  jawTaper: number,
+  radialOffset: number
+): THREE.BufferGeometry {
+  const toWorld = (ax: number, ay: number): THREE.Vector3 => {
+    const vx = Math.sin(ax) * Math.cos(ay);
+    const vy = Math.sin(ay);
+    const vz = Math.cos(ax) * Math.cos(ay);
+    const taper = vy < 0 ? 1 - jawTaper * Math.pow(-vy, 1.35) : 1;
+    return new THREE.Vector3(
+      vx * (rx + radialOffset) * taper,
+      cy + vy * (ry + radialOffset),
+      cz + vz * (rz + radialOffset)
+    );
+  };
+
+  let cAx = 0;
+  let cAy = 0;
+  for (const [ax, ay] of contour) {
+    cAx += ax;
+    cAy += ay;
+  }
+  cAx /= contour.length;
+  cAy /= contour.length;
+
+  const centerPt = toWorld(cAx, cAy);
+  const outward = new THREE.Vector3(
+    Math.sin(cAx) * Math.cos(cAy),
+    Math.sin(cAy),
+    Math.cos(cAx) * Math.cos(cAy)
+  ).normalize();
+
+  const ringPts = contour.map(([ax, ay]) => toWorld(ax, ay));
+  const positions: number[] = [];
+  const e1 = new THREE.Vector3();
+  const e2 = new THREE.Vector3();
+  const cross = new THREE.Vector3();
+
+  for (let i = 0; i < ringPts.length; i++) {
+    const p1 = ringPts[i];
+    const p2 = ringPts[(i + 1) % ringPts.length];
+    e1.subVectors(p1, centerPt);
+    e2.subVectors(p2, centerPt);
+    cross.crossVectors(e1, e2);
+    if (cross.dot(outward) >= 0) {
+      positions.push(centerPt.x, centerPt.y, centerPt.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+    } else {
+      positions.push(centerPt.x, centerPt.y, centerPt.z, p2.x, p2.y, p2.z, p1.x, p1.y, p1.z);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+let ironMaskTexCache: THREE.CanvasTexture | null = null;
+let spiderMaskTexCache: THREE.CanvasTexture | null = null;
+let sentinelHelmetTexCache: THREE.CanvasTexture | null = null;
+
+function getIronMaskTexture(): THREE.CanvasTexture {
+  if (ironMaskTexCache) return ironMaskTexCache;
+  const W = 512;
+  const H = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+
+  // Rich metallic crimson helmet base
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#c81b24');
+  bg.addColorStop(0.5, '#b0141c');
+  bg.addColorStop(1, '#820c14');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const cx = W * 0.5; // u = 0.5 is dead front (+Z)!
+
+  // Subtle crimson mechanical seam lines on sides & crown
+  ctx.strokeStyle = '#33060a';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(cx - 88, 120); ctx.lineTo(cx - 122, 240); ctx.lineTo(cx - 96, 370);
+  ctx.moveTo(cx + 88, 120); ctx.lineTo(cx + 122, 240); ctx.lineTo(cx + 96, 370);
+  ctx.stroke();
+
+  // Iconic 24K Metallic Gold Faceplate with signature center crimson widow's peak!
+  const goldGrad = ctx.createLinearGradient(cx - 72, 135, cx + 72, 395);
+  goldGrad.addColorStop(0, '#ffe37a');
+  goldGrad.addColorStop(0.45, '#f5c030');
+  goldGrad.addColorStop(1, '#d49312');
+
+  ctx.beginPath();
+  // Start at top of crimson center widow's-peak dip on forehead
+  ctx.moveTo(cx, 198);
+  // Right forehead gold arch up & over brow
+  ctx.lineTo(cx + 18, 148);
+  ctx.lineTo(cx + 56, 152);
+  ctx.lineTo(cx + 76, 206);
+  // Sleek tapered cheek & jaw silhouette
+  ctx.lineTo(cx + 74, 274);
+  ctx.lineTo(cx + 52, 336);
+  ctx.lineTo(cx + 32, 382);
+  // Flat heroic chin base
+  ctx.lineTo(cx - 32, 382);
+  // Mirror left cheek & forehead arch
+  ctx.lineTo(cx - 52, 336);
+  ctx.lineTo(cx - 74, 274);
+  ctx.lineTo(cx - 76, 206);
+  ctx.lineTo(cx - 56, 152);
+  ctx.lineTo(cx - 18, 148);
+  ctx.closePath();
+  ctx.fillStyle = goldGrad;
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#111216';
+  ctx.stroke();
+
+  // Crimson center jaw-vent accent strip along bottom edge
+  ctx.fillStyle = '#9e1018';
+  ctx.beginPath();
+  ctx.moveTo(cx - 24, 384);
+  ctx.lineTo(cx + 24, 384);
+  ctx.lineTo(cx + 18, 412);
+  ctx.lineTo(cx - 18, 412);
+  ctx.closePath();
+  ctx.fill();
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = '#111216';
+  ctx.stroke();
+
+  // Sculpted armor brow & cheekbone contour panel lines inside gold faceplate
+  ctx.strokeStyle = '#5c3c06';
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  // Brow furrow crease
+  ctx.moveTo(cx - 56, 246); ctx.lineTo(cx - 11, 256); ctx.lineTo(cx, 252);
+  ctx.lineTo(cx + 11, 256); ctx.lineTo(cx + 56, 246);
+  // Cheekbone diagonal armor seams
+  ctx.moveTo(cx - 68, 286); ctx.lineTo(cx - 34, 318); ctx.lineTo(cx - 22, 380);
+  ctx.moveTo(cx + 68, 286); ctx.lineTo(cx + 34, 318); ctx.lineTo(cx + 22, 380);
+  ctx.stroke();
+
+  // Iconic horizontal dark mouth slit
+  ctx.fillStyle = '#15171d';
+  ctx.beginPath();
+  ctx.moveTo(cx - 21, 342);
+  ctx.lineTo(cx + 21, 342);
+  ctx.lineTo(cx + 16, 351);
+  ctx.lineTo(cx - 16, 351);
+  ctx.closePath();
+  ctx.fill();
+
+  // Recessed dark eye visor sockets aligned exactly behind 3D cyan slits (dx = 11..42px, y = 256..288px)
+  for (const sgn of [-1, 1]) {
+    ctx.fillStyle = '#0e131b';
+    ctx.beginPath();
+    ctx.moveTo(cx + sgn * 11, 270);
+    ctx.lineTo(cx + sgn * 39, 258);
+    ctx.lineTo(cx + sgn * 42, 276);
+    ctx.lineTo(cx + sgn * 14, 286);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  ironMaskTexCache = tex;
+  return tex;
+}
+
+function getSpiderMaskTexture(): THREE.CanvasTexture {
+  if (spiderMaskTexCache) return spiderMaskTexCache;
+  const W = 512;
+  const H = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+
+  // Vibrant classic comic crimson spider mask base
+  const bg = ctx.createRadialGradient(W * 0.5, H * 0.5, 20, W * 0.5, H * 0.5, 310);
+  bg.addColorStop(0, '#e32028');
+  bg.addColorStop(0.65, '#cc1820');
+  bg.addColorStop(1, '#9e1018');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Spiderweb center right on the nose bridge (u = 0.5, slightly below equator)
+  const cx = W * 0.5;
+  const cy = H * 0.54;
+  ctx.strokeStyle = '#101218';
+  ctx.lineWidth = 3.2;
+
+  const numSpokes = 16;
+  const maxR = 340;
+  // Radial web spokes
+  for (let i = 0; i < numSpokes; i++) {
+    const a = (i / numSpokes) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(a) * maxR, cy + Math.sin(a) * maxR);
+    ctx.stroke();
+  }
+
+  // Concentric scalloped spiderweb rings (authentic comic catenary sag!)
+  const rings = [24, 52, 84, 120, 160, 204, 252, 304];
+  ctx.lineWidth = 2.6;
+  for (const r of rings) {
+    ctx.beginPath();
+    for (let i = 0; i < numSpokes; i++) {
+      const a0 = (i / numSpokes) * Math.PI * 2;
+      const a1 = ((i + 1) / numSpokes) * Math.PI * 2;
+      const am = (a0 + a1) * 0.5;
+      const x0 = cx + Math.cos(a0) * r;
+      const y0 = cy + Math.sin(a0) * r;
+      const xm = cx + Math.cos(am) * (r * 0.88);
+      const ym = cy + Math.sin(am) * (r * 0.88);
+      const x1 = cx + Math.cos(a1) * r;
+      const y1 = cy + Math.sin(a1) * r;
+      if (i === 0) ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(xm, ym, x1, y1);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  spiderMaskTexCache = tex;
+  return tex;
+}
+
+function getSentinelHelmetTexture(): THREE.CanvasTexture {
+  if (sentinelHelmetTexCache) return sentinelHelmetTexCache;
+  const W = 512;
+  const H = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+
+  // Deep tactical cobalt-navy helmet finish
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#1c4ba3');
+  bg.addColorStop(0.55, '#133880');
+  bg.addColorStop(1, '#0d265c');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Crisp tactical armor seam lines & brow trim along bottom edge
+  ctx.strokeStyle = '#091633';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(0, H - 8); ctx.lineTo(W, H - 8);
+  ctx.moveTo(W * 0.34, 40); ctx.lineTo(W * 0.34, H);
+  ctx.moveTo(W * 0.66, 40); ctx.lineTo(W * 0.66, H);
+  ctx.stroke();
+
+  // Subtle silver tactical stitching along side ridges
+  ctx.strokeStyle = 'rgba(215, 234, 255, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath();
+  ctx.moveTo(W * 0.355, 50); ctx.lineTo(W * 0.355, H - 14);
+  ctx.moveTo(W * 0.645, 50); ctx.lineTo(W * 0.645, H - 14);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Iconic Bold Metallic-White Forehead 'A' Emblem dead center on front (+Z -> u = 0.5)
+  const cx = W * 0.5;
+  ctx.font = '900 88px "Arial Black", Impact, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = '#0a1428';
+  ctx.strokeText('A', cx, H * 0.72);
+  ctx.fillStyle = '#f5f8ff';
+  ctx.fillText('A', cx, H * 0.72);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  sentinelHelmetTexCache = tex;
+  return tex;
+}
+
+/**
+ * ============================================================================
+ * 5. CRIMSON ARMOR MK-88 (Iron Striker) — Sculpted Armored Helmet, Arc Reactor & Twin Jet Thrusters!
  * ============================================================================
  */
 function buildIronStrikerHead(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'VipHead_IronStriker';
 
-  const crimsonArmor = createToonMaterial({ color: 0xb8161f, emissive: 0x8f0d14, emissiveIntensity: 0.42 });
-  const goldPlate = createToonMaterial({ color: 0xf4c438, emissive: 0xd99000, emissiveIntensity: 0.52 });
-  const arcGlow = new THREE.MeshBasicMaterial({ color: 0x9cf7ff });
+  const helmetMat = createToonMaterial({
+    color: 0xffffff,
+    map: getIronMaskTexture(),
+    emissive: 0x5c110d,
+    emissiveIntensity: 0.24,
+  });
+  const crimsonArmor = createToonMaterial({ color: 0xb8161f, emissive: 0x8f0d14, emissiveIntensity: 0.36 });
+  const goldPlate = createToonMaterial({ color: 0xf4c438, emissive: 0xd99000, emissiveIntensity: 0.48 });
+  const arcGlow = new THREE.MeshBasicMaterial({ color: 0x9cf8ff });
 
-  // Sleek aerodynamic crimson helmet dome + crown ridge + side circular ear joints
+  const RX = 0.124;
+  const RY = 0.13;
+  const RZ = 0.131;
+  const CY = 0.116;
+  const CZ = 0.004;
+  const TAPER = 0.16;
+
+  // 1. Sleek sculpted anatomical helmet shell with razor-sharp gold faceplate texture!
+  const shellGeo = createSculptedHeadShell(RX, RY, RZ, CY, CZ, TAPER);
+  const shellMesh = new THREE.Mesh(shellGeo, helmetMat);
+  attachInkOutline(shellMesh, 0.0065, 0x0b0c10);
+  g.add(shellMesh);
+
+  // 2. Low-profile aerodynamic center crown ridge & circular side ear actuator pods
   const crimsonParts: THREE.BufferGeometry[] = [
-    sphere(0.116, 0, 0.118, 0.002, 1.03, 1.06, 1.08, 12, 10),
-    // Center crown ridge crest
-    box(0.044, 0.024, 0.175, 0, 0.228, -0.012, -0.08, 0, 0),
-    // Side ear actuator pods
-    cyl(0.034, 0.034, 0.028, -0.118, 0.106, -0.004, 0, 0, Math.PI / 2, 10),
-    cyl(0.034, 0.034, 0.028, 0.118, 0.106, -0.004, 0, 0, Math.PI / 2, 10),
-    // Rear neck armor plate
-    box(0.14, 0.072, 0.042, 0, 0.042, -0.092, 0.2, 0, 0),
+    box(0.036, 0.018, 0.165, 0, 0.242, -0.012, -0.08, 0, 0),
+    cyl(0.032, 0.032, 0.022, -0.123, 0.104, -0.004, 0, 0, Math.PI / 2, 12),
+    cyl(0.032, 0.032, 0.022, 0.123, 0.104, -0.004, 0, 0, Math.PI / 2, 12),
   ];
-  addMerged(g, crimsonParts, crimsonArmor, 0.0065);
+  addMerged(g, crimsonParts, crimsonArmor, 0.005);
 
-  // Iconic sculpted 24K Gold Faceplate (forehead brow + cheeks + angular chin jaw!)
   const goldParts: THREE.BufferGeometry[] = [
-    // Forehead gold brow plate
-    box(0.132, 0.056, 0.038, 0, 0.162, 0.108, -0.16, 0, 0),
-    // Cheek & nose bridge armor mask
-    box(0.144, 0.068, 0.042, 0, 0.098, 0.106, 0.04, 0, 0),
-    // Tapered heroic chin jaw plate
-    box(0.096, 0.052, 0.038, 0, 0.042, 0.102, 0.18, 0, 0),
-    // Gold ear trim rings
-    cyl(0.022, 0.022, 0.034, -0.122, 0.106, -0.004, 0, 0, Math.PI / 2, 10),
-    cyl(0.022, 0.022, 0.034, 0.122, 0.106, -0.004, 0, 0, Math.PI / 2, 10),
+    cyl(0.02, 0.02, 0.028, -0.126, 0.104, -0.004, 0, 0, Math.PI / 2, 12),
+    cyl(0.02, 0.02, 0.028, 0.126, 0.104, -0.004, 0, 0, Math.PI / 2, 12),
   ];
-  addMerged(g, goldParts, goldPlate, 0.0055);
+  addMerged(g, goldParts, goldPlate, 0.004);
 
-  // Glowing electric cyan-white angular visor eyes!
-  const eyeParts: THREE.BufferGeometry[] = [
-    box(0.048, 0.017, 0.016, -0.042, 0.118, 0.128, 0, 0.16, -0.08),
-    box(0.048, 0.017, 0.016, 0.042, 0.118, 0.128, 0, -0.16, 0.08),
-  ];
-  addMerged(g, eyeParts, arcGlow, 0);
+  // 3. Curved 3D glowing electric cyan-white visor eye slits hugging the exact helmet curvature!
+  const eyeGeos: THREE.BufferGeometry[] = [];
+  for (const sgn of [-1, 1] as const) {
+    const slit: [number, number][] = [
+      [sgn * 0.17, -0.105],
+      [sgn * 0.44, -0.045],
+      [sgn * 0.47, -0.105],
+      [sgn * 0.2, -0.155],
+    ];
+    eyeGeos.push(createCurvedHeadPatch(slit, RX, RY, RZ, CY, CZ, TAPER, 0.0045));
+  }
+  addMerged(g, eyeGeos, arcGlow, 0);
 
   return g;
 }
@@ -755,44 +1100,76 @@ function buildIronStrikerChest(): THREE.Group {
 
 /**
  * ============================================================================
- * 6. STREET ARACHNID — Iconic Expressive White-Lens Mask + 3D Spider Chest & Back Crest!
+ * 6. STREET ARACHNID — Seamless Webbed Mask + Curved Comic White Spider Lenses!
  * ============================================================================
  */
 function buildStreetArachnidHead(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'VipHead_StreetArachnid';
 
-  const webCrimson = createToonMaterial({ color: 0xd41c24, emissive: 0x9c0e18, emissiveIntensity: 0.38 });
-  const inkBlack = createToonMaterial({ color: 0x111218, emissive: 0x0b2a66, emissiveIntensity: 0.25 });
-  const lensWhite = new THREE.MeshBasicMaterial({ color: 0xf8fbff });
+  const maskMat = createToonMaterial({
+    color: 0xffffff,
+    map: getSpiderMaskTexture(),
+    emissive: 0x6b0b12,
+    emissiveIntensity: 0.24,
+  });
+  const inkBlack = new THREE.MeshBasicMaterial({ color: 0x0b0c10 });
+  const lensWhite = new THREE.MeshBasicMaterial({ color: 0xfafdff });
 
-  // Form-fitting crimson spider mask enveloping the full head
-  const maskParts: THREE.BufferGeometry[] = [
-    sphere(0.115, 0, 0.116, 0.004, 1.01, 1.05, 1.05, 14, 12),
-  ];
-  addMerged(g, maskParts, webCrimson, 0.0065);
+  const RX = 0.122;
+  const RY = 0.128;
+  const RZ = 0.129;
+  const CY = 0.116;
+  const CZ = 0.004;
+  const TAPER = 0.16;
 
-  // Bold expressive black eye frames + stylized web contour seams
-  const frameParts: THREE.BufferGeometry[] = [
-    // Left & Right oversized angled black eye sockets (expressive comic spider lenses!)
-    sphere(0.05, -0.048, 0.122, 0.104, 1.05, 0.68, 0.38, 10, 8),
-    sphere(0.05, 0.048, 0.122, 0.104, 1.05, 0.68, 0.38, 10, 8),
-    // Sharp outer swept corners on eye frames
-    box(0.055, 0.032, 0.022, -0.064, 0.136, 0.106, 0, 0.42, 0.36),
-    box(0.055, 0.032, 0.022, 0.064, 0.136, 0.106, 0, -0.42, -0.36),
-    // Subtle forehead web-center ridge
-    box(0.01, 0.068, 0.014, 0, 0.168, 0.114, -0.34, 0, 0),
-  ];
-  addMerged(g, frameParts, inkBlack, 0.003);
+  // 1. Sleek full-head crimson spiderweb mask (smoothly contoured jawline, zero clipping!)
+  const maskGeo = createSculptedHeadShell(RX, RY, RZ, CY, CZ, TAPER);
+  const maskMesh = new THREE.Mesh(maskGeo, maskMat);
+  attachInkOutline(maskMesh, 0.0065, 0x0b0c10);
+  g.add(maskMesh);
 
-  // Glossy luminous white spider lenses sitting cleanly inside the black frames!
-  const whiteParts: THREE.BufferGeometry[] = [
-    sphere(0.038, -0.049, 0.123, 0.115, 1.04, 0.62, 0.32, 10, 8),
-    sphere(0.038, 0.049, 0.123, 0.115, 1.04, 0.62, 0.32, 10, 8),
-    box(0.04, 0.02, 0.016, -0.062, 0.134, 0.114, 0, 0.42, 0.36),
-    box(0.04, 0.02, 0.016, 0.062, 0.134, 0.114, 0, -0.42, -0.36),
+  // 2. Iconic expressive curved Spider-Man lenses projected smoothly onto the mask ellipsoid!
+  const outerFrames: THREE.BufferGeometry[] = [];
+  const innerLenses: THREE.BufferGeometry[] = [];
+
+  // Smooth expressive comic teardrop-wing eye silhouette in angular radians [ax, ay]
+  const baseLens: [number, number][] = [
+    [0.095, -0.165], // sharp inner corner by nose bridge
+    [0.19, -0.225],  // rounded lower inner cheek
+    [0.34, -0.22],   // lower outer curve
+    [0.48, -0.135],  // outer cheek sweep
+    [0.59, 0.035],   // rising outer edge
+    [0.61, 0.125],   // sharp heroic upper-outer wingtip!
+    [0.47, 0.105],   // upper brow arch
+    [0.32, 0.035],   // fierce angled upper brow
+    [0.19, -0.055],  // curving down to nose bridge
   ];
-  addMerged(g, whiteParts, lensWhite, 0);
+
+  // Compute centroid for clean inner-lens inset
+  let cX = 0;
+  let cY = 0;
+  for (const [ax, ay] of baseLens) {
+    cX += ax;
+    cY += ay;
+  }
+  cX /= baseLens.length;
+  cY /= baseLens.length;
+
+  const innerBase: [number, number][] = baseLens.map(([ax, ay]) => [
+    cX + (ax - cX) * 0.72,
+    cY + (ay - cY) * 0.7,
+  ]);
+
+  for (const sgn of [-1, 1] as const) {
+    const outerPts: [number, number][] = baseLens.map(([ax, ay]) => [sgn * ax, ay]);
+    const innerPts: [number, number][] = innerBase.map(([ax, ay]) => [sgn * ax, ay]);
+    outerFrames.push(createCurvedHeadPatch(outerPts, RX, RY, RZ, CY, CZ, TAPER, 0.0032));
+    innerLenses.push(createCurvedHeadPatch(innerPts, RX, RY, RZ, CY, CZ, TAPER, 0.0058));
+  }
+
+  addMerged(g, outerFrames, inkBlack, 0);
+  addMerged(g, innerLenses, lensWhite, 0);
 
   return g;
 }
@@ -840,55 +1217,85 @@ function buildStreetArachnidChest(): THREE.Group {
 
 /**
  * ============================================================================
- * 7. CAPTAIN SENTINEL — Winged Tactical Helmet, Chest Star & 3D Layered Vibranium Shield on Back!
+ * 7. CAPTAIN SENTINEL — Open-Face Winged Tactical Helmet (Eyes & Jaw Cleanly Visible!) + 3D Shield!
  * ============================================================================
  */
 function buildCaptainSentinelHead(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'VipHead_CaptainSentinel';
 
-  const heroBlue = createToonMaterial({ color: 0x133880, emissive: 0x0b2a78, emissiveIntensity: 0.42 });
-  const silverWhite = createToonMaterial({ color: 0xf4f7fc, emissive: 0x7cb8ff, emissiveIntensity: 0.42 });
-  const leatherStrap = createToonMaterial({ color: 0x3b2416 });
+  const domeMat = createToonMaterial({
+    color: 0xffffff,
+    map: getSentinelHelmetTexture(),
+    emissive: 0x0a2260,
+    emissiveIntensity: 0.26,
+    side: THREE.DoubleSide,
+  });
+  const cowlBlue = createToonMaterial({
+    color: 0x133880,
+    emissive: 0x0a2468,
+    emissiveIntensity: 0.34,
+    side: THREE.DoubleSide,
+  });
+  const silverWhite = createToonMaterial({ color: 0xf5f8ff, emissive: 0x8cc8ff, emissiveIntensity: 0.42 });
+  const leatherStrap = createToonMaterial({ color: 0x452716 });
 
-  // Tactical cobalt-navy helmet dome leaving lower jaw & eyes heroically visible!
-  const blueParts: THREE.BufferGeometry[] = [
-    sphere(0.118, 0, 0.14, -0.008, 1.03, 0.88, 1.06, 12, 10),
-    // Side temple & cheek armor flaps
-    box(0.028, 0.095, 0.095, -0.106, 0.102, -0.005, 0, 0, 0.1),
-    box(0.028, 0.095, 0.095, 0.106, 0.102, -0.005, 0, 0, -0.1),
-    // Brow shield visor rim
-    box(0.186, 0.036, 0.055, 0, 0.158, 0.092, -0.12, 0, 0),
-    // Nose bridge guard
-    box(0.022, 0.044, 0.026, 0, 0.122, 0.114),
-    // Back tactical skull plate
-    box(0.165, 0.12, 0.06, 0, 0.092, -0.094, 0.14, 0, 0),
-  ];
-  addMerged(g, blueParts, heroBlue, 0.006);
+  // 1. Smooth hemispherical upper helmet dome sitting cleanly ABOVE the eyes (rim at y = 0.122, eyes at y = 0.094!)
+  const domeGeo = new THREE.SphereGeometry(1, 32, 16, -Math.PI / 2, Math.PI * 2, 0, Math.PI * 0.49);
+  domeGeo.scale(0.123, 0.124, 0.129);
+  domeGeo.translate(0, 0.122, 0.002);
+  const domeMesh = new THREE.Mesh(domeGeo, domeMat);
+  attachInkOutline(domeMesh, 0.0055, 0x0b0c10);
+  g.add(domeMesh);
 
-  // Iconic White/Silver Swept Temple Wings + Forehead 'A' Chevron Emblem!
-  const whiteParts: THREE.BufferGeometry[] = [
-    // Forehead sculpted 'A' / chevron star crest
-    box(0.014, 0.048, 0.016, -0.013, 0.172, 0.118, -0.16, 0, -0.24),
-    box(0.014, 0.048, 0.016, 0.013, 0.172, 0.118, -0.16, 0, 0.24),
-    box(0.032, 0.011, 0.016, 0, 0.164, 0.118, -0.16, 0, 0),
-  ];
-  // Sculpted temple wing fins flaring back on both sides
-  for (const sgn of [-1, 1]) {
-    whiteParts.push(
-      box(0.014, 0.03, 0.088, sgn * 0.126, 0.148, -0.008, 0.26, sgn * 0.18, sgn * 0.14),
-      box(0.012, 0.022, 0.068, sgn * 0.125, 0.124, -0.012, 0.16, sgn * 0.16, sgn * 0.1)
+  // 2. Smooth back & ear-guard tactical shell (leaves front face ±50° 100% OPEN so eyes, nose & mouth show cleanly!)
+  const cowlGeo = new THREE.SphereGeometry(
+    1,
+    24,
+    12,
+    Math.PI * 0.78,
+    Math.PI * 1.44,
+    Math.PI * 0.46,
+    Math.PI * 0.4
+  );
+  cowlGeo.scale(0.122, 0.124, 0.128);
+  cowlGeo.translate(0, 0.122, 0.002);
+  const cowlMesh = new THREE.Mesh(cowlGeo, cowlBlue);
+  attachInkOutline(cowlMesh, 0.005, 0x0b0c10);
+  g.add(cowlMesh);
+
+  // 3. Sleek sculpted 3D swept-back silver-white temple wings (real feathered wing Shape!)
+  const wingShape = new THREE.Shape();
+  wingShape.moveTo(0, 0);
+  wingShape.lineTo(0.072, 0.038);
+  wingShape.lineTo(0.056, 0.012);
+  wingShape.lineTo(0.076, 0.006);
+  wingShape.lineTo(0.048, -0.012);
+  wingShape.lineTo(0.06, -0.024);
+  wingShape.lineTo(0.004, -0.022);
+  wingShape.closePath();
+
+  const wingParts: THREE.BufferGeometry[] = [];
+  for (const sgn of [-1, 1] as const) {
+    const wGeo = normGeo(
+      new THREE.ExtrudeGeometry(wingShape, { depth: 0.008, bevelEnabled: false, curveSegments: 4 })
     );
+    wGeo.translate(0, 0, -0.004);
+    // Orient wing so +X of shape sweeps BACKWARD along -Z and flares cleanly OUTWARD away from helmet!
+    wGeo.rotateY(Math.PI / 2);
+    wGeo.rotateY(-sgn * 0.16);
+    wGeo.rotateZ(sgn * 0.1);
+    wGeo.translate(sgn * 0.123, 0.15, 0.022);
+    wingParts.push(wGeo);
   }
-  addMerged(g, whiteParts, silverWhite, 0.004);
+  addMerged(g, wingParts, silverWhite, 0.0035);
 
-  // Tactical leather chin strap
-  const strapParts: THREE.BufferGeometry[] = [
-    box(0.018, 0.072, 0.026, -0.095, 0.048, 0.03, 0.28, 0, -0.22),
-    box(0.018, 0.072, 0.026, 0.095, 0.048, 0.03, 0.28, 0, 0.22),
-    box(0.11, 0.018, 0.028, 0, 0.016, 0.065),
-  ];
-  addMerged(g, strapParts, leatherStrap, 0.003);
+  // 4. Neat thin curved tactical leather chin-strap hugging the jawline (no chunky blocks!)
+  const strapArc = normGeo(new THREE.TorusGeometry(0.105, 0.0075, 6, 20, Math.PI));
+  strapArc.rotateZ(Math.PI); // arch curves downward under the chin
+  strapArc.rotateX(-0.48);   // angle forward under jawline
+  strapArc.translate(0, 0.102, 0.012);
+  addMerged(g, [strapArc], leatherStrap, 0.0025);
 
   return g;
 }
