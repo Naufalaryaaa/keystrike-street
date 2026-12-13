@@ -1,17 +1,28 @@
-export type HitFxTheme = 'classic' | 'gold' | 'neon' | 'crimson';
+export type HitFxTheme =
+  | 'classic'
+  | 'gold'
+  | 'neon'
+  | 'crimson'
+  | 'repulsor'
+  | 'web_zap'
+  | 'shield_clang';
 
 export interface HitFxThemeOption {
   id: HitFxTheme;
   label: string;
   swatch: string;
   supporterOnly: boolean;
+  packRequired?: 'mythic_vip' | 'superhero_pack' | 'any_vip';
 }
 
 export const HIT_FX_THEME_OPTIONS: HitFxThemeOption[] = [
   { id: 'classic', label: 'Classic', swatch: '#f2b329', supporterOnly: false },
-  { id: 'gold', label: '24K Gold', swatch: '#ffd54f', supporterOnly: true },
-  { id: 'neon', label: 'Cyber Neon', swatch: '#38e8ff', supporterOnly: true },
-  { id: 'crimson', label: 'Blood Ink', swatch: '#e62e36', supporterOnly: true },
+  { id: 'gold', label: '24K Gold', swatch: '#ffd54f', supporterOnly: true, packRequired: 'any_vip' },
+  { id: 'neon', label: 'Cyber Neon', swatch: '#38e8ff', supporterOnly: true, packRequired: 'any_vip' },
+  { id: 'crimson', label: 'Blood Ink', swatch: '#e62e36', supporterOnly: true, packRequired: 'any_vip' },
+  { id: 'repulsor', label: 'Repulsor Blast', swatch: '#6ef4ff', supporterOnly: true, packRequired: 'superhero_pack' },
+  { id: 'web_zap', label: 'Web Zap', swatch: '#2b7cff', supporterOnly: true, packRequired: 'superhero_pack' },
+  { id: 'shield_clang', label: 'Shield Clang', swatch: '#e63946', supporterOnly: true, packRequired: 'superhero_pack' },
 ];
 
 export type VipPackId = 'mythic_vip' | 'superhero_pack' | 'ultimate_bundle';

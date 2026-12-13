@@ -653,29 +653,61 @@ function buildGoldSovereignChest(): THREE.Group {
 /**
  * ============================================================================
  * SUPERHERO MASK / HELMET SCULPTING & CANVAS TEXTURE HELPERS
- * Calibrated directly to fighter_base.glb's Head bone local space:
- * - Head center: (0, 0.115, 0.004), radius ~0.105
- * - Fighter eyes: y = 0.094, x = ±0.044, z = 0.112
- * - Crown top: y = 0.227
+ * Measured directly from fighter_base.glb vertex buffers (Head bone local space):
+ * - Neck/chin bottom (y = -0.04): x <= 0.051, z = -0.046..+0.081
+ * - Chin & jaw       (y =  0.00): x <= 0.068, z = -0.063..+0.111
+ * - Mouth & cheeks   (y =  0.04): x <= 0.106, z = -0.081..+0.123
+ * - Eyes & nose      (y =  0.08): x <= 0.107, z = -0.101..+0.127 (eyes x=±0.043, z=0.110)
+ * - Forehead         (y =  0.12..0.16): x <= 0.089, z = -0.108..+0.112
+ * - Crown            (y =  0.20..0.24): x <= 0.074, z = -0.095..+0.083
  * ============================================================================
  */
+function evalSculptedHeadPoint(
+  vx: number,
+  vy: number,
+  vz: number,
+  rx: number,
+  ry: number,
+  rz: number,
+  cy: number,
+  cz: number,
+  jawTaper: number,
+  radialOffset = 0
+): THREE.Vector3 {
+  const taper = vy < 0 ? 1 - jawTaper * Math.pow(-vy, 1.45) : 1;
+  // Forward chin/jaw contour bulge so the fighter's real chin (y=0.00, z=+0.111) NEVER pokes out!
+  const chinBand = vy < 0.05 && vz > 0 ? Math.exp(-Math.pow((vy + 0.56) / 0.36, 2)) * vz : 0;
+  const px = vx * (rx + radialOffset) * taper;
+  const py = cy + vy * (ry + radialOffset);
+  const pz = cz + vz * (rz + radialOffset) + chinBand * 0.026;
+  return new THREE.Vector3(px, py, pz);
+}
+
 function createSculptedHeadShell(
   rx: number,
   ry: number,
   rz: number,
   cy: number,
   cz: number,
-  jawTaper = 0.15
+  jawTaper = 0.1
 ): THREE.BufferGeometry {
   // phiStart = -PI/2 puts u = 0.5 dead center on +Z (front face) and hides the UV seam cleanly at -Z (back)!
   const geo = new THREE.SphereGeometry(1, 32, 24, -Math.PI / 2, Math.PI * 2, 0, Math.PI);
   const pos = geo.getAttribute('position') as THREE.BufferAttribute;
   for (let i = 0; i < pos.count; i++) {
-    const vx = pos.getX(i);
-    const vy = pos.getY(i);
-    const vz = pos.getZ(i);
-    const taper = vy < 0 ? 1 - jawTaper * Math.pow(-vy, 1.35) : 1;
-    pos.setXYZ(i, vx * rx * taper, cy + vy * ry, cz + vz * rz);
+    const pt = evalSculptedHeadPoint(
+      pos.getX(i),
+      pos.getY(i),
+      pos.getZ(i),
+      rx,
+      ry,
+      rz,
+      cy,
+      cz,
+      jawTaper,
+      0
+    );
+    pos.setXYZ(i, pt.x, pt.y, pt.z);
   }
   pos.needsUpdate = true;
   geo.computeVertexNormals();
@@ -700,12 +732,7 @@ function createCurvedHeadPatch(
     const vx = Math.sin(ax) * Math.cos(ay);
     const vy = Math.sin(ay);
     const vz = Math.cos(ax) * Math.cos(ay);
-    const taper = vy < 0 ? 1 - jawTaper * Math.pow(-vy, 1.35) : 1;
-    return new THREE.Vector3(
-      vx * (rx + radialOffset) * taper,
-      cy + vy * (ry + radialOffset),
-      cz + vz * (rz + radialOffset)
-    );
+    return evalSculptedHeadPoint(vx, vy, vz, rx, ry, rz, cy, cz, jawTaper, radialOffset);
   };
 
   let cAx = 0;
@@ -1002,41 +1029,41 @@ function buildIronStrikerHead(): THREE.Group {
   const goldPlate = createToonMaterial({ color: 0xf4c438, emissive: 0xd99000, emissiveIntensity: 0.48 });
   const arcGlow = new THREE.MeshBasicMaterial({ color: 0x9cf8ff });
 
-  const RX = 0.124;
-  const RY = 0.13;
-  const RZ = 0.131;
-  const CY = 0.116;
-  const CZ = 0.004;
-  const TAPER = 0.16;
+  const RX = 0.121;
+  const RY = 0.149;
+  const RZ = 0.135;
+  const CY = 0.102;
+  const CZ = 0.008;
+  const TAPER = 0.1;
 
-  // 1. Sleek sculpted anatomical helmet shell with razor-sharp gold faceplate texture!
+  // 1. Sleek sculpted anatomical helmet shell enclosing 100% of head, nose & chin with razor-sharp gold faceplate!
   const shellGeo = createSculptedHeadShell(RX, RY, RZ, CY, CZ, TAPER);
   const shellMesh = new THREE.Mesh(shellGeo, helmetMat);
-  attachInkOutline(shellMesh, 0.0065, 0x0b0c10);
+  attachInkOutline(shellMesh, 0.006, 0x0b0c10);
   g.add(shellMesh);
 
   // 2. Low-profile aerodynamic center crown ridge & circular side ear actuator pods
   const crimsonParts: THREE.BufferGeometry[] = [
-    box(0.036, 0.018, 0.165, 0, 0.242, -0.012, -0.08, 0, 0),
-    cyl(0.032, 0.032, 0.022, -0.123, 0.104, -0.004, 0, 0, Math.PI / 2, 12),
-    cyl(0.032, 0.032, 0.022, 0.123, 0.104, -0.004, 0, 0, Math.PI / 2, 12),
+    box(0.036, 0.018, 0.165, 0, 0.246, -0.006, -0.08, 0, 0),
+    cyl(0.031, 0.031, 0.022, -0.121, 0.095, 0.0, 0, 0, Math.PI / 2, 12),
+    cyl(0.031, 0.031, 0.022, 0.121, 0.095, 0.0, 0, 0, Math.PI / 2, 12),
   ];
   addMerged(g, crimsonParts, crimsonArmor, 0.005);
 
   const goldParts: THREE.BufferGeometry[] = [
-    cyl(0.02, 0.02, 0.028, -0.126, 0.104, -0.004, 0, 0, Math.PI / 2, 12),
-    cyl(0.02, 0.02, 0.028, 0.126, 0.104, -0.004, 0, 0, Math.PI / 2, 12),
+    cyl(0.019, 0.019, 0.028, -0.124, 0.095, 0.0, 0, 0, Math.PI / 2, 12),
+    cyl(0.019, 0.019, 0.028, 0.124, 0.095, 0.0, 0, 0, Math.PI / 2, 12),
   ];
   addMerged(g, goldParts, goldPlate, 0.004);
 
-  // 3. Curved 3D glowing electric cyan-white visor eye slits hugging the exact helmet curvature!
+  // 3. Curved 3D glowing electric cyan-white visor eye slits aligned at exact eye height (y ≈ 0.085)!
   const eyeGeos: THREE.BufferGeometry[] = [];
   for (const sgn of [-1, 1] as const) {
     const slit: [number, number][] = [
-      [sgn * 0.17, -0.105],
-      [sgn * 0.44, -0.045],
-      [sgn * 0.47, -0.105],
-      [sgn * 0.2, -0.155],
+      [sgn * 0.16, -0.095],
+      [sgn * 0.43, -0.035],
+      [sgn * 0.46, -0.095],
+      [sgn * 0.19, -0.145],
     ];
     eyeGeos.push(createCurvedHeadPatch(slit, RX, RY, RZ, CY, CZ, TAPER, 0.0045));
   }
@@ -1054,44 +1081,45 @@ function buildIronStrikerChest(): THREE.Group {
   const darkMetal = createToonMaterial({ color: 0x1c202a, emissive: 0x0e6e8f, emissiveIntensity: 0.35 });
   const arcGlow = new THREE.MeshBasicMaterial({ color: 0x8ef7ff });
 
-  // Sculpted Crimson Armored Shoulder Pauldrons + Chest Plates + Back Jet Housing
+  // Measured Mat_Torso surface: front z = +0.158..+0.165 (y = 0.05..0.10), back z = -0.144!
+  // Sculpted Crimson Armored Shoulder Pauldrons + Chest Plates + Back Flight Pack (100% clear of torso!)
   const crimsonParts: THREE.BufferGeometry[] = [
-    sphere(0.094, -0.205, 0.168, 0.0, 1.15, 0.72, 1.05, 10, 8),
-    sphere(0.094, 0.205, 0.168, 0.0, 1.15, 0.72, 1.05, 10, 8),
-    // Angled crimson pec armor plates framing the Arc Reactor
-    box(0.095, 0.105, 0.032, -0.082, 0.108, 0.132, 0, -0.22, -0.08),
-    box(0.095, 0.105, 0.032, 0.082, 0.108, 0.132, 0, 0.22, 0.08),
-    // Sleek sculpted back spine flight pack
-    box(0.16, 0.22, 0.052, 0, 0.11, -0.138, 0.06, 0, 0),
+    sphere(0.095, -0.206, 0.172, 0.0, 1.15, 0.72, 1.05, 10, 8),
+    sphere(0.095, 0.206, 0.172, 0.0, 1.15, 0.72, 1.05, 10, 8),
+    // Angled sculpted crimson pectoral plates sitting cleanly proud outside Mat_Torso
+    box(0.092, 0.095, 0.026, -0.088, 0.092, 0.158, -0.14, -0.28, -0.08),
+    box(0.092, 0.095, 0.026, 0.088, 0.092, 0.158, -0.14, 0.28, 0.08),
+    // Sleek sculpted back spine flight pack sitting cleanly outside back (z = -0.156)
+    box(0.162, 0.22, 0.048, 0, 0.105, -0.156, 0.06, 0, 0),
     // Twin angled wing-flap stabilizers on back pack
-    box(0.11, 0.16, 0.02, -0.125, 0.155, -0.162, 0.14, -0.32, 0.38),
-    box(0.11, 0.16, 0.02, 0.125, 0.155, -0.162, 0.14, 0.32, -0.38),
+    box(0.115, 0.16, 0.02, -0.128, 0.155, -0.18, 0.14, -0.34, 0.38),
+    box(0.115, 0.16, 0.02, 0.128, 0.155, -0.18, 0.14, 0.34, -0.38),
   ];
   addMerged(g, crimsonParts, crimsonArmor, 0.006);
 
-  // Gold Reactor Rim + Collar Trim + Shoulder Accent Strips
+  // Gold Reactor Rim (front z = +0.168) + Collar Trim + Shoulder Accent Strips + Back Thrusters
   const goldParts: THREE.BufferGeometry[] = [
-    cyl(0.056, 0.056, 0.024, 0, 0.105, 0.144, Math.PI / 2, 0, 0, 12),
-    box(0.165, 0.028, 0.044, 0, 0.212, -0.118, 0.24, 0, 0),
-    box(0.055, 0.022, 0.082, -0.205, 0.218, 0, 0, 0, 0.25),
-    box(0.055, 0.022, 0.082, 0.205, 0.218, 0, 0, 0, -0.25),
+    cyl(0.058, 0.062, 0.022, 0, 0.088, 0.166, Math.PI / 2 - 0.12, 0, 0, 14),
+    box(0.165, 0.028, 0.044, 0, 0.212, -0.132, 0.24, 0, 0),
+    box(0.055, 0.022, 0.082, -0.206, 0.222, 0, 0, 0, 0.25),
+    box(0.055, 0.022, 0.082, 0.206, 0.222, 0, 0, 0, -0.25),
     // Twin back thruster housings
-    cyl(0.036, 0.048, 0.12, -0.062, 0.052, -0.168, 0.36, 0, 0.12, 10),
-    cyl(0.036, 0.048, 0.12, 0.062, 0.052, -0.168, 0.36, 0, -0.12, 10),
+    cyl(0.036, 0.048, 0.12, -0.062, 0.048, -0.186, 0.36, 0, 0.12, 10),
+    cyl(0.036, 0.048, 0.12, 0.062, 0.048, -0.186, 0.36, 0, -0.12, 10),
   ];
   addMerged(g, goldParts, goldPlate, 0.0055);
 
   const darkParts: THREE.BufferGeometry[] = [
-    cyl(0.044, 0.044, 0.026, 0, 0.105, 0.147, Math.PI / 2, 0, 0, 12),
+    cyl(0.046, 0.048, 0.024, 0, 0.088, 0.17, Math.PI / 2 - 0.12, 0, 0, 14),
   ];
   addMerged(g, darkParts, darkMetal, 0.003);
 
-  // Blazing Cyan-White Arc Reactor Core + Back Twin Plasma Thruster Nozzles!
+  // Blazing Cyan-White Arc Reactor Core (proud at z = +0.175!) + Back Twin Plasma Thruster Nozzles!
   const glowParts: THREE.BufferGeometry[] = [
-    cyl(0.035, 0.035, 0.03, 0, 0.105, 0.152, Math.PI / 2, 0, 0, 12),
+    cyl(0.037, 0.037, 0.026, 0, 0.088, 0.174, Math.PI / 2 - 0.12, 0, 0, 14),
     // Back thruster exhaust cones
-    cone(0.032, 0.12, -0.068, -0.038, -0.195, Math.PI + 0.36, 0, 0.12, 8),
-    cone(0.032, 0.12, 0.068, -0.038, -0.195, Math.PI + 0.36, 0, -0.12, 8),
+    cone(0.032, 0.12, -0.068, -0.042, -0.212, Math.PI + 0.36, 0, 0.12, 8),
+    cone(0.032, 0.12, 0.068, -0.042, -0.212, Math.PI + 0.36, 0, -0.12, 8),
   ];
   addMerged(g, glowParts, arcGlow, 0.003);
 
@@ -1100,7 +1128,7 @@ function buildIronStrikerChest(): THREE.Group {
 
 /**
  * ============================================================================
- * 6. STREET ARACHNID — Seamless Webbed Mask + Curved Comic White Spider Lenses!
+ * 6. STREET ARACHNID — Seamless Webbed Full-Head Mask (Chin-Safe!) + Curved Comic White Lenses!
  * ============================================================================
  */
 function buildStreetArachnidHead(): THREE.Group {
@@ -1116,34 +1144,34 @@ function buildStreetArachnidHead(): THREE.Group {
   const inkBlack = new THREE.MeshBasicMaterial({ color: 0x0b0c10 });
   const lensWhite = new THREE.MeshBasicMaterial({ color: 0xfafdff });
 
-  const RX = 0.122;
-  const RY = 0.128;
-  const RZ = 0.129;
-  const CY = 0.116;
-  const CZ = 0.004;
-  const TAPER = 0.16;
+  const RX = 0.119;
+  const RY = 0.148;
+  const RZ = 0.134;
+  const CY = 0.102;
+  const CZ = 0.008;
+  const TAPER = 0.1;
 
-  // 1. Sleek full-head crimson spiderweb mask (smoothly contoured jawline, zero clipping!)
+  // 1. Sleek full-head crimson spiderweb mask completely enclosing chin, jaw, nose, ears & crown!
   const maskGeo = createSculptedHeadShell(RX, RY, RZ, CY, CZ, TAPER);
   const maskMesh = new THREE.Mesh(maskGeo, maskMat);
-  attachInkOutline(maskMesh, 0.0065, 0x0b0c10);
+  attachInkOutline(maskMesh, 0.006, 0x0b0c10);
   g.add(maskMesh);
 
   // 2. Iconic expressive curved Spider-Man lenses projected smoothly onto the mask ellipsoid!
   const outerFrames: THREE.BufferGeometry[] = [];
   const innerLenses: THREE.BufferGeometry[] = [];
 
-  // Smooth expressive comic teardrop-wing eye silhouette in angular radians [ax, ay]
+  // Smooth expressive comic teardrop-wing eye silhouette aligned with eyes (y ≈ 0.085..0.115)
   const baseLens: [number, number][] = [
-    [0.095, -0.165], // sharp inner corner by nose bridge
-    [0.19, -0.225],  // rounded lower inner cheek
-    [0.34, -0.22],   // lower outer curve
-    [0.48, -0.135],  // outer cheek sweep
-    [0.59, 0.035],   // rising outer edge
-    [0.61, 0.125],   // sharp heroic upper-outer wingtip!
-    [0.47, 0.105],   // upper brow arch
-    [0.32, 0.035],   // fierce angled upper brow
-    [0.19, -0.055],  // curving down to nose bridge
+    [0.095, -0.145], // sharp inner corner by nose bridge
+    [0.19, -0.205],  // rounded lower inner cheek
+    [0.34, -0.2],    // lower outer curve
+    [0.48, -0.115],  // outer cheek sweep
+    [0.59, 0.055],   // rising outer edge
+    [0.61, 0.145],   // sharp heroic upper-outer wingtip!
+    [0.47, 0.125],   // upper brow arch
+    [0.32, 0.055],   // fierce angled upper brow
+    [0.19, -0.035],  // curving down to nose bridge
   ];
 
   // Compute centroid for clean inner-lens inset
@@ -1181,43 +1209,42 @@ function buildStreetArachnidChest(): THREE.Group {
   const inkBlack = createToonMaterial({ color: 0x111218, emissive: 0x0c347a, emissiveIntensity: 0.3 });
   const webCrimson = createToonMaterial({ color: 0xe61e28, emissive: 0xba121a, emissiveIntensity: 0.48 });
 
-  // 3D Sculpted Front Black Spider Emblem + 8 sharp angled spider legs
+  // Cleanly positioned OUTSIDE Mat_Torso front (z = +0.165) & back (z = -0.144) — ZERO clipping!
   const frontSpider: THREE.BufferGeometry[] = [
-    sphere(0.024, 0, 0.118, 0.144, 0.85, 1.1, 0.55, 8, 6),
-    sphere(0.032, 0, 0.072, 0.142, 0.9, 1.25, 0.55, 8, 6),
+    sphere(0.022, 0, 0.106, 0.168, 0.85, 1.1, 0.48, 8, 6),
+    sphere(0.03, 0, 0.062, 0.172, 0.88, 1.25, 0.48, 8, 6),
   ];
   for (const sgn of [-1, 1]) {
-    // 4 sharp sculpted spider legs per side on chest
     frontSpider.push(
-      box(0.072, 0.012, 0.014, sgn * 0.045, 0.145, 0.136, 0, -sgn * 0.25, sgn * 0.55),
-      box(0.082, 0.012, 0.014, sgn * 0.052, 0.115, 0.135, 0, -sgn * 0.28, sgn * 0.18),
-      box(0.082, 0.012, 0.014, sgn * 0.052, 0.082, 0.134, 0, -sgn * 0.28, -sgn * 0.22),
-      box(0.074, 0.012, 0.014, sgn * 0.044, 0.048, 0.132, 0, -sgn * 0.24, -sgn * 0.58)
+      box(0.066, 0.011, 0.012, sgn * 0.044, 0.128, 0.162, -0.12, -sgn * 0.32, sgn * 0.52),
+      box(0.074, 0.011, 0.012, sgn * 0.052, 0.1, 0.166, -0.06, -sgn * 0.36, sgn * 0.18),
+      box(0.074, 0.011, 0.012, sgn * 0.052, 0.068, 0.168, 0.0, -sgn * 0.36, -sgn * 0.2),
+      box(0.066, 0.011, 0.012, sgn * 0.042, 0.034, 0.166, 0.06, -sgn * 0.3, -sgn * 0.56)
     );
   }
-  addMerged(g, frontSpider, inkBlack, 0.003);
+  addMerged(g, frontSpider, inkBlack, 0.0025);
 
-  // Oversized Iconic Crimson 3D Back Spider Crest!
+  // Oversized Iconic Crimson 3D Back Spider Crest cleanly clear of back torso (z = -0.152)!
   const backSpider: THREE.BufferGeometry[] = [
-    sphere(0.036, 0, 0.135, -0.14, 0.9, 1.1, 0.5, 8, 6),
-    sphere(0.05, 0, 0.068, -0.138, 1.0, 1.22, 0.5, 8, 6),
+    sphere(0.034, 0, 0.126, -0.152, 0.9, 1.1, 0.45, 8, 6),
+    sphere(0.048, 0, 0.062, -0.154, 0.96, 1.22, 0.45, 8, 6),
   ];
   for (const sgn of [-1, 1]) {
     backSpider.push(
-      box(0.115, 0.018, 0.018, sgn * 0.072, 0.168, -0.134, 0, sgn * 0.22, sgn * 0.52),
-      box(0.125, 0.018, 0.018, sgn * 0.082, 0.125, -0.132, 0, sgn * 0.26, sgn * 0.16),
-      box(0.125, 0.018, 0.018, sgn * 0.082, 0.075, -0.132, 0, sgn * 0.26, -sgn * 0.24),
-      box(0.11, 0.018, 0.018, sgn * 0.068, 0.025, -0.13, 0, sgn * 0.22, -sgn * 0.62)
+      box(0.105, 0.016, 0.016, sgn * 0.068, 0.158, -0.148, 0, sgn * 0.28, sgn * 0.52),
+      box(0.115, 0.016, 0.016, sgn * 0.076, 0.118, -0.15, 0, sgn * 0.32, sgn * 0.16),
+      box(0.115, 0.016, 0.016, sgn * 0.076, 0.07, -0.152, 0, sgn * 0.32, -sgn * 0.22),
+      box(0.102, 0.016, 0.016, sgn * 0.064, 0.022, -0.15, 0, sgn * 0.26, -sgn * 0.6)
     );
   }
-  addMerged(g, backSpider, webCrimson, 0.004);
+  addMerged(g, backSpider, webCrimson, 0.0035);
 
   return g;
 }
 
 /**
  * ============================================================================
- * 7. CAPTAIN SENTINEL — Open-Face Winged Tactical Helmet (Eyes & Jaw Cleanly Visible!) + 3D Shield!
+ * 7. CAPTAIN SENTINEL — Open-Face Winged Tactical Helmet (Eyes at y=0.08 Cleanly Open!) + 3D Shield!
  * ============================================================================
  */
 function buildCaptainSentinelHead(): THREE.Group {
@@ -1240,26 +1267,26 @@ function buildCaptainSentinelHead(): THREE.Group {
   const silverWhite = createToonMaterial({ color: 0xf5f8ff, emissive: 0x8cc8ff, emissiveIntensity: 0.42 });
   const leatherStrap = createToonMaterial({ color: 0x452716 });
 
-  // 1. Smooth hemispherical upper helmet dome sitting cleanly ABOVE the eyes (rim at y = 0.122, eyes at y = 0.094!)
+  // 1. Smooth hemispherical upper helmet dome sitting right ABOVE eyes (brow rim y = 0.106, eyes at y = 0.080!)
   const domeGeo = new THREE.SphereGeometry(1, 32, 16, -Math.PI / 2, Math.PI * 2, 0, Math.PI * 0.49);
-  domeGeo.scale(0.123, 0.124, 0.129);
-  domeGeo.translate(0, 0.122, 0.002);
+  domeGeo.scale(0.114, 0.142, 0.126);
+  domeGeo.translate(0, 0.106, 0.004);
   const domeMesh = new THREE.Mesh(domeGeo, domeMat);
   attachInkOutline(domeMesh, 0.0055, 0x0b0c10);
   g.add(domeMesh);
 
-  // 2. Smooth back & ear-guard tactical shell (leaves front face ±50° 100% OPEN so eyes, nose & mouth show cleanly!)
+  // 2. Smooth back & ear-guard tactical shell (leaves front face ±52° 100% OPEN so eyes, nose & mouth show cleanly!)
   const cowlGeo = new THREE.SphereGeometry(
     1,
     24,
     12,
-    Math.PI * 0.78,
-    Math.PI * 1.44,
+    Math.PI * 0.79,
+    Math.PI * 1.42,
     Math.PI * 0.46,
-    Math.PI * 0.4
+    Math.PI * 0.42
   );
-  cowlGeo.scale(0.122, 0.124, 0.128);
-  cowlGeo.translate(0, 0.122, 0.002);
+  cowlGeo.scale(0.114, 0.142, 0.125);
+  cowlGeo.translate(0, 0.106, 0.004);
   const cowlMesh = new THREE.Mesh(cowlGeo, cowlBlue);
   attachInkOutline(cowlMesh, 0.005, 0x0b0c10);
   g.add(cowlMesh);
@@ -1281,20 +1308,19 @@ function buildCaptainSentinelHead(): THREE.Group {
       new THREE.ExtrudeGeometry(wingShape, { depth: 0.008, bevelEnabled: false, curveSegments: 4 })
     );
     wGeo.translate(0, 0, -0.004);
-    // Orient wing so +X of shape sweeps BACKWARD along -Z and flares cleanly OUTWARD away from helmet!
     wGeo.rotateY(Math.PI / 2);
     wGeo.rotateY(-sgn * 0.16);
     wGeo.rotateZ(sgn * 0.1);
-    wGeo.translate(sgn * 0.123, 0.15, 0.022);
+    wGeo.translate(sgn * 0.115, 0.142, 0.018);
     wingParts.push(wGeo);
   }
   addMerged(g, wingParts, silverWhite, 0.0035);
 
-  // 4. Neat thin curved tactical leather chin-strap hugging the jawline (no chunky blocks!)
-  const strapArc = normGeo(new THREE.TorusGeometry(0.105, 0.0075, 6, 20, Math.PI));
-  strapArc.rotateZ(Math.PI); // arch curves downward under the chin
-  strapArc.rotateX(-0.48);   // angle forward under jawline
-  strapArc.translate(0, 0.102, 0.012);
+  // 4. Neat thin curved tactical leather chin-strap hugging exact jawline (chin at y = 0.00, z = +0.111!)
+  const strapArc = normGeo(new THREE.TorusGeometry(0.102, 0.007, 6, 20, Math.PI));
+  strapArc.rotateZ(Math.PI);
+  strapArc.rotateX(-0.78);
+  strapArc.translate(0, 0.076, 0.026);
   addMerged(g, [strapArc], leatherStrap, 0.0025);
 
   return g;
@@ -1329,41 +1355,36 @@ function buildCaptainSentinelChest(): THREE.Group {
     }
   };
 
-  // Tactical Navy Shoulder Pads + Center Blue Shield Disc on Back
+  // Tactical Navy Shoulder Pads + Center Blue Shield Disc on Back (100% clear of Mat_Torso back z = -0.144!)
   const blueParts: THREE.BufferGeometry[] = [
-    sphere(0.088, -0.202, 0.165, 0, 1.12, 0.68, 1.0, 10, 8),
-    sphere(0.088, 0.202, 0.165, 0, 1.12, 0.68, 1.0, 10, 8),
-    // Iconic Vibranium Shield: Center Cobalt-Blue Disc (back z = -0.175)
-    cyl(0.105, 0.11, 0.026, 0, 0.095, -0.176, Math.PI / 2, 0, 0, 20),
+    sphere(0.088, -0.204, 0.168, 0, 1.12, 0.68, 1.0, 10, 8),
+    sphere(0.088, 0.204, 0.168, 0, 1.12, 0.68, 1.0, 10, 8),
+    // Iconic Vibranium Shield: Center Cobalt-Blue Disc
+    cyl(0.105, 0.11, 0.024, 0, 0.092, -0.19, Math.PI / 2, 0, 0, 20),
   ];
   addMerged(g, blueParts, heroBlue, 0.0055);
 
-  // Iconic Vibranium Shield: Outer & Inner Crimson-Red Rings!
+  // Iconic Vibranium Shield: Outer & Inner Crimson-Red Rings cleanly clear of back torso!
   const redParts: THREE.BufferGeometry[] = [
-    // Outer wide crimson ring (radius 0.275)
-    cyl(0.275, 0.278, 0.016, 0, 0.095, -0.16, Math.PI / 2, 0, 0, 28),
-    // Inner crimson ring (radius 0.165)
-    cyl(0.165, 0.168, 0.022, 0, 0.095, -0.17, Math.PI / 2, 0, 0, 24),
+    cyl(0.278, 0.281, 0.016, 0, 0.092, -0.172, Math.PI / 2, 0, 0, 28),
+    cyl(0.166, 0.169, 0.02, 0, 0.092, -0.184, Math.PI / 2, 0, 0, 24),
   ];
   addMerged(g, redParts, shieldRed, 0.0065);
 
-  // Pure Metallic White Shield Ring + Raised 5-Point Chest Star + Shield Center Star!
+  // Pure Metallic White Shield Ring + Proud 5-Point Chest Star (front z = +0.172!) + Shield Center Star!
   const whiteParts: THREE.BufferGeometry[] = [
-    // Middle pure-white ring (radius 0.22)
-    cyl(0.22, 0.223, 0.019, 0, 0.095, -0.165, Math.PI / 2, 0, 0, 26),
+    cyl(0.222, 0.225, 0.018, 0, 0.092, -0.178, Math.PI / 2, 0, 0, 26),
   ];
-  // 5-Point Chest Star Emblem (front)
-  pushStar5(whiteParts, 0, 0.105, 0.146, 0.068, 0.02);
-  // 5-Point Vibranium Shield Center Star (back)
-  pushStar5(whiteParts, 0, 0.095, -0.194, 0.088, 0.022);
+  pushStar5(whiteParts, 0, 0.092, 0.172, 0.068, 0.02);
+  pushStar5(whiteParts, 0, 0.092, -0.206, 0.088, 0.022);
   addMerged(g, whiteParts, silverWhite, 0.0045);
 
-  // Brown tactical leather shoulder harness straps holding the shield
+  // Tactical brown leather shoulder harness straps hugging cleanly outside front & back torso
   const strapParts: THREE.BufferGeometry[] = [
-    box(0.036, 0.24, 0.024, -0.095, 0.11, 0.132, 0, -0.16, -0.12),
-    box(0.036, 0.24, 0.024, 0.095, 0.11, 0.132, 0, 0.16, 0.12),
-    box(0.038, 0.24, 0.024, -0.095, 0.11, -0.134, 0, 0.16, 0.12),
-    box(0.038, 0.24, 0.024, 0.095, 0.11, -0.134, 0, -0.16, -0.12),
+    box(0.034, 0.22, 0.022, -0.096, 0.104, 0.154, -0.12, -0.22, -0.12),
+    box(0.034, 0.22, 0.022, 0.096, 0.104, 0.154, -0.12, 0.22, 0.12),
+    box(0.036, 0.22, 0.022, -0.096, 0.104, -0.15, 0.08, 0.2, 0.12),
+    box(0.036, 0.22, 0.022, 0.096, 0.104, -0.15, 0.08, -0.2, -0.12),
   ];
   addMerged(g, strapParts, leatherStrap, 0.0035);
 
@@ -1449,7 +1470,7 @@ const SKINNED_AURA_CONFIGS: Record<VipGearSetId, SkinnedAuraConfig> = {
     colorA: 0xe61c24,
     colorB: 0xffc83d,
     coreColor: 0x9ef8ff,
-    thickness: 0.036,
+    thickness: 0.024,
     speed: 3.2,
   },
   street_arachnid: {
@@ -1457,7 +1478,7 @@ const SKINNED_AURA_CONFIGS: Record<VipGearSetId, SkinnedAuraConfig> = {
     colorA: 0x1e6bff,
     colorB: 0xff1e38,
     coreColor: 0xeef6ff,
-    thickness: 0.034,
+    thickness: 0.022,
     speed: 5.2,
   },
   captain_sentinel: {
@@ -1465,7 +1486,7 @@ const SKINNED_AURA_CONFIGS: Record<VipGearSetId, SkinnedAuraConfig> = {
     colorA: 0x1a5cff,
     colorB: 0xff2b3a,
     coreColor: 0xffffff,
-    thickness: 0.035,
+    thickness: 0.023,
     speed: 2.8,
   },
 };

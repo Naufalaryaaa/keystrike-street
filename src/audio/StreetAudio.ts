@@ -659,6 +659,68 @@ export class StreetAudio {
       this.connectBus(bg, 'sfx', 0, 0.14);
       blade.start(now);
       blade.stop(now + 0.032);
+    } else if (theme === 'repulsor') {
+      // Iron Man HUD servo plasma chirp pitching cleanly with combo!
+      const f = isParry ? 1280 : 580 + Math.min(24, combo) * 32;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f * 0.85, now);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.45, now + 0.048);
+      gain.gain.setValueAtTime(isParry ? 0.15 : 0.105, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.062);
+      osc.connect(gain);
+      this.connectBus(gain, 'sfx', 0, 0.22);
+      osc.start(now);
+      osc.stop(now + 0.068);
+    } else if (theme === 'web_zap') {
+      // Spider-Man snappy mini-THWIP + crisp bio-electric spark!
+      const thwip = this.ctx.createBufferSource();
+      thwip.buffer = this.whiteNoiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(isParry ? 3200 : 1800 + Math.min(20, combo) * 65, now);
+      bp.frequency.exponentialRampToValueAtTime(5200, now + 0.032);
+      bp.Q.value = 4.2;
+      const tg = this.ctx.createGain();
+      tg.gain.setValueAtTime(0.14, now);
+      tg.gain.exponentialRampToValueAtTime(0.0008, now + 0.038);
+      thwip.connect(bp);
+      bp.connect(tg);
+      this.connectBus(tg, 'sfx', 0, 0.16);
+      thwip.start(now);
+      thwip.stop(now + 0.042);
+
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(isParry ? 1020 : 520 + Math.min(20, combo) * 24, now);
+      osc.frequency.exponentialRampToValueAtTime(240, now + 0.03);
+      gain.gain.setValueAtTime(0.065, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.034);
+      osc.connect(gain);
+      this.connectBus(gain, 'sfx', 0, 0.14);
+      osc.start(now);
+      osc.stop(now + 0.038);
+    } else if (theme === 'shield_clang') {
+      // Captain Sentinel crisp Vibranium metallic rim tap!
+      const ringF = isParry ? 1320 : 880 + Math.min(20, combo) * 26;
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(ringF, now);
+      osc.frequency.exponentialRampToValueAtTime(ringF * 0.96, now + 0.075);
+      gain.gain.setValueAtTime(isParry ? 0.15 : 0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.085);
+      osc.connect(gain);
+      this.connectBus(gain, 'sfx', 0, 0.28);
+      osc.start(now);
+      osc.stop(now + 0.09);
+
+      const ov = this.ctx.createOscillator();
+      const og = this.ctx.createGain();
+      ov.type = 'sine';
+      ov.frequency.setValueAtTime(ringF * 2.74, now);
+      og.gain.setValueAtTime(0.06, now);
+      og.gain.exponentialRampToValueAtTime(0.0006, now + 0.065);
+      ov.connect(og);
+      this.connectBus(og, 'sfx', 0, 0.25);
+      ov.start(now);
+      ov.stop(now + 0.07);
     } else {
       osc.type = isParry ? 'sine' : 'triangle';
       osc.frequency.setValueAtTime(baseFreq, now);
@@ -942,6 +1004,94 @@ export class StreetAudio {
         taiko.start(now);
         taiko.stop(now + (isBig ? 0.55 : 0.3));
       }
+    } else if (theme === 'repulsor') {
+      // REPULSOR BLAST: Iconic Iron Man rising turbine charge-whine + concussive plasma cannon blast!
+      const charge = this.ctx.createOscillator();
+      charge.type = 'sine';
+      charge.frequency.setValueAtTime(isBig ? 480 : 620, now);
+      charge.frequency.exponentialRampToValueAtTime(isBig ? 2850 : 2100, now + 0.065);
+      charge.frequency.exponentialRampToValueAtTime(140, now + (isBig ? 0.44 : 0.2));
+      const cg = this.ctx.createGain();
+      cg.gain.setValueAtTime(0.001, now);
+      cg.gain.linearRampToValueAtTime(0.24 * Math.min(1.3, mul), now + 0.035);
+      cg.gain.exponentialRampToValueAtTime(0.0008, now + (isBig ? 0.46 : 0.22));
+      charge.connect(cg);
+      this.connectBus(cg, 'sfx', 0, 0.58);
+      charge.start(now);
+      charge.stop(now + (isBig ? 0.48 : 0.24));
+
+      // Plasma cannon air-burst
+      const blast = this.ctx.createBufferSource();
+      blast.buffer = this.whiteNoiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(isBig ? 2600 : 1900, now + 0.025);
+      bp.frequency.exponentialRampToValueAtTime(240, now + (isBig ? 0.42 : 0.18));
+      bp.Q.value = 2.4;
+      const bg = this.ctx.createGain();
+      bg.gain.setValueAtTime(0.28 * Math.min(1.3, mul), now + 0.025);
+      bg.gain.exponentialRampToValueAtTime(0.0008, now + (isBig ? 0.44 : 0.2));
+      blast.connect(bp);
+      bp.connect(bg);
+      this.connectBus(bg, 'sfx', 0, 0.62);
+      blast.start(now + 0.025);
+      blast.stop(now + (isBig ? 0.46 : 0.22));
+    } else if (theme === 'web_zap') {
+      // WEB ZAP: Snappy high-tension THWIP! + crackling Spider-Sense bio-electric discharge!
+      const thwip = this.ctx.createBufferSource();
+      thwip.buffer = this.whiteNoiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1100, now);
+      bp.frequency.exponentialRampToValueAtTime(isBig ? 6400 : 4900, now + 0.075);
+      bp.Q.value = 5.2;
+      const tg = this.ctx.createGain();
+      tg.gain.setValueAtTime(0.3 * Math.min(1.3, mul), now);
+      tg.gain.exponentialRampToValueAtTime(0.0008, now + (isBig ? 0.22 : 0.11));
+      thwip.connect(bp);
+      bp.connect(tg);
+      this.connectBus(tg, 'sfx', -0.1, 0.48);
+      thwip.start(now);
+      thwip.stop(now + (isBig ? 0.24 : 0.13));
+
+      // Bio-electric rapid double-crackle arcs
+      const pulses = isBig ? [0.02, 0.08, 0.15] : strength === 'heavy' ? [0.02, 0.07] : [0.015];
+      pulses.forEach((delay, idx) => {
+        const z = this.ctx!.createOscillator();
+        z.type = 'sawtooth';
+        z.frequency.setValueAtTime(1950 - idx * 320, now + delay);
+        z.frequency.exponentialRampToValueAtTime(280, now + delay + 0.09);
+        const zg = this.ctx!.createGain();
+        zg.gain.setValueAtTime(0.14 * Math.min(1.25, mul), now + delay);
+        zg.gain.exponentialRampToValueAtTime(0.0008, now + delay + 0.1);
+        z.connect(zg);
+        this.connectBus(zg, 'sfx', idx % 2 === 0 ? 0.18 : -0.18, 0.5);
+        z.start(now + delay);
+        z.stop(now + delay + 0.11);
+      });
+    } else if (theme === 'shield_clang') {
+      // SHIELD CLANG: Iconic resonant Vibranium Shield metallic bell-ring + heroic impact boom!
+      const partials =
+        strength === 'light'
+          ? [784, 1568, 2150]
+          : isBig
+            ? [440, 880, 1212, 1860, 2640, 3420]
+            : [587, 1175, 1615, 2480];
+      partials.forEach((freq, i) => {
+        const dur = isBig ? 0.85 : strength === 'heavy' ? 0.48 : 0.24;
+        const osc = this.ctx!.createOscillator();
+        osc.type = i === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.992, now + dur);
+        const g = this.ctx!.createGain();
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime((0.17 / (1 + i * 0.35)) * Math.min(1.3, mul), now + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0006, now + dur);
+        osc.connect(g);
+        this.connectBus(g, 'sfx', i % 2 === 0 ? -0.15 : 0.15, 0.72);
+        osc.start(now);
+        osc.stop(now + dur + 0.03);
+      });
     }
   }
 
@@ -956,22 +1106,40 @@ export class StreetAudio {
           ? [620, 1240, 2480]
           : this.hitFxTheme === 'crimson'
             ? [1180, 2340, 3680]
-            : [780, 1320, 2140];
+            : this.hitFxTheme === 'repulsor'
+              ? [740, 1480, 2960]
+              : this.hitFxTheme === 'web_zap'
+                ? [920, 1640, 2880]
+                : this.hitFxTheme === 'shield_clang'
+                  ? [587, 1175, 1615, 2480, 3320]
+                  : [780, 1320, 2140];
     freqs.forEach((f, i) => {
       const osc = this.ctx!.createOscillator();
       const gain = this.ctx!.createGain();
-      osc.type = this.hitFxTheme === 'neon' ? 'sawtooth' : i === 0 ? 'triangle' : 'sine';
+      osc.type =
+        this.hitFxTheme === 'neon' || this.hitFxTheme === 'web_zap'
+          ? 'sawtooth'
+          : i === 0
+            ? 'triangle'
+            : 'sine';
       osc.frequency.setValueAtTime(f, now);
       osc.frequency.exponentialRampToValueAtTime(
-        this.hitFxTheme === 'neon' ? f * 1.38 : f * 0.72,
-        now + 0.34
+        this.hitFxTheme === 'neon' || this.hitFxTheme === 'repulsor'
+          ? f * 1.38
+          : this.hitFxTheme === 'shield_clang'
+            ? f * 0.99
+            : f * 0.72,
+        now + (this.hitFxTheme === 'shield_clang' ? 0.55 : 0.34)
       );
       gain.gain.setValueAtTime(0.22 / (i * 0.6 + 1), now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+      gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        now + (this.hitFxTheme === 'shield_clang' ? 0.62 : 0.38)
+      );
       osc.connect(gain);
       this.connectBus(gain, 'sfx', 0, 0.7);
       osc.start(now);
-      osc.stop(now + 0.4);
+      osc.stop(now + (this.hitFxTheme === 'shield_clang' ? 0.65 : 0.4));
     });
 
     this.playImpact('heavy');

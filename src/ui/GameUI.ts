@@ -1035,8 +1035,18 @@ export class GameUI {
               <span class="setting-label">${escHtml(t.hitImpactFx)} ${p.isSupporter ? '<span class="tag tag-vip">VIP</span>' : ''}</span>
               <div class="fx-theme-grid">
                 ${HIT_FX_THEME_OPTIONS.map((fx) => {
-                  const locked = fx.supporterOnly && !p.isSupporter;
-                  return `<button class="fx-theme-btn ${p.hitFxTheme === fx.id ? 'active' : ''} ${locked ? 'locked-chip' : ''}" data-set-fx="${fx.id}" data-fx-locked="${locked ? '1' : '0'}"><span class="fx-dot" style="background:${fx.swatch};"></span>${locked ? '🔒 ' : ''}${fx.label}</button>`;
+                  const ownsHero =
+                    p.ownedPacks.includes('superhero_pack') ||
+                    SUPERHERO_COSTUME_IDS.every((id) => p.unlockedCostumes.includes(id));
+                  const locked =
+                    fx.packRequired === 'superhero_pack'
+                      ? !ownsHero
+                      : fx.supporterOnly && !p.isSupporter;
+                  const heroTag =
+                    fx.packRequired === 'superhero_pack'
+                      ? ' <span class="tag tag-hero" style="font-size:8.5px;padding:1px 4px;margin-left:3px;">HERO</span>'
+                      : '';
+                  return `<button class="fx-theme-btn ${p.hitFxTheme === fx.id ? 'active' : ''} ${locked ? 'locked-chip' : ''}" data-set-fx="${fx.id}" data-fx-locked="${locked ? '1' : '0'}"><span class="fx-dot" style="background:${fx.swatch};"></span>${locked ? '🔒 ' : ''}${fx.label}${heroTag}</button>`;
                 }).join('')}
               </div>
             </div>

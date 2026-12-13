@@ -525,15 +525,75 @@ export class StreetParticles {
     const hitPos = origin.clone().add(new THREE.Vector3(0, 0, 0.22));
     const th = this.hitFxTheme;
     const lightTint =
-      th === 'gold' ? 0xffe47a : th === 'neon' ? 0x62f2ff : th === 'crimson' ? 0xff757a : 0xffffff;
+      th === 'gold'
+        ? 0xffe47a
+        : th === 'neon'
+          ? 0x62f2ff
+          : th === 'crimson'
+            ? 0xff757a
+            : th === 'repulsor'
+              ? 0x8ef7ff
+              : th === 'web_zap'
+                ? 0x4da3ff
+                : th === 'shield_clang'
+                  ? 0xf2f7ff
+                  : 0xffffff;
     const heavyTint =
-      th === 'gold' ? 0xffcf40 : th === 'neon' ? 0xff4df0 : th === 'crimson' ? 0xff3d47 : 0xfff5d6;
+      th === 'gold'
+        ? 0xffcf40
+        : th === 'neon'
+          ? 0xff4df0
+          : th === 'crimson'
+            ? 0xff3d47
+            : th === 'repulsor'
+              ? 0xffc83d
+              : th === 'web_zap'
+                ? 0xff2b44
+                : th === 'shield_clang'
+                  ? 0xe62936
+                  : 0xfff5d6;
     const arcTint =
-      th === 'gold' ? 0xfff0a8 : th === 'neon' ? 0x45ecff : th === 'crimson' ? 0xffb3b8 : 0xffffff;
+      th === 'gold'
+        ? 0xfff0a8
+        : th === 'neon'
+          ? 0x45ecff
+          : th === 'crimson'
+            ? 0xffb3b8
+            : th === 'repulsor'
+              ? 0x62f6ff
+              : th === 'web_zap'
+                ? 0x3b8eff
+                : th === 'shield_clang'
+                  ? 0x2b72ff
+                  : 0xffffff;
     const parryTint =
-      th === 'gold' ? 0xffe26a : th === 'neon' ? 0x3ef7ff : th === 'crimson' ? 0xff8086 : 0x9cf7c8;
+      th === 'gold'
+        ? 0xffe26a
+        : th === 'neon'
+          ? 0x3ef7ff
+          : th === 'crimson'
+            ? 0xff8086
+            : th === 'repulsor'
+              ? 0x9cf8ff
+              : th === 'web_zap'
+                ? 0x6eb8ff
+                : th === 'shield_clang'
+                  ? 0x4592ff
+                  : 0x9cf7c8;
     const finisherTint =
-      th === 'gold' ? 0xffc824 : th === 'neon' ? 0xff3ee6 : th === 'crimson' ? 0xff2938 : 0xffe27a;
+      th === 'gold'
+        ? 0xffc824
+        : th === 'neon'
+          ? 0xff3ee6
+          : th === 'crimson'
+            ? 0xff2938
+            : th === 'repulsor'
+              ? 0x52f2ff
+              : th === 'web_zap'
+                ? 0x2b7cff
+                : th === 'shield_clang'
+                  ? 0xff3342
+                  : 0xffe27a;
 
     if (fxKind === 'light') {
       this.spawnMangaSprite(this.fxTex.radialBurst, hitPos, 0.45, 1.05 * power, 0.16, lightTint);

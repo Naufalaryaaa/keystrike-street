@@ -193,8 +193,14 @@ export function loadProfile(): PlayerProfile {
           ? parsed.fontTheme
           : 'arcade',
       hitFxTheme:
-        parsed.isSupporter &&
-        (parsed.hitFxTheme === 'gold' || parsed.hitFxTheme === 'neon' || parsed.hitFxTheme === 'crimson')
+        (parsed.isSupporter || ownedPacks.length > 0) &&
+        (parsed.hitFxTheme === 'gold' ||
+          parsed.hitFxTheme === 'neon' ||
+          parsed.hitFxTheme === 'crimson' ||
+          (ownedPacks.includes('superhero_pack') &&
+            (parsed.hitFxTheme === 'repulsor' ||
+              parsed.hitFxTheme === 'web_zap' ||
+              parsed.hitFxTheme === 'shield_clang')))
           ? parsed.hitFxTheme
           : 'classic',
       isSupporter: Boolean(parsed.isSupporter || ownedPacks.length > 0),
