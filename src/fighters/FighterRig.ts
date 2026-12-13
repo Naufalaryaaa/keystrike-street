@@ -9,7 +9,12 @@ import {
   buildStreetCapGroup,
   HairStyleId,
 } from './HairStyles';
-import { buildVipChestGear, buildVipHeadGear, VipAuraRig } from './VipGear3D';
+import {
+  buildVipChestGear,
+  buildVipHeadGear,
+  createSkinnedBodyAuraMaterial,
+  VipAuraRig,
+} from './VipGear3D';
 import { createContactShadowTexture, getCostumeGarmentTextures, getSongketSashTexture } from '../world/textures';
 import { createToonMaterial, getSkinnedInkOutlineMaterial } from '../world/toon';
 
@@ -253,6 +258,8 @@ export class FighterRig {
   };
 
   private glbLoaded = false;
+  private bodySkinnedMeshes: THREE.SkinnedMesh[] = [];
+  private bodyAuraMeshes: THREE.SkinnedMesh[] = [];
   private vipAura: VipAuraRig | null = null;
 
   private currentCostume: CostumeDefinition;
@@ -338,6 +345,7 @@ export class FighterRig {
       this.defaultHairParts = [];
       this.armSkinParts = [];
       this.beltParts = [];
+      this.bodySkinnedMeshes = [];
       this.gearParts.clear();
 
       const skinnedList: THREE.SkinnedMesh[] = [];
@@ -426,6 +434,16 @@ export class FighterRig {
         else if (this.sleeveMeshes.includes(sm)) this.sleeveOutlines.push(outlineSm);
         else if (mat === this.hairMat) this.defaultHairParts.push(outlineSm);
         else if (this.armSkinParts.includes(sm)) this.armSkinParts.push(outlineSm);
+
+        // Track main body & sleeve/coat/glove skinned meshes so VIP / 24K body-hugging aura hugs EVERY limb!
+        if (
+          (!gearKey && mat !== this.hairMat && mat !== this.shoeMat) ||
+          gearKey === 'LongSleeves' ||
+          gearKey === 'CoatTails' ||
+          gearKey === 'Gloves'
+        ) {
+          this.bodySkinnedMeshes.push(sm);
+        }
       }
 
       const headBone = this.bones.get('Head');
@@ -565,16 +583,45 @@ export class FighterRig {
     // Exclusive Mythic 3D Head & Chest Gear (Barongsai / Gatotkaca / Cyber Oni Shogun) + Head Accessories
     this.clearGroup(this.headExtras);
     this.clearGroup(this.chestExtras);
+    for (const am of this.bodyAuraMeshes) {
+      am.parent?.remove(am);
+    }
+    this.bodyAuraMeshes = [];
     if (this.vipAura) {
-      this.root.remove(this.vipAura.group);
       this.vipAura.dispose();
       this.vipAura = null;
     }
     if (ex.vipSet) {
       this.headExtras.add(buildVipHeadGear(ex.vipSet));
       this.chestExtras.add(buildVipChestGear(ex.vipSet));
-      this.vipAura = new VipAuraRig(ex.vipSet);
-      this.root.add(this.vipAura.group);
+
+      const auraMat = createSkinnedBodyAuraMaterial(ex.vipSet);
+      for (const sm of this.bodySkinnedMeshes) {
+        if (!sm.visible) continue;
+        const auraSm = new THREE.SkinnedMesh(sm.geometry, auraMat);
+        auraSm.bind(sm.skeleton, sm.bindMatrix);
+        auraSm.frustumCulled = false;
+        auraSm.castShadow = false;
+        auraSm.receiveShadow = false;
+        auraSm.renderOrder = 2;
+        sm.parent?.add(auraSm);
+        this.bodyAuraMeshes.push(auraSm);
+      }
+
+      const chestBone = this.bones.get('Chest');
+      const headBone = this.bones.get('Head');
+      if (chestBone && headBone) {
+        this.vipAura = new VipAuraRig(
+          ex.vipSet,
+          {
+            chest: chestBone,
+            head: headBone,
+            handL: this.bones.get('Hand_L'),
+            handR: this.bones.get('Hand_R'),
+          },
+          auraMat
+        );
+      }
     } else if (ex.headAccessories && !on.has('Helmet_Ojol')) {
       for (const acc of ex.headAccessories) {
         if (acc === 'shades') {
