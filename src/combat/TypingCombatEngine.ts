@@ -26,8 +26,10 @@ export interface CombatSnapshot {
   mode: GameMode;
   stage: OpponentStage;
   roundNumber: number;
+  roundsToWin: number;
   playerRoundsWon: number;
   enemyRoundsWon: number;
+  countdownValue: number; // 3, 2, 1 while counting down; 0 when active
   playerHp: number;
   playerMaxHp: number;
   enemyHp: number;
@@ -57,6 +59,7 @@ export type CombatEvent =
   | { type: 'parry_success'; damage: number; isDoubleChain: boolean }
   | { type: 'player_hit'; damage: number }
   | { type: 'round_ko'; playerWonRound: boolean; matchOver: boolean; playerWonMatch: boolean }
+  | { type: 'countdown_tick'; value: 3 | 2 | 1 | 0 }
   | { type: 'stage_ready'; stage: OpponentStage };
 
 export class TypingCombatEngine {
@@ -73,9 +76,12 @@ export class TypingCombatEngine {
   private roundResetTimer = 0;
 
   private roundNumber = 1;
+  private roundsToWin = 2;
   private playerRoundsWon = 0;
   private enemyRoundsWon = 0;
   private lostARound = false;
+  private countdownTimer = 0;
+  private lastCountdownInt = 0;
 
   private readonly playerMaxHp = 100;
   private currentPlayerMaxHp = 100;
@@ -151,6 +157,7 @@ export class TypingCombatEngine {
     this.currentPlayerMaxHp = this.playerMaxHp;
 
     this.roundNumber = 1;
+    this.roundsToWin = 2;
     this.playerRoundsWon = 0;
     this.enemyRoundsWon = 0;
     this.lostARound = false;
@@ -159,6 +166,8 @@ export class TypingCombatEngine {
     this.paused = false;
     this.active = true;
     this.roundResetTimer = 0;
+    this.countdownTimer = 0;
+    this.lastCountdownInt = 0;
 
     this.comboWords = 0;
     this.maxCombo = 0;
@@ -173,7 +182,7 @@ export class TypingCombatEngine {
     this.emit({ type: 'stage_ready', stage: this.stage });
   }
 
-  public startPvpMatch(opponentStage: OpponentStage, lang: WordLang): void {
+  public startPvpMatch(opponentStage: OpponentStage, lang: WordLang, roundsToWin = 2): void {
     this.mode = 'pvp';
     this.lang = lang;
     this.preferredTime = opponentStage.timeOfDay;
@@ -181,6 +190,7 @@ export class TypingCombatEngine {
     this.currentPlayerMaxHp = opponentStage.maxHp; // Symmetric PvP HP (120 vs 120)!
 
     this.roundNumber = 1;
+    this.roundsToWin = Math.max(1, Math.min(4, Math.round(roundsToWin)));
     this.playerRoundsWon = 0;
     this.enemyRoundsWon = 0;
     this.lostARound = false;
@@ -199,15 +209,16 @@ export class TypingCombatEngine {
     this.typingGraceTimer = 0;
     this.overdrive = 0;
 
-    this.resetRoundState();
+    this.resetRoundState(true);
     this.emit({ type: 'stage_ready', stage: this.stage });
+    this.emit({ type: 'countdown_tick', value: 3 });
   }
 
   public receivePvpIncomingAttack(
     kind: 'light' | 'heavy' | 'finisher',
     damage: number
   ): { triggeredParry: boolean; localKo: boolean } {
-    if (!this.active || this.mode !== 'pvp' || this.ended || this.roundResetTimer > 0) {
+    if (!this.active || this.mode !== 'pvp' || this.ended || this.roundResetTimer > 0 || this.countdownTimer > 0) {
       return { triggeredParry: false, localKo: false };
     }
     // Heavy & Finisher strikes from your friend give you a tense real-time Parry window!
@@ -259,7 +270,7 @@ export class TypingCombatEngine {
     if (this.playerHp > 0) return false;
     this.lostARound = true;
     this.enemyRoundsWon += 1;
-    const matchOver = this.enemyRoundsWon >= 2;
+    const matchOver = this.enemyRoundsWon >= this.roundsToWin;
     this.ended = matchOver;
     this.playerWonMatch = false;
     if (!matchOver) {
@@ -281,22 +292,31 @@ export class TypingCombatEngine {
     this.paused = p;
   }
 
-  private resetRoundState(): void {
+  private resetRoundState(withCountdown = false): void {
     this.playerHp = this.currentPlayerMaxHp;
     this.enemyHp = this.stage.maxHp;
     this.enemyAttackCooldown = this.stage.attackIntervalSec * 0.85;
     this.enemyStaggerTimer = 0;
     this.prompt = this.createAttackPrompt(false);
     this.nextWordPreview = this.pickWord('light');
-    this.setCallout(
-      this.mode === 'practice'
-        ? 'FREE SPAR'
-        : this.mode === 'pvp'
-          ? `PVP ROUND ${this.roundNumber} — FIGHT!`
-          : `ROUND ${this.roundNumber} — FIGHT!`,
-      'gold',
-      1.4
-    );
+    if (withCountdown) {
+      this.countdownTimer = 3.0;
+      this.lastCountdownInt = 3;
+      this.calloutTimer = 0;
+      this.calloutText = '';
+    } else {
+      this.countdownTimer = 0;
+      this.lastCountdownInt = 0;
+      this.setCallout(
+        this.mode === 'practice'
+          ? 'FREE SPAR'
+          : this.mode === 'pvp'
+            ? `PVP ROUND ${this.roundNumber} — FIGHT!`
+            : `ROUND ${this.roundNumber} — FIGHT!`,
+        'gold',
+        1.4
+      );
+    }
   }
 
   private setCallout(text: string, tone: 'neutral' | 'gold' | 'crimson' | 'parry', duration = 1.15): void {
@@ -371,7 +391,7 @@ export class TypingCombatEngine {
   }
 
   public handleKeyDown(key: string): boolean {
-    if (!this.active || this.paused || this.ended || this.roundResetTimer > 0) return false;
+    if (!this.active || this.paused || this.ended || this.roundResetTimer > 0 || this.countdownTimer > 0) return false;
     if (key.length !== 1) return false;
 
     const char = key.toLowerCase();
@@ -521,7 +541,7 @@ export class TypingCombatEngine {
     }
 
     this.playerRoundsWon += 1;
-    const matchOver = this.playerRoundsWon >= 2;
+    const matchOver = this.playerRoundsWon >= this.roundsToWin;
     this.ended = matchOver;
     this.playerWonMatch = matchOver;
     if (!matchOver) {
@@ -554,7 +574,7 @@ export class TypingCombatEngine {
       }
 
       this.enemyRoundsWon += 1;
-      const matchOver = this.enemyRoundsWon >= 2;
+      const matchOver = this.enemyRoundsWon >= this.roundsToWin;
       this.ended = matchOver;
       this.playerWonMatch = false;
       if (!matchOver) {
@@ -593,8 +613,25 @@ export class TypingCombatEngine {
     if (this.roundResetTimer > 0) {
       this.roundResetTimer -= dt;
       if (this.roundResetTimer <= 0) {
-        this.resetRoundState();
+        const useCountdown = this.mode === 'pvp';
+        this.resetRoundState(useCountdown);
         this.emit({ type: 'stage_ready', stage: this.stage });
+        if (useCountdown) {
+          this.emit({ type: 'countdown_tick', value: 3 });
+        }
+      }
+      return;
+    }
+
+    if (this.countdownTimer > 0) {
+      this.countdownTimer = Math.max(0, this.countdownTimer - dt);
+      const curInt = this.countdownTimer > 0 ? Math.min(3, Math.ceil(this.countdownTimer)) : 0;
+      if (curInt !== this.lastCountdownInt) {
+        this.lastCountdownInt = curInt;
+        this.emit({ type: 'countdown_tick', value: curInt as 3 | 2 | 1 | 0 });
+        if (curInt === 0) {
+          this.setCallout(`PVP ROUND ${this.roundNumber} — FIGHT!`, 'gold', 1.35);
+        }
       }
       return;
     }
@@ -628,8 +665,10 @@ export class TypingCombatEngine {
       mode: this.mode,
       stage: this.stage,
       roundNumber: this.roundNumber,
+      roundsToWin: this.roundsToWin,
       playerRoundsWon: this.playerRoundsWon,
       enemyRoundsWon: this.enemyRoundsWon,
+      countdownValue: this.countdownTimer > 0 ? Math.min(3, Math.ceil(this.countdownTimer)) : 0,
       playerHp: this.playerHp,
       playerMaxHp: this.currentPlayerMaxHp,
       enemyHp: this.enemyHp,

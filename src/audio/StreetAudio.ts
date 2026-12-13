@@ -1095,6 +1095,44 @@ export class StreetAudio {
     }
   }
 
+  public playCountdownBeep(step: 3 | 2 | 1 | 0): void {
+    if (!this.ctx || !this.sfxGain) return;
+    const now = this.ctx.currentTime;
+    if (step === 0) {
+      // FIGHT! Energetic arcade go-chime + boxing ring bell!
+      for (const [i, freq] of [784, 1174.6, 1568].entries()) {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = i === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.18 / (1 + i * 0.35), now + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + 0.42);
+        osc.connect(g);
+        this.connectBus(g, 'sfx', 0, 0.45);
+        osc.start(now);
+        osc.stop(now + 0.45);
+      }
+      this.playRoundBell();
+      return;
+    }
+
+    // Crisp 3 -> 2 -> 1 arcade ready beep stepping upward in pitch
+    const freq = step === 3 ? 520 : step === 2 ? 600 : 690;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.96, now + 0.16);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.2, now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.19);
+    osc.connect(g);
+    this.connectBus(g, 'sfx', 0, 0.28);
+    osc.start(now);
+    osc.stop(now + 0.21);
+  }
+
   public playParryDeflect(): void {
     if (!this.ctx || !this.sfxGain) return;
     const now = this.ctx.currentTime;

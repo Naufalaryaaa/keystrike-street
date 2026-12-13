@@ -322,6 +322,9 @@ export const UI_TEXT = {
     startPvpDuel: 'MULAI DUEL PVP',
     waitingHost: 'Menunggu host memulai...',
     pvpOppMeta: (outfit: string, wpm: number) => `Kostum: ${outfit} • WPM Terbaik: ${wpm}`,
+    pvpRoundsLabel: 'Jumlah Ronde',
+    pvpReadySub: (round: number) => `RONDE ${round} • BERSIAP!`,
+    pvpGetReadyWord: 'BERSIAP...',
 
     // Endless & Practice
     bestWaveLabel: (w: number) => `Rekor Wave: ${w}`,
@@ -582,6 +585,9 @@ export const UI_TEXT = {
     startPvpDuel: 'START PVP DUEL',
     waitingHost: 'Waiting for host to start...',
     pvpOppMeta: (outfit: string, wpm: number) => `Outfit: ${outfit} • Best WPM: ${wpm}`,
+    pvpRoundsLabel: 'Match Rounds',
+    pvpReadySub: (round: number) => `ROUND ${round} • GET READY!`,
+    pvpGetReadyWord: 'GET READY...',
 
     // Endless & Practice
     bestWaveLabel: (w: number) => `Best Wave: ${w}`,

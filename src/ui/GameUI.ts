@@ -90,6 +90,7 @@ export interface UIActions {
   onExitPhotoMode: () => void;
   onPvpCreateRoom: () => void;
   onPvpJoinRoom: (code: string) => void;
+  onChangePvpRounds: (roundsToWin: 1 | 2 | 3 | 4) => void;
   onPvpStartMatch: () => void;
   onPvpDisconnect: () => void;
   onGoogleLogin: () => Promise<void>;
@@ -187,12 +188,14 @@ export class GameUI {
     opponentCombo: 0,
   };
   private joinCodeInput = '';
+  private pvpRoundsToWin: 1 | 2 | 3 | 4 = 2;
 
   private cache = {
     pHpPct: -1,
     eHpPct: -1,
-    pPips: -1,
-    ePips: -1,
+    pPips: '',
+    ePips: '',
+    countdown: -1,
     roundLabel: '',
     gimmick: '',
     calloutKey: '',
@@ -229,6 +232,9 @@ export class GameUI {
     overdrive: HTMLElement;
     pauseOverlay: HTMLElement;
     resultOverlay: HTMLElement;
+    countdownOverlay: HTMLElement;
+    countdownNum: HTMLElement;
+    countdownSub: HTMLElement;
     muteBtn: HTMLElement;
   } | null = null;
 
@@ -273,6 +279,10 @@ export class GameUI {
     this.authGateOverlay.className = 'modal-backdrop auth-gate-backdrop pointer-on';
     this.authGateOverlay.style.display = 'none';
     document.body.appendChild(this.authGateOverlay);
+  }
+
+  public setPvpRoundsToWin(roundsToWin: 1 | 2 | 3 | 4): void {
+    this.pvpRoundsToWin = roundsToWin;
   }
 
   public setInitialPvpCode(code: string): void {
@@ -1327,6 +1337,15 @@ export class GameUI {
           <div class="left-sub-footer">
             <div class="meta-text">${escHtml(ps.statusText)}</div>
             <div class="setting-row">
+              <span class="setting-label">${escHtml(t.pvpRoundsLabel)}</span>
+              <div class="seg-group">
+                <button class="seg-btn ${this.pvpRoundsToWin === 1 ? 'active' : ''}" data-pvp-rounds="1" ${isConn && ps.role === 'guest' ? 'disabled' : ''}>BO1</button>
+                <button class="seg-btn ${this.pvpRoundsToWin === 2 ? 'active' : ''}" data-pvp-rounds="2" ${isConn && ps.role === 'guest' ? 'disabled' : ''}>BO3</button>
+                <button class="seg-btn ${this.pvpRoundsToWin === 3 ? 'active' : ''}" data-pvp-rounds="3" ${isConn && ps.role === 'guest' ? 'disabled' : ''}>BO5</button>
+                <button class="seg-btn ${this.pvpRoundsToWin === 4 ? 'active' : ''}" data-pvp-rounds="4" ${isConn && ps.role === 'guest' ? 'disabled' : ''}>BO7</button>
+              </div>
+            </div>
+            <div class="setting-row">
               <span class="setting-label">${escHtml(t.arenaTime)}</span>
               <div class="seg-group">
                 <button class="seg-btn ${profile.preferredTime === 'day' ? 'active' : ''}" data-time="day">${escHtml(t.day)}</button>
@@ -1549,6 +1568,12 @@ export class GameUI {
     });
     this.root.querySelector('#btn-pvp-start')?.addEventListener('click', () => this.actions.onPvpStartMatch());
     this.root.querySelector('#btn-pvp-leave')?.addEventListener('click', () => this.actions.onPvpDisconnect());
+    this.root.querySelectorAll<HTMLButtonElement>('[data-pvp-rounds]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = Number(btn.dataset.pvpRounds) as 1 | 2 | 3 | 4;
+        if (val >= 1 && val <= 4) this.actions.onChangePvpRounds(val);
+      });
+    });
 
     this.root.querySelector('#btn-google-signin')?.addEventListener('click', () => {
       if (!cloudService.isConfigured()) {
@@ -2153,6 +2178,13 @@ export class GameUI {
         <div class="combo-label">${escHtml(t.wordCombo)}</div>
       </div>
 
+      <div class="pvp-countdown-overlay" id="hud-countdown-overlay" style="display:none;">
+        <div class="pvp-countdown-card">
+          <div class="pvp-countdown-sub" id="hud-countdown-sub">ROUND 1 • GET READY!</div>
+          <div class="pvp-countdown-num" id="hud-countdown-num">3</div>
+        </div>
+      </div>
+
       <div class="typing-deck">
         <div class="callout-banner" id="hud-callout"></div>
         <div class="prompt-shell" id="hud-prompt-shell">
@@ -2222,6 +2254,9 @@ export class GameUI {
       overdrive: this.root.querySelector('#hud-overdrive')!,
       pauseOverlay: this.root.querySelector('#hud-pause-overlay')!,
       resultOverlay: this.root.querySelector('#hud-result-overlay')!,
+      countdownOverlay: this.root.querySelector('#hud-countdown-overlay')!,
+      countdownNum: this.root.querySelector('#hud-countdown-num')!,
+      countdownSub: this.root.querySelector('#hud-countdown-sub')!,
       muteBtn: this.root.querySelector('#hud-mute')!,
     };
 
@@ -2241,8 +2276,9 @@ export class GameUI {
     this.cache = {
       pHpPct: -1,
       eHpPct: -1,
-      pPips: -1,
-      ePips: -1,
+      pPips: '',
+      ePips: '',
+      countdown: -1,
       roundLabel: '',
       gimmick: '',
       calloutKey: '',
@@ -2286,17 +2322,20 @@ export class GameUI {
     }
 
     if (snap.mode === 'ladder' || snap.mode === 'pvp') {
-      if (snap.playerRoundsWon !== c.pPips) {
-        c.pPips = snap.playerRoundsWon;
-        r.pPips.innerHTML = [0, 1]
-          .map((i) => `<span class="round-diamond ${snap.playerRoundsWon > i ? 'won' : ''}"></span>`)
-          .join('');
+      const targetPips = Math.max(1, snap.roundsToWin || 2);
+      const pPipKey = `${snap.playerRoundsWon}/${targetPips}`;
+      if (pPipKey !== c.pPips) {
+        c.pPips = pPipKey;
+        r.pPips.innerHTML = Array.from({ length: targetPips }, (_, i) =>
+          `<span class="round-diamond ${snap.playerRoundsWon > i ? 'won' : ''}"></span>`
+        ).join('');
       }
-      if (snap.enemyRoundsWon !== c.ePips) {
-        c.ePips = snap.enemyRoundsWon;
-        r.ePips.innerHTML = [0, 1]
-          .map((i) => `<span class="round-diamond ${snap.enemyRoundsWon > i ? 'won' : ''}"></span>`)
-          .join('');
+      const ePipKey = `${snap.enemyRoundsWon}/${targetPips}`;
+      if (ePipKey !== c.ePips) {
+        c.ePips = ePipKey;
+        r.ePips.innerHTML = Array.from({ length: targetPips }, (_, i) =>
+          `<span class="round-diamond ${snap.enemyRoundsWon > i ? 'won' : ''}"></span>`
+        ).join('');
       }
     }
 
@@ -2369,14 +2408,33 @@ export class GameUI {
       r.promptNext.textContent = nextText;
     }
 
-    const promptKey = `${p.text}|${p.typedIndex}`;
+    const countdownVal = snap.countdownValue ?? 0;
+    if (countdownVal !== c.countdown) {
+      c.countdown = countdownVal;
+      if (countdownVal > 0 && !snap.ended) {
+        r.countdownOverlay.style.display = 'flex';
+        r.countdownSub.textContent = t.pvpReadySub(snap.roundNumber);
+        r.countdownNum.textContent = String(countdownVal);
+        r.countdownNum.classList.remove('pop');
+        void r.countdownNum.offsetWidth;
+        r.countdownNum.classList.add('pop');
+      } else {
+        r.countdownOverlay.style.display = 'none';
+      }
+    }
+
+    const promptKey = countdownVal > 0 ? `__READY__|${this.getUiLang()}` : `${p.text}|${p.typedIndex}`;
     if (promptKey !== c.promptKey) {
       c.promptKey = promptKey;
-      const done = p.text.slice(0, p.typedIndex);
-      const cur = p.text[p.typedIndex] ?? '';
-      const rem = p.text.slice(p.typedIndex + 1);
-      const safe = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/ /g, '&nbsp;');
-      r.promptWord.innerHTML = `<span class="ch-done">${safe(done)}</span><span class="ch-cur">${safe(cur)}</span><span class="ch-rem">${safe(rem)}</span>`;
+      if (countdownVal > 0) {
+        r.promptWord.innerHTML = `<span class="ch-rem">${escHtml(t.pvpGetReadyWord)}</span>`;
+      } else {
+        const done = p.text.slice(0, p.typedIndex);
+        const cur = p.text[p.typedIndex] ?? '';
+        const rem = p.text.slice(p.typedIndex + 1);
+        const safe = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/ /g, '&nbsp;');
+        r.promptWord.innerHTML = `<span class="ch-done">${safe(done)}</span><span class="ch-cur">${safe(cur)}</span><span class="ch-rem">${safe(rem)}</span>`;
+      }
     }
 
     if (snap.wpm !== c.wpm) {

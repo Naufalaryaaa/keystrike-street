@@ -27,7 +27,8 @@ export interface PvpFighterPayload {
 
 export type PvpPacket =
   | { type: 'hello'; fighter: PvpFighterPayload }
-  | { type: 'start_match'; lang: WordLang; timeOfDay: TimeOfDay; weather?: WeatherMode }
+  | { type: 'match_config'; roundsToWin: number }
+  | { type: 'start_match'; lang: WordLang; timeOfDay: TimeOfDay; weather?: WeatherMode; roundsToWin?: number }
   | {
       type: 'attack';
       kind: 'light' | 'heavy' | 'finisher';

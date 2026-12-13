@@ -204,6 +204,7 @@ let hitFlashTimeout = 0;
 let victoryDelayTimeout = 0;
 let resultModalTimeout = 0;
 let activePvpOpponent: PvpFighterPayload | null = null;
+let pvpRoundsToWin: 1 | 2 | 3 | 4 = 2;
 let pendingKoEvent: {
   playerWonRound: boolean;
   matchOver: boolean;
@@ -456,7 +457,12 @@ function syncPvpHpToPeer(): void {
   });
 }
 
-function launchPvpMatch(lang: WordLang, timeOfDay: TimeOfDay, weather: WeatherMode = profile.weather): void {
+function launchPvpMatch(
+  lang: WordLang,
+  timeOfDay: TimeOfDay,
+  weather: WeatherMode = profile.weather,
+  roundsToWin: number = pvpRoundsToWin
+): void {
   const opp = pvp.getStatus().opponent;
   if (!opp) return;
   activePvpOpponent = opp;
@@ -487,7 +493,7 @@ function launchPvpMatch(lang: WordLang, timeOfDay: TimeOfDay, weather: WeatherMo
     opp.hairStyle,
     opp.hairColor
   );
-  combat.startPvpMatch(oppStage, lang);
+  combat.startPvpMatch(oppStage, lang, roundsToWin);
   const snap = combat.getSnapshot();
   applyStageEnvironment(timeOfDay, weather);
   swapEnemyFighter(oppStage, opp);
@@ -779,8 +785,9 @@ const ui = new GameUI(uiRoot, {
             lang: profile.lang,
             timeOfDay: profile.preferredTime,
             weather: profile.weather,
+            roundsToWin: pvpRoundsToWin,
           });
-          launchPvpMatch(profile.lang, profile.preferredTime, profile.weather);
+          launchPvpMatch(profile.lang, profile.preferredTime, profile.weather, pvpRoundsToWin);
         } else {
           ui.showToast('REMATCH SENT', 'Waiting for host to restart duel...');
         }
@@ -816,6 +823,14 @@ const ui = new GameUI(uiRoot, {
     audio.unlock();
     pvp.joinRoom(code, buildLocalPvpPayload());
   },
+  onChangePvpRounds: (roundsToWin: 1 | 2 | 3 | 4) => {
+    pvpRoundsToWin = roundsToWin;
+    ui.setPvpRoundsToWin(roundsToWin);
+    if (pvp.isConnected() && pvp.getStatus().role === 'host') {
+      pvp.send({ type: 'match_config', roundsToWin });
+    }
+    if (ui.getView() === 'menu') ui.renderMenu(profile, audio.isMuted());
+  },
   onPvpStartMatch: () => {
     if (!pvp.isConnected()) return;
     pvp.send({
@@ -823,8 +838,9 @@ const ui = new GameUI(uiRoot, {
       lang: profile.lang,
       timeOfDay: profile.preferredTime,
       weather: profile.weather,
+      roundsToWin: pvpRoundsToWin,
     });
-    launchPvpMatch(profile.lang, profile.preferredTime, profile.weather);
+    launchPvpMatch(profile.lang, profile.preferredTime, profile.weather, pvpRoundsToWin);
   },
   onPvpDisconnect: () => {
     pvp.disconnect(true);
@@ -924,12 +940,26 @@ pvp.onStatusChange((st) => {
 pvp.onPacket((pkt) => {
   if (pkt.type === 'hello') {
     upsertFriendLeaderboardEntry(pkt.fighter.leaderboard);
+    if (pvp.getStatus().role === 'host') {
+      pvp.send({ type: 'match_config', roundsToWin: pvpRoundsToWin });
+    }
     ui.showToast('FRIEND CONNECTED', `${pkt.fighter.name} joined your street arena!`);
     return;
   }
 
+  if (pkt.type === 'match_config') {
+    const r = Math.max(1, Math.min(4, Math.round(pkt.roundsToWin))) as 1 | 2 | 3 | 4;
+    pvpRoundsToWin = r;
+    ui.setPvpRoundsToWin(r);
+    if (ui.getView() === 'menu') ui.renderMenu(profile, audio.isMuted());
+    return;
+  }
+
   if (pkt.type === 'start_match') {
-    launchPvpMatch(pkt.lang, pkt.timeOfDay, pkt.weather ?? profile.weather);
+    const r = pkt.roundsToWin ? (Math.max(1, Math.min(4, Math.round(pkt.roundsToWin))) as 1 | 2 | 3 | 4) : pvpRoundsToWin;
+    pvpRoundsToWin = r;
+    ui.setPvpRoundsToWin(r);
+    launchPvpMatch(pkt.lang, pkt.timeOfDay, pkt.weather ?? profile.weather, r);
     return;
   }
 
@@ -940,8 +970,9 @@ pvp.onPacket((pkt) => {
         lang: profile.lang,
         timeOfDay: profile.preferredTime,
         weather: profile.weather,
+        roundsToWin: pvpRoundsToWin,
       });
-      launchPvpMatch(profile.lang, profile.preferredTime, profile.weather);
+      launchPvpMatch(profile.lang, profile.preferredTime, profile.weather, pvpRoundsToWin);
     } else {
       ui.showToast('REMATCH', 'Host is starting a rematch!');
     }
@@ -1028,9 +1059,16 @@ combat.onEvent((ev) => {
       slowMoTimer = 0;
       slowMoMinScale = 1.0;
       cameraRig.setMode('fight');
-      audio.playRoundBell();
+      if (currentMode !== 'pvp') {
+        audio.playRoundBell();
+      }
       stage.exciteCrowd(0.65);
       if (currentMode === 'pvp') syncPvpHpToPeer();
+      break;
+
+    case 'countdown_tick':
+      audio.playCountdownBeep(ev.value);
+      if (ev.value === 0) stage.exciteCrowd(0.85);
       break;
 
     case 'keystroke':
