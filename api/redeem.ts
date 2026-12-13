@@ -1,4 +1,4 @@
-import { isStoreConfigured, kvAcquireLock, kvDel, kvGetJson, kvSetJson, VipRecord } from './_store';
+import { isStoreConfigured, kvAcquireLock, kvDel, kvGetJson, kvSetJson, type VipRecord } from './_store.js';
 
 function jsonRes(body: Record<string, unknown>, status = 200): Response {
   return new Response(JSON.stringify(body), {

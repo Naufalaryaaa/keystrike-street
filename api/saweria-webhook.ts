@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { isStoreConfigured, kvGetJson, kvSetJson, VipRecord } from './_store';
+import { isStoreConfigured, kvGetJson, kvSetJson, type VipRecord } from './_store.js';
 
 interface SaweriaPayload {
   version?: string;
