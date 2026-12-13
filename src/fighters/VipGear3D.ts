@@ -309,7 +309,7 @@ function buildGatotkacaChest(): THREE.Group {
   const ironMat = createToonMaterial({ color: 0x1b1e26, emissive: 0x0d7fa8, emissiveIntensity: 0.44 });
   const cyanGlowMat = new THREE.MeshBasicMaterial({ color: 0x4ef2ff });
 
-  // 3D Sculpted 8-Point Golden Bintang Kotang Antakusuma + Shoulder Pauldrons + Wing Trim!
+  // 3D Sculpted 8-Point Golden Bintang Kotang Antakusuma + Shoulder Pauldrons + Heroic Garuda Back Wings!
   const goldParts: THREE.BufferGeometry[] = [
     // 8-point Kotang Antakusuma star emblem on chest
     box(0.125, 0.125, 0.022, 0, 0.088, 0.145, 0, 0, 0),
@@ -317,40 +317,117 @@ function buildGatotkacaChest(): THREE.Group {
     // Armored golden shoulder pauldron rims
     sphere(0.092, -0.205, 0.168, 0.0, 1.15, 0.72, 1.05, 10, 8),
     sphere(0.092, 0.205, 0.168, 0.0, 1.15, 0.72, 1.05, 10, 8),
-    // Back wing mount jet-core frame
-    box(0.18, 0.18, 0.055, 0, 0.105, -0.152),
+    // Sculpted diamond golden trim frame around the obsidian spine core (replaces boxy yellow block!)
+    box(0.115, 0.115, 0.026, 0, 0.11, -0.148, 0, 0, Math.PI / 4),
+    // Upper spine collar crest
+    box(0.14, 0.032, 0.042, 0, 0.21, -0.132, 0.22, 0, 0),
+    // Lower spine V-fin stabilizer
+    cone(0.045, 0.12, 0, -0.03, -0.142, Math.PI, 0, 0, 6),
   ];
 
-  // Dramatic Sculpted Mechanical Wayang Wings (5 sharp layered golden-edged blades per side!)
-  const ironParts: THREE.BufferGeometry[] = [];
-  for (const sgn of [-1, 1]) {
-    // Upper soaring wing feathers
-    const feathers: [number, number, number, number, number, number][] = [
-      // [len, width, yOff, zOff, rotY, rotZ]
-      [0.54, 0.078, 0.25, -0.19, sgn * -0.28, sgn * -0.52],
-      [0.48, 0.072, 0.17, -0.185, sgn * -0.24, sgn * -0.78],
-      [0.41, 0.066, 0.09, -0.18, sgn * -0.2, sgn * -1.04],
-      [0.33, 0.06, 0.01, -0.175, sgn * -0.16, sgn * -1.32],
-      [0.24, 0.052, -0.07, -0.17, sgn * -0.12, sgn * -1.58],
-    ];
-    for (const [len, wid, yOff, zOff, ry, rz] of feathers) {
-      // Obsidian blade body
-      const px = sgn * (0.12 + len * 0.44);
-      ironParts.push(box(len, wid, 0.018, px, yOff, zOff, 0, ry, rz));
-      // Golden leading-edge energy trim on each feather
-      goldParts.push(box(len * 0.94, wid * 0.34, 0.024, px, yOff + 0.018, zOff - 0.004, 0, ry, rz));
-    }
-  }
+  // Sleek tapered obsidian-iron spine pack housing (sits flush against the back!)
+  const ironParts: THREE.BufferGeometry[] = [
+    box(0.155, 0.21, 0.048, 0, 0.105, -0.132),
+    box(0.11, 0.12, 0.04, 0, -0.02, -0.124, -0.16, 0, 0),
+  ];
 
-  addMerged(g, ironParts, ironMat, 0.0065);
-  addMerged(g, goldParts, goldMat, 0.0065);
-
-  // Glowing cyan energy core in center of Kotang Antakusuma star + back thruster core!
+  // Glowing cyan energy core in center of Kotang Antakusuma star + back thruster + wing accents!
   const glowParts: THREE.BufferGeometry[] = [
     cyl(0.036, 0.036, 0.028, 0, 0.088, 0.152, Math.PI / 2, 0, 0, 12),
-    cyl(0.042, 0.042, 0.025, 0, 0.105, -0.175, Math.PI / 2, 0, 0, 10),
+    cyl(0.038, 0.038, 0.024, 0, 0.11, -0.164, Math.PI / 2, 0, 0, 10),
   ];
-  addMerged(g, glowParts, cyanGlowMat, 0.004);
+
+  // Heroic Swept-Back & Upward-Flaring Mechanical Wayang/Garuda Wings (5 stepped pointed feathers per side!)
+  // Helper: places a geometry cleanly anchored from the wing root hinge (x0, y0, z0) outward along local +X*sgn!
+  const addWingBlade = (
+    target: THREE.BufferGeometry[],
+    sgn: 1 | -1,
+    rootX: number,
+    rootY: number,
+    rootZ: number,
+    len: number,
+    wid: number,
+    thick: number,
+    elevAngle: number,
+    sweepBackAngle: number,
+    pointed = true
+  ) => {
+    const seg = normGeo(new THREE.BoxGeometry(len, wid, thick));
+    seg.translate(sgn * (len * 0.5), 0, 0);
+    seg.rotateZ(sgn * elevAngle);
+    seg.rotateY(sgn * sweepBackAngle);
+    seg.translate(rootX, rootY, rootZ);
+    target.push(seg);
+
+    if (pointed) {
+      const tipLen = wid * 1.45;
+      const tip = normGeo(new THREE.ConeGeometry(wid * 0.52, tipLen, 4));
+      tip.scale(1, 1, thick / Math.max(0.01, wid));
+      tip.rotateZ(sgn * (-Math.PI / 2));
+      tip.translate(sgn * (len + tipLen * 0.45), 0, 0);
+      tip.rotateZ(sgn * elevAngle);
+      tip.rotateY(sgn * sweepBackAngle);
+      tip.translate(rootX, rootY, rootZ);
+      target.push(tip);
+    }
+  };
+
+  for (const sgn of [-1, 1] as const) {
+    const rx = sgn * 0.078;
+    const ry = 0.155;
+    const rz = -0.145;
+
+    // Armored golden wing shoulder hinge & soaring upper Garuda leading arch
+    goldParts.push(sphere(0.048, rx, ry, rz, 1.0, 1.1, 0.85, 8, 6));
+    addWingBlade(goldParts, sgn, rx, ry + 0.024, rz - 0.004, 0.58, 0.032, 0.028, 0.56, 0.34, true);
+
+    // 5 majestic stepped obsidian-iron feathers fanning gracefully upward-outward & swept back!
+    const feathers: [number, number, number, number, number][] = [
+      // [length, width, yOffsetFromRoot, elevAngle(+up), sweepBack(+back)]
+      [0.56, 0.068, 0.014, 0.48, 0.35],
+      [0.5, 0.064, -0.008, 0.3, 0.34],
+      [0.43, 0.058, -0.032, 0.12, 0.32],
+      [0.35, 0.052, -0.056, -0.08, 0.3],
+      [0.27, 0.046, -0.08, -0.28, 0.28],
+    ];
+    feathers.forEach(([len, wid, yOff, elev, sweep], idx) => {
+      addWingBlade(ironParts, sgn, rx, ry + yOff, rz, len, wid, 0.02, elev, sweep, true);
+      // Thin golden ornamental spine rib along each feather
+      addWingBlade(
+        goldParts,
+        sgn,
+        rx,
+        ry + yOff + 0.012,
+        rz - 0.006,
+        len * 0.84,
+        wid * 0.28,
+        0.024,
+        elev,
+        sweep,
+        false
+      );
+      // Glowing cyan energy plasma filament on the top 3 primary feathers!
+      if (idx < 3) {
+        addWingBlade(
+          glowParts,
+          sgn,
+          rx,
+          ry + yOff - 0.014,
+          rz - 0.005,
+          len * 0.72,
+          0.012,
+          0.014,
+          elev,
+          sweep,
+          false
+        );
+      }
+    });
+  }
+
+  addMerged(g, ironParts, ironMat, 0.006);
+  addMerged(g, goldParts, goldMat, 0.0055);
+  addMerged(g, glowParts, cyanGlowMat, 0.003);
 
   return g;
 }

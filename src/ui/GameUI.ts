@@ -158,6 +158,9 @@ export class GameUI {
   private settingsOpen = false;
   private leaderboardOpen = false;
   private supportOpen = false;
+  private lockerScrollPos: Record<LockerTab, number> = { outfits: 0, character: 0, studio: 0 };
+  private lastRenderedLockerTab: LockerTab = 'outfits';
+  private stageListScrollPos = 0;
   private redeemFeedback: { ok: boolean; message: string } | null = null;
   private redeemDraftCode = '';
   private leaderboardSort: LeaderboardSort = 'power';
@@ -841,6 +844,7 @@ export class GameUI {
   private renderSettingsModal(): void {
     const p = this.latestProfile;
     if (!p) return;
+    const prevScroll = this.settingsOverlay.querySelector<HTMLElement>('.settings-card')?.scrollTop ?? 0;
     const t = getUiText(p.uiLang);
     const muted = this.latestMuted;
 
@@ -1022,6 +1026,8 @@ export class GameUI {
 
     this.settingsOverlay.querySelector('#btn-settings-x')?.addEventListener('click', () => this.closeSettings());
     this.settingsOverlay.querySelector('#btn-settings-done')?.addEventListener('click', () => this.closeSettings());
+    const settingsCardEl = this.settingsOverlay.querySelector<HTMLElement>('.settings-card');
+    if (settingsCardEl && prevScroll > 0) settingsCardEl.scrollTop = prevScroll;
 
     this.settingsOverlay.querySelectorAll<HTMLButtonElement>('[data-set-uilang]').forEach((btn) => {
       btn.addEventListener('click', () => this.actions.onChangeUiLang(btn.dataset.setUilang as UiLang));
@@ -1097,6 +1103,8 @@ export class GameUI {
   }
 
   public renderMenu(profile: PlayerProfile, muted = this.latestMuted): void {
+    const prevStageScroll = this.root.querySelector<HTMLElement>('.stage-vertical-list')?.scrollTop;
+    if (prevStageScroll !== undefined) this.stageListScrollPos = prevStageScroll;
     this.view = 'menu';
     this.hudRefs = null;
     this.latestProfile = profile;
@@ -1431,6 +1439,11 @@ export class GameUI {
       });
     });
 
+    const stageListEl = this.root.querySelector<HTMLElement>('.stage-vertical-list');
+    if (stageListEl && this.stageListScrollPos > 0) {
+      stageListEl.scrollTop = this.stageListScrollPos;
+    }
+
     this.root.querySelector('#btn-menu-back')?.addEventListener('click', () => {
       this.menuPage = 'home';
       this.renderMenu(profile, this.latestMuted);
@@ -1526,9 +1539,17 @@ export class GameUI {
   }
 
   public renderLocker(profile: PlayerProfile): void {
+    // Capture current scroll offset before DOM rebuild so clicking any item NEVER jumps back to top!
+    if (this.view === 'locker') {
+      const activeScrollEl = this.root.querySelector<HTMLElement>('.locker-list, .studio-scroll');
+      if (activeScrollEl) {
+        this.lockerScrollPos[this.lastRenderedLockerTab] = activeScrollEl.scrollTop;
+      }
+    }
     this.view = 'locker';
     this.hudRefs = null;
     this.latestProfile = profile;
+    this.lastRenderedLockerTab = this.lockerTab;
     const t = getUiText(profile.uiLang);
 
     let tabContentHtml = '';
@@ -1827,9 +1848,19 @@ export class GameUI {
       </div>
     `;
 
+    // Restore exact scroll offset synchronously after DOM rebuild
+    const restoredScrollEl = this.root.querySelector<HTMLElement>('.locker-list, .studio-scroll');
+    if (restoredScrollEl) {
+      restoredScrollEl.scrollTop = this.lockerScrollPos[this.lockerTab] ?? 0;
+    }
+
     // Shared locker listeners
     this.root.querySelectorAll<HTMLButtonElement>('[data-ltab]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        const curScrollEl = this.root.querySelector<HTMLElement>('.locker-list, .studio-scroll');
+        if (curScrollEl) {
+          this.lockerScrollPos[this.lockerTab] = curScrollEl.scrollTop;
+        }
         this.lockerTab = btn.dataset.ltab as LockerTab;
         if (this.lockerTab === 'studio') {
           this.actions.onPreviewCustomDraft(this.studioDraft);
