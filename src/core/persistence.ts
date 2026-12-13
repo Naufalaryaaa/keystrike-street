@@ -138,7 +138,8 @@ export function loadProfile(): PlayerProfile {
         parsed.stance === 'boxer' ||
         parsed.stance === 'muaythai' ||
         parsed.stance === 'karate' ||
-        parsed.stance === 'kickboxer'
+        parsed.stance === 'kickboxer' ||
+        parsed.stance === 'wingchun'
           ? parsed.stance
           : 'boxer',
       unlockedCostumes: unlocked,

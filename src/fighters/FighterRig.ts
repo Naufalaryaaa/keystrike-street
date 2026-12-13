@@ -60,7 +60,14 @@ export type FighterAnimState =
   | 'victory_roar'
   | 'victory_brush';
 
-export type FighterStance = 'boxer' | 'silat' | 'brawler' | 'muaythai' | 'karate' | 'kickboxer';
+export type FighterStance =
+  | 'boxer'
+  | 'silat'
+  | 'brawler'
+  | 'muaythai'
+  | 'karate'
+  | 'kickboxer'
+  | 'wingchun';
 
 export const STANCE_OPTIONS: { id: FighterStance; label: string }[] = [
   { id: 'boxer', label: 'Pro Boxer' },
@@ -69,6 +76,7 @@ export const STANCE_OPTIONS: { id: FighterStance; label: string }[] = [
   { id: 'muaythai', label: 'Muay Thai' },
   { id: 'karate', label: 'Karate Master' },
   { id: 'kickboxer', label: 'Kickboxer' },
+  { id: 'wingchun', label: 'Wing Chun' },
 ];
 
 export function isKoAnimState(state: FighterAnimState): boolean {
@@ -1304,37 +1312,38 @@ export class FighterRig {
       footRLift = Math.max(0, rock) * 0.026;
       footRPitch = footRLift * 6.0;
     } else if (this.stance === 'muaythai') {
-      // MUAY THAI (Nak Muay): authentic rhythmic Muay Thai march — crisp lead knee check & pumping high guard!
+      // MUAY THAI (Nak Muay): authentic high knee-check march (shin raised clearly to waist height!) + pumping high guard!
       const marchRate = 2.65;
       const sway = Math.sin(tClk * marchRate);
       const swayLag = Math.sin(tClk * marchRate - 0.35);
-      const tapPhase = (tClk * 1.45) % 1.4;
-      const tap = tapPhase < 0.52 ? Math.sin((tapPhase / 0.52) * Math.PI) : 0;
+      const tapPhase = (tClk * 1.38) % 1.45;
+      const tap = tapPhase < 0.62 ? Math.sin((tapPhase / 0.62) * Math.PI) : 0;
+      const tapEase = Math.pow(tap, 0.85);
       const bounce = Math.abs(Math.cos(tClk * marchRate));
-      targetHipY = this.restHipsPos.y - 0.044 + bounce * 0.028;
-      targetHipZ = this.restHipsPos.z - 0.025 + sway * 0.052;
-      hipsRy = -0.18 - sway * 0.09;
-      hipsRz = -tap * 0.055;
-      spineRx = 0.04 + breath * 0.022 - tap * 0.04;
+      targetHipY = this.restHipsPos.y - 0.04 + bounce * 0.028 + tapEase * 0.018;
+      targetHipZ = this.restHipsPos.z - 0.028 + sway * 0.052 - tapEase * 0.035;
+      hipsRy = -0.18 - sway * 0.09 - tapEase * 0.08;
+      hipsRz = -tapEase * 0.09;
+      spineRx = 0.04 + breath * 0.022 - tapEase * 0.08;
       spineRy = 0.08 + swayLag * 0.11;
-      spineRz = swayLag * 0.085 + tap * 0.05;
+      spineRz = swayLag * 0.085 + tapEase * 0.1;
       chestRy = swayLag * 0.08;
       headRy = -(hipsRy + spineRy + chestRy) * 0.9;
-      headRz = -swayLag * 0.06;
-      // High Nak Muay long-guard pumping rhythmically in sync with the march!
-      uaL = [0.2 + sway * 0.07, -0.26 + sway * 0.13 + tap * 0.08, 0.92];
+      headRz = -swayLag * 0.06 - tapEase * 0.05;
+      // High Nak Muay long-guard pumping rhythmically in sync with the high knee-check!
+      uaL = [0.2 + sway * 0.07, -0.24 + sway * 0.13 + tapEase * 0.12, 0.92];
       faL = [-0.14 + microFlair * 0.1, 0.76 - swayLag * 0.12 + microFlair * 0.1, 0.62];
-      uaR = [-0.2 + sway * 0.07, -0.34 - sway * 0.13, 0.9];
+      uaR = [-0.2 + sway * 0.07, -0.32 - sway * 0.13, 0.9];
       faR = [0.16 - microFlair * 0.1, 0.8 + swayLag * 0.12, 0.56];
-      footLX = 0.15;
-      footLZ = 0.18 + tap * 0.03;
-      footLYaw = 0.04;
-      footLLift = tap * 0.135; // real Muay Thai rhythm knee-check lift!
-      footLPitch = -tap * 0.36;
+      footLX = 0.16 + tapEase * 0.05;
+      footLZ = 0.18 + tapEase * 0.12;
+      footLYaw = 0.06 + tapEase * 0.18;
+      footLLift = tapEase * 0.36; // unmistakable authentic Nak Muay high knee-check lift!
+      footLPitch = -tapEase * 0.65;
       footRX = -0.16;
       footRZ = -0.14;
       footRYaw = -0.28;
-      footRLift = (1 - tap) * Math.max(0, sway) * 0.028;
+      footRLift = (1 - tapEase) * Math.max(0, sway) * 0.035;
       footRPitch = footRLift * 6.5;
     } else if (this.stance === 'karate') {
       // KARATE MASTER (Ryu / Jin): explosive coiled bounce, sharp breathing & crisp probing karate feint!
@@ -1368,41 +1377,93 @@ export class FighterRig {
       footRLift = Math.max(0, pulse) * 0.024 + microFlair * 0.02;
       footRPitch = footRLift * 6.0;
     } else if (this.stance === 'kickboxer') {
-      // KICKBOXER / TAEKWONDO (Hwoarang): high-tempo athletic split-step bounce, bladed shuffle & lead-leg feint!
+      // KICKBOXER / TAEKWONDO (Hwoarang): high-tempo springy split-step + dramatic high lead-leg chamber feint!
       const spd = 3.85;
       const shift = Math.sin(tClk * spd);
       const shiftLag = Math.sin(tClk * spd - 0.3);
       const bounce = Math.abs(Math.sin(tClk * spd));
+      const kickCycle = tClk % 2.8;
       const kickFeint =
-        flairCycle > 2.55 && flairCycle < 3.2
-          ? Math.sin(((flairCycle - 2.55) / 0.65) * Math.PI)
+        kickCycle > 1.85 && kickCycle < 2.55
+          ? Math.sin(((kickCycle - 1.85) / 0.7) * Math.PI)
           : 0;
-      targetHipY = this.restHipsPos.y - 0.066 + bounce * 0.044;
-      targetHipZ = this.restHipsPos.z - 0.025 + shift * 0.082;
-      hipsRy = -0.42 - shift * 0.11;
-      hipsRz = -kickFeint * 0.08;
-      spineRx = 0.07 + (1 - bounce) * 0.04 - kickFeint * 0.06;
+      const kf = Math.pow(kickFeint, 0.82);
+      targetHipY = this.restHipsPos.y - 0.062 + bounce * 0.046 + kf * 0.024;
+      targetHipZ = this.restHipsPos.z - 0.025 + shift * 0.08 - kf * 0.04;
+      hipsRy = -0.42 - shift * 0.11 - kf * 0.12;
+      hipsRz = -kf * 0.14;
+      spineRx = 0.07 + (1 - bounce) * 0.04 - kf * 0.1;
       spineRy = 0.18 + shiftLag * 0.13;
-      spineRz = shiftLag * 0.08 + kickFeint * 0.09;
+      spineRz = shiftLag * 0.08 + kf * 0.14;
       chestRy = 0.08 + shiftLag * 0.08;
       headRy = -(hipsRy + spineRy + chestRy) * 0.94;
-      headRz = -shiftLag * 0.06;
-      // Snappy pumping kickboxer arms counter-balancing the rapid footwork!
-      uaL = [0.22 + shiftLag * 0.08, -0.58 + bounce * 0.14, 0.74 + shift * 0.08];
+      headRz = -shiftLag * 0.06 - kf * 0.08;
+      // Snappy pumping kickboxer arms counter-balancing the rapid hops & high kick chamber!
+      uaL = [0.22 + shiftLag * 0.08 + kf * 0.14, -0.56 + bounce * 0.14, 0.74 + shift * 0.08];
       faL = [-0.2 + shift * 0.1, 0.5 + bounce * 0.14, 0.84];
-      uaR = [-0.24 + shiftLag * 0.08, -0.48 + bounce * 0.12, 0.82 - shift * 0.06];
+      uaR = [-0.24 + shiftLag * 0.08 - kf * 0.12, -0.46 + bounce * 0.12, 0.82 - shift * 0.06];
       faR = [0.34 - shift * 0.08, 0.84 - bounce * 0.08, 0.42];
-      footLX = 0.16;
-      footLZ = 0.2 + shift * 0.032 + kickFeint * 0.06;
-      footLYaw = -0.08;
+      footLX = 0.16 + kf * 0.06;
+      footLZ = 0.2 + shift * 0.036 + kf * 0.15;
+      footLYaw = -0.06 + kf * 0.26;
       footRX = -0.17;
       footRZ = -0.16 - shift * 0.028;
       footRYaw = -0.46;
-      // Alternating rapid springy footwork hops + sharp lead-leg chamber feint!
-      footLLift = Math.max(Math.max(0, -shift) * 0.042, kickFeint * 0.155);
-      footLPitch = kickFeint > 0.05 ? -kickFeint * 0.35 : -footLLift * 5.0;
-      footRLift = Math.max(0, shift) * 0.044;
-      footRPitch = footRLift * 6.5;
+      // Visible springy footwork hops + HIGH waist-level Taekwondo chamber feint every 2.8s!
+      footLLift = Math.max(Math.max(0, -shift) * 0.1, kf * 0.4);
+      footLPitch = kf > 0.05 ? -kf * 0.72 : -footLLift * 4.5;
+      footRLift = (1 - kf) * Math.max(0, shift) * 0.105;
+      footRPitch = footRLift * 5.2;
+    } else if (this.stance === 'wingchun') {
+      // WING CHUN (Ip Man): upright rooted centerline stance (Man Sau + Wu Sau), Chi Sau flow & 3-hit Chain Punch warmup!
+      const flow = Math.sin(tClk * 2.5);
+      const flow2 = Math.cos(tClk * 2.5);
+      // Lightning 3-beat alternating Ip Man Chain Punch (Yat Ji Kuen) burst every 3.8s!
+      const chainActive = flairCycle > 2.55 && flairCycle < 3.45;
+      const chainPhase = chainActive ? (flairCycle - 2.55) / 0.9 : 0; // 0..1 across 3 rapid punches
+      const beatIdx = Math.floor(chainPhase * 3); // 0=L, 1=R, 2=L
+      const beatPulse = chainActive ? Math.sin(((chainPhase * 3) % 1) * Math.PI) : 0;
+      const chainL = chainActive && (beatIdx === 0 || beatIdx === 2) ? beatPulse : 0;
+      const chainR = chainActive && beatIdx === 1 ? beatPulse : 0;
+
+      targetHipY = this.restHipsPos.y - 0.074 + Math.abs(flow) * 0.014;
+      targetHipZ = this.restHipsPos.z - 0.025 + flow * 0.026 + (chainL + chainR) * 0.03;
+      hipsRy = -0.14 - flow * 0.04 - chainL * 0.1 + chainR * 0.1;
+      spineRx = 0.03 + breath * 0.014 + (chainL + chainR) * 0.04;
+      spineRy = 0.05 + flow2 * 0.05 - chainL * 0.12 + chainR * 0.12;
+      chestRy = 0.04 - chainL * 0.1 + chainR * 0.1;
+      headRx = -0.02;
+      headRy = -(hipsRy + spineRy + chestRy) * 0.94;
+
+      // Classic Ip Man Man Sau (lead left centerline) & Wu Sau (guarding right at chest centerline) + Chain Punch bursts!
+      uaL = [
+        THREE.MathUtils.lerp(0.11 + flow2 * 0.04, 0.04, chainL),
+        THREE.MathUtils.lerp(-0.34 + flow * 0.07, 0.12, chainL),
+        THREE.MathUtils.lerp(0.93, 0.99, chainL),
+      ];
+      faL = [
+        THREE.MathUtils.lerp(-0.24 - flow2 * 0.08, -0.04, chainL),
+        THREE.MathUtils.lerp(0.68 + flow * 0.1, 0.14, chainL),
+        THREE.MathUtils.lerp(0.69, 0.99, chainL),
+      ];
+      uaR = [
+        THREE.MathUtils.lerp(-0.24 - flow2 * 0.04, -0.04, chainR),
+        THREE.MathUtils.lerp(-0.62 - flow * 0.06, 0.12, chainR),
+        THREE.MathUtils.lerp(0.74, 0.99, chainR),
+      ];
+      faR = [
+        THREE.MathUtils.lerp(0.46 + flow2 * 0.08, 0.04, chainR),
+        THREE.MathUtils.lerp(0.56 - flow * 0.08, 0.14, chainR),
+        THREE.MathUtils.lerp(0.68, 0.99, chainR),
+      ];
+
+      // Rooted Yee Jee Kim Yeung Ma stance (compact, slightly inward-gripping feet)
+      footLX = 0.16;
+      footLZ = 0.16;
+      footLYaw = -0.14;
+      footRX = -0.16;
+      footRZ = -0.13;
+      footRYaw = -0.18;
     }
 
     // Helper: realistic punch step-in footwork via grounded 2-bone IK (lead foot steps forward, rear heel pivots!)
