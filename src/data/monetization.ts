@@ -14,27 +14,58 @@ export const HIT_FX_THEME_OPTIONS: HitFxThemeOption[] = [
   { id: 'crimson', label: 'Blood Ink', swatch: '#e62e36', supporterOnly: true },
 ];
 
+export type VipPackId = 'mythic_vip' | 'superhero_pack' | 'ultimate_bundle';
+export type OwnedVipPack = 'mythic_vip' | 'superhero_pack';
+
 export const SUPPORTER_COSTUME_IDS = [
   'barongsai-legend',
   'gatotkaca-mech',
   'oni-cyber-shogun',
 ] as const;
 
+export const SUPERHERO_COSTUME_IDS = [
+  'iron-striker',
+  'street-arachnid',
+  'captain-sentinel',
+] as const;
+
+export const ALL_VIP_COSTUME_IDS = [
+  ...SUPPORTER_COSTUME_IDS,
+  ...SUPERHERO_COSTUME_IDS,
+] as const;
+
+export function expandVipPackIds(packId: VipPackId): OwnedVipPack[] {
+  if (packId === 'ultimate_bundle') return ['mythic_vip', 'superhero_pack'];
+  if (packId === 'superhero_pack') return ['superhero_pack'];
+  return ['mythic_vip'];
+}
+
+export function getCostumesForPack(packId: VipPackId): string[] {
+  if (packId === 'ultimate_bundle') return [...ALL_VIP_COSTUME_IDS];
+  if (packId === 'superhero_pack') return [...SUPERHERO_COSTUME_IDS];
+  return [...SUPPORTER_COSTUME_IDS];
+}
+
 /**
  * ============================================================================
- * MONETIZATION & SAWERIA VIP PACK CONFIG (Edit your real Saweria URL before publish!)
+ * MONETIZATION & SAWERIA MULTI-PACK CONFIG
  * ============================================================================
- * 1. Replace `saweriaUrl` with your live Saweria page (e.g. 'https://saweria.co/naufal').
- * 2. Fixed price: Rp 30.000 (sekali bayar, permanen) — unlocks Barongsai Raja, Gatotkaca Besi,
- *    Cyber Oni Shogun, 3 Hit Impact FX themes & Gold VIP Badge!
- * 3. To generate new offline code hashes, run:
- *      node -e "const hash=(r)=>{const s='KS26::'+r.trim().toUpperCase().replace(/\s+/g,'')+'::STREET';let a=0x811c9dc5,b=0x01000193;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,0x01000193)>>>0;b=Math.imul(b^(c+i*31),0x85ebca6b)>>>0;}return a.toString(16).padStart(8,'0')+'-'+b.toString(16).padStart(8,'0');}; console.log(hash('YOUR-NEW-CODE'));"
+ * Nominal otomatis di /api/saweria-webhook (tidak perlu ubah setting Saweria):
+ * - Rp 30.000 -> Mythic VIP Pack (Barongsai Raja, Gatotkaca Besi, Shogun Oni Siber + 3 Hit FX + ★ VIP Badge)
+ * - Rp 35.000 -> Superhero Pack (Armor Crimson MK-88, Laba-Laba Jalanan, Kapten Sentinel + 3 Hit FX + ★ VIP Badge)
+ * - Rp 50.000 -> Ultimate All-In Bundle (SEMUA 6 Kostum VIP + 3 Hit FX + ★ VIP Badge — Hemat Rp 15.000!)
  */
 export const MONETIZATION_CONFIG = {
   saweriaUrl: 'https://saweria.co/falinlove',
   supporterPackName: 'MYTHIC STREET VIP PACK',
   packPriceLabel: 'Rp 30.000',
   packPriceAmount: 30000,
+  heroPackName: 'SUPERHERO VIP PACK',
+  heroPriceLabel: 'Rp 35.000',
+  heroPriceAmount: 35000,
+  bundlePackName: 'ULTIMATE ALL-IN BUNDLE',
+  bundlePriceLabel: 'Rp 50.000',
+  bundlePriceAmount: 50000,
   /** Automatic Vercel Serverless Redeem API (/api/redeem) connected to Saweria Webhook + Upstash Redis. */
   redeemApiUrl: '/api/redeem',
 };
@@ -46,6 +77,7 @@ export interface RedeemReward {
   description: string;
   costumeIds: string[];
   grantsSupporter: boolean;
+  packIds?: OwnedVipPack[];
 }
 
 export interface RedeemResult {
@@ -98,8 +130,10 @@ export async function verifyRedeemCode(
   }
 
   const codeHash = hashRedeemCode(cleaned);
-  if (alreadyRedeemedHashes.includes(codeHash)) {
-    return { ok: false, message: 'Kode / email ini sudah pernah kamu tukarkan sebelumnya.' };
+  // Only pre-check local redeemed hashes for direct codes — email claims always query Redis so
+  // players who buy Mythic VIP first and Superhero Pack later with the SAME email can claim both!
+  if (!isEmailClaim && alreadyRedeemedHashes.includes(codeHash)) {
+    return { ok: false, message: 'Kode ini sudah pernah kamu tukarkan sebelumnya.' };
   }
 
   // Primary: Online Saweria Webhook + Upstash Redis single-use verification (/api/redeem)
@@ -115,23 +149,43 @@ export async function verifyRedeemCode(
         const data = (await res.json()) as {
           valid?: boolean;
           kind?: 'supporter_pack' | 'promo_costume';
+          packId?: VipPackId;
+          packs?: VipPackId[];
+          code?: string;
           costumeIds?: string[];
           message?: string;
         };
         if (data.valid) {
           const isSupporter = data.kind !== 'promo_costume';
+          const resolvedPack: VipPackId = data.packId ?? 'mythic_vip';
+          const effectiveHash = data.code ? hashRedeemCode(data.code) : codeHash;
+          const packList = isSupporter ? expandVipPackIds(resolvedPack) : [];
+          const rewardCostumes = isSupporter ? getCostumesForPack(resolvedPack) : (data.costumeIds ?? []);
+          const rewardTitle = !isSupporter
+            ? 'PROMO REWARD UNLOCKED!'
+            : resolvedPack === 'ultimate_bundle'
+              ? 'ULTIMATE VIP BUNDLE UNLOCKED!'
+              : resolvedPack === 'superhero_pack'
+                ? 'SUPERHERO PACK UNLOCKED!'
+                : 'MYTHIC VIP PACK UNLOCKED!';
+          const rewardDesc = !isSupporter
+            ? 'Hadiah kostum promo berhasil dibuka!'
+            : resolvedPack === 'ultimate_bundle'
+              ? 'Semua 6 Kostum VIP (Mythic + Superhero) + 3 Hit FX + ★ VIP Badge aktif!'
+              : resolvedPack === 'superhero_pack'
+                ? 'Armor Crimson MK-88, Laba-Laba Jalanan, Kapten Sentinel + 3 Hit FX + ★ VIP Badge aktif!'
+                : 'Barongsai Raja, Gatotkaca Besi, Shogun Oni Siber + 3 Hit FX + ★ VIP Badge aktif!';
           return {
             ok: true,
-            message: data.message ?? 'Mythic VIP Pack berhasil diklaim!',
+            message: data.message ?? `${rewardTitle}`,
             reward: {
               kind: isSupporter ? 'supporter_pack' : 'promo_costume',
-              codeHash,
-              title: isSupporter ? 'MYTHIC VIP PACK UNLOCKED!' : 'PROMO REWARD UNLOCKED!',
-              description: isSupporter
-                ? 'Barongsai Raja, Gatotkaca Besi, Cyber Oni Shogun + 3 Hit FX + ★ VIP Badge aktif!'
-                : 'Hadiah kostum promo berhasil dibuka!',
-              costumeIds: isSupporter ? [...SUPPORTER_COSTUME_IDS] : (data.costumeIds ?? []),
+              codeHash: effectiveHash,
+              title: rewardTitle,
+              description: rewardDesc,
+              costumeIds: rewardCostumes,
               grantsSupporter: isSupporter,
+              packIds: packList,
             },
           };
         }
@@ -156,6 +210,7 @@ export async function verifyRedeemCode(
         description: 'Barongsai Raja, Gatotkaca Besi, Cyber Oni Shogun + 3 Hit FX + ★ VIP Badge aktif!',
         costumeIds: [...SUPPORTER_COSTUME_IDS],
         grantsSupporter: true,
+        packIds: ['mythic_vip'],
       },
     };
   }

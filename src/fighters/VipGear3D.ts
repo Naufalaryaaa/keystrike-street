@@ -2,7 +2,14 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { attachInkOutline, createToonMaterial } from '../world/toon';
 
-export type VipGearSetId = 'barongsai' | 'gatotkaca' | 'oni_shogun' | 'gold_sovereign';
+export type VipGearSetId =
+  | 'barongsai'
+  | 'gatotkaca'
+  | 'oni_shogun'
+  | 'gold_sovereign'
+  | 'iron_striker'
+  | 'street_arachnid'
+  | 'captain_sentinel';
 
 function normGeo(raw: THREE.BufferGeometry): THREE.BufferGeometry {
   const g = raw.index ? raw.toNonIndexed() : raw.clone();
@@ -643,10 +650,326 @@ function buildGoldSovereignChest(): THREE.Group {
   return g;
 }
 
+/**
+ * ============================================================================
+ * 5. CRIMSON ARMOR MK-88 (Iron Striker) — Armored Helmet, Arc Reactor & Twin Jet Thrusters!
+ * ============================================================================
+ */
+function buildIronStrikerHead(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'VipHead_IronStriker';
+
+  const crimsonArmor = createToonMaterial({ color: 0xb8161f, emissive: 0x8f0d14, emissiveIntensity: 0.42 });
+  const goldPlate = createToonMaterial({ color: 0xf4c438, emissive: 0xd99000, emissiveIntensity: 0.52 });
+  const arcGlow = new THREE.MeshBasicMaterial({ color: 0x9cf7ff });
+
+  // Sleek aerodynamic crimson helmet dome + crown ridge + side circular ear joints
+  const crimsonParts: THREE.BufferGeometry[] = [
+    sphere(0.116, 0, 0.118, 0.002, 1.03, 1.06, 1.08, 12, 10),
+    // Center crown ridge crest
+    box(0.044, 0.024, 0.175, 0, 0.228, -0.012, -0.08, 0, 0),
+    // Side ear actuator pods
+    cyl(0.034, 0.034, 0.028, -0.118, 0.106, -0.004, 0, 0, Math.PI / 2, 10),
+    cyl(0.034, 0.034, 0.028, 0.118, 0.106, -0.004, 0, 0, Math.PI / 2, 10),
+    // Rear neck armor plate
+    box(0.14, 0.072, 0.042, 0, 0.042, -0.092, 0.2, 0, 0),
+  ];
+  addMerged(g, crimsonParts, crimsonArmor, 0.0065);
+
+  // Iconic sculpted 24K Gold Faceplate (forehead brow + cheeks + angular chin jaw!)
+  const goldParts: THREE.BufferGeometry[] = [
+    // Forehead gold brow plate
+    box(0.132, 0.056, 0.038, 0, 0.162, 0.108, -0.16, 0, 0),
+    // Cheek & nose bridge armor mask
+    box(0.144, 0.068, 0.042, 0, 0.098, 0.106, 0.04, 0, 0),
+    // Tapered heroic chin jaw plate
+    box(0.096, 0.052, 0.038, 0, 0.042, 0.102, 0.18, 0, 0),
+    // Gold ear trim rings
+    cyl(0.022, 0.022, 0.034, -0.122, 0.106, -0.004, 0, 0, Math.PI / 2, 10),
+    cyl(0.022, 0.022, 0.034, 0.122, 0.106, -0.004, 0, 0, Math.PI / 2, 10),
+  ];
+  addMerged(g, goldParts, goldPlate, 0.0055);
+
+  // Glowing electric cyan-white angular visor eyes!
+  const eyeParts: THREE.BufferGeometry[] = [
+    box(0.048, 0.017, 0.016, -0.042, 0.118, 0.128, 0, 0.16, -0.08),
+    box(0.048, 0.017, 0.016, 0.042, 0.118, 0.128, 0, -0.16, 0.08),
+  ];
+  addMerged(g, eyeParts, arcGlow, 0);
+
+  return g;
+}
+
+function buildIronStrikerChest(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'VipChest_IronStriker';
+
+  const crimsonArmor = createToonMaterial({ color: 0xb8161f, emissive: 0x8f0d14, emissiveIntensity: 0.42 });
+  const goldPlate = createToonMaterial({ color: 0xf4c438, emissive: 0xd99000, emissiveIntensity: 0.52 });
+  const darkMetal = createToonMaterial({ color: 0x1c202a, emissive: 0x0e6e8f, emissiveIntensity: 0.35 });
+  const arcGlow = new THREE.MeshBasicMaterial({ color: 0x8ef7ff });
+
+  // Sculpted Crimson Armored Shoulder Pauldrons + Chest Plates + Back Jet Housing
+  const crimsonParts: THREE.BufferGeometry[] = [
+    sphere(0.094, -0.205, 0.168, 0.0, 1.15, 0.72, 1.05, 10, 8),
+    sphere(0.094, 0.205, 0.168, 0.0, 1.15, 0.72, 1.05, 10, 8),
+    // Angled crimson pec armor plates framing the Arc Reactor
+    box(0.095, 0.105, 0.032, -0.082, 0.108, 0.132, 0, -0.22, -0.08),
+    box(0.095, 0.105, 0.032, 0.082, 0.108, 0.132, 0, 0.22, 0.08),
+    // Sleek sculpted back spine flight pack
+    box(0.16, 0.22, 0.052, 0, 0.11, -0.138, 0.06, 0, 0),
+    // Twin angled wing-flap stabilizers on back pack
+    box(0.11, 0.16, 0.02, -0.125, 0.155, -0.162, 0.14, -0.32, 0.38),
+    box(0.11, 0.16, 0.02, 0.125, 0.155, -0.162, 0.14, 0.32, -0.38),
+  ];
+  addMerged(g, crimsonParts, crimsonArmor, 0.006);
+
+  // Gold Reactor Rim + Collar Trim + Shoulder Accent Strips
+  const goldParts: THREE.BufferGeometry[] = [
+    cyl(0.056, 0.056, 0.024, 0, 0.105, 0.144, Math.PI / 2, 0, 0, 12),
+    box(0.165, 0.028, 0.044, 0, 0.212, -0.118, 0.24, 0, 0),
+    box(0.055, 0.022, 0.082, -0.205, 0.218, 0, 0, 0, 0.25),
+    box(0.055, 0.022, 0.082, 0.205, 0.218, 0, 0, 0, -0.25),
+    // Twin back thruster housings
+    cyl(0.036, 0.048, 0.12, -0.062, 0.052, -0.168, 0.36, 0, 0.12, 10),
+    cyl(0.036, 0.048, 0.12, 0.062, 0.052, -0.168, 0.36, 0, -0.12, 10),
+  ];
+  addMerged(g, goldParts, goldPlate, 0.0055);
+
+  const darkParts: THREE.BufferGeometry[] = [
+    cyl(0.044, 0.044, 0.026, 0, 0.105, 0.147, Math.PI / 2, 0, 0, 12),
+  ];
+  addMerged(g, darkParts, darkMetal, 0.003);
+
+  // Blazing Cyan-White Arc Reactor Core + Back Twin Plasma Thruster Nozzles!
+  const glowParts: THREE.BufferGeometry[] = [
+    cyl(0.035, 0.035, 0.03, 0, 0.105, 0.152, Math.PI / 2, 0, 0, 12),
+    // Back thruster exhaust cones
+    cone(0.032, 0.12, -0.068, -0.038, -0.195, Math.PI + 0.36, 0, 0.12, 8),
+    cone(0.032, 0.12, 0.068, -0.038, -0.195, Math.PI + 0.36, 0, -0.12, 8),
+  ];
+  addMerged(g, glowParts, arcGlow, 0.003);
+
+  return g;
+}
+
+/**
+ * ============================================================================
+ * 6. STREET ARACHNID — Iconic Expressive White-Lens Mask + 3D Spider Chest & Back Crest!
+ * ============================================================================
+ */
+function buildStreetArachnidHead(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'VipHead_StreetArachnid';
+
+  const webCrimson = createToonMaterial({ color: 0xd41c24, emissive: 0x9c0e18, emissiveIntensity: 0.38 });
+  const inkBlack = createToonMaterial({ color: 0x111218, emissive: 0x0b2a66, emissiveIntensity: 0.25 });
+  const lensWhite = new THREE.MeshBasicMaterial({ color: 0xf8fbff });
+
+  // Form-fitting crimson spider mask enveloping the full head
+  const maskParts: THREE.BufferGeometry[] = [
+    sphere(0.115, 0, 0.116, 0.004, 1.01, 1.05, 1.05, 14, 12),
+  ];
+  addMerged(g, maskParts, webCrimson, 0.0065);
+
+  // Bold expressive black eye frames + stylized web contour seams
+  const frameParts: THREE.BufferGeometry[] = [
+    // Left & Right oversized angled black eye sockets (expressive comic spider lenses!)
+    sphere(0.05, -0.048, 0.122, 0.104, 1.05, 0.68, 0.38, 10, 8),
+    sphere(0.05, 0.048, 0.122, 0.104, 1.05, 0.68, 0.38, 10, 8),
+    // Sharp outer swept corners on eye frames
+    box(0.055, 0.032, 0.022, -0.064, 0.136, 0.106, 0, 0.42, 0.36),
+    box(0.055, 0.032, 0.022, 0.064, 0.136, 0.106, 0, -0.42, -0.36),
+    // Subtle forehead web-center ridge
+    box(0.01, 0.068, 0.014, 0, 0.168, 0.114, -0.34, 0, 0),
+  ];
+  addMerged(g, frameParts, inkBlack, 0.003);
+
+  // Glossy luminous white spider lenses sitting cleanly inside the black frames!
+  const whiteParts: THREE.BufferGeometry[] = [
+    sphere(0.038, -0.049, 0.123, 0.115, 1.04, 0.62, 0.32, 10, 8),
+    sphere(0.038, 0.049, 0.123, 0.115, 1.04, 0.62, 0.32, 10, 8),
+    box(0.04, 0.02, 0.016, -0.062, 0.134, 0.114, 0, 0.42, 0.36),
+    box(0.04, 0.02, 0.016, 0.062, 0.134, 0.114, 0, -0.42, -0.36),
+  ];
+  addMerged(g, whiteParts, lensWhite, 0);
+
+  return g;
+}
+
+function buildStreetArachnidChest(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'VipChest_StreetArachnid';
+
+  const inkBlack = createToonMaterial({ color: 0x111218, emissive: 0x0c347a, emissiveIntensity: 0.3 });
+  const webCrimson = createToonMaterial({ color: 0xe61e28, emissive: 0xba121a, emissiveIntensity: 0.48 });
+
+  // 3D Sculpted Front Black Spider Emblem + 8 sharp angled spider legs
+  const frontSpider: THREE.BufferGeometry[] = [
+    sphere(0.024, 0, 0.118, 0.144, 0.85, 1.1, 0.55, 8, 6),
+    sphere(0.032, 0, 0.072, 0.142, 0.9, 1.25, 0.55, 8, 6),
+  ];
+  for (const sgn of [-1, 1]) {
+    // 4 sharp sculpted spider legs per side on chest
+    frontSpider.push(
+      box(0.072, 0.012, 0.014, sgn * 0.045, 0.145, 0.136, 0, -sgn * 0.25, sgn * 0.55),
+      box(0.082, 0.012, 0.014, sgn * 0.052, 0.115, 0.135, 0, -sgn * 0.28, sgn * 0.18),
+      box(0.082, 0.012, 0.014, sgn * 0.052, 0.082, 0.134, 0, -sgn * 0.28, -sgn * 0.22),
+      box(0.074, 0.012, 0.014, sgn * 0.044, 0.048, 0.132, 0, -sgn * 0.24, -sgn * 0.58)
+    );
+  }
+  addMerged(g, frontSpider, inkBlack, 0.003);
+
+  // Oversized Iconic Crimson 3D Back Spider Crest!
+  const backSpider: THREE.BufferGeometry[] = [
+    sphere(0.036, 0, 0.135, -0.14, 0.9, 1.1, 0.5, 8, 6),
+    sphere(0.05, 0, 0.068, -0.138, 1.0, 1.22, 0.5, 8, 6),
+  ];
+  for (const sgn of [-1, 1]) {
+    backSpider.push(
+      box(0.115, 0.018, 0.018, sgn * 0.072, 0.168, -0.134, 0, sgn * 0.22, sgn * 0.52),
+      box(0.125, 0.018, 0.018, sgn * 0.082, 0.125, -0.132, 0, sgn * 0.26, sgn * 0.16),
+      box(0.125, 0.018, 0.018, sgn * 0.082, 0.075, -0.132, 0, sgn * 0.26, -sgn * 0.24),
+      box(0.11, 0.018, 0.018, sgn * 0.068, 0.025, -0.13, 0, sgn * 0.22, -sgn * 0.62)
+    );
+  }
+  addMerged(g, backSpider, webCrimson, 0.004);
+
+  return g;
+}
+
+/**
+ * ============================================================================
+ * 7. CAPTAIN SENTINEL — Winged Tactical Helmet, Chest Star & 3D Layered Vibranium Shield on Back!
+ * ============================================================================
+ */
+function buildCaptainSentinelHead(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'VipHead_CaptainSentinel';
+
+  const heroBlue = createToonMaterial({ color: 0x133880, emissive: 0x0b2a78, emissiveIntensity: 0.42 });
+  const silverWhite = createToonMaterial({ color: 0xf4f7fc, emissive: 0x7cb8ff, emissiveIntensity: 0.42 });
+  const leatherStrap = createToonMaterial({ color: 0x3b2416 });
+
+  // Tactical cobalt-navy helmet dome leaving lower jaw & eyes heroically visible!
+  const blueParts: THREE.BufferGeometry[] = [
+    sphere(0.118, 0, 0.14, -0.008, 1.03, 0.88, 1.06, 12, 10),
+    // Side temple & cheek armor flaps
+    box(0.028, 0.095, 0.095, -0.106, 0.102, -0.005, 0, 0, 0.1),
+    box(0.028, 0.095, 0.095, 0.106, 0.102, -0.005, 0, 0, -0.1),
+    // Brow shield visor rim
+    box(0.186, 0.036, 0.055, 0, 0.158, 0.092, -0.12, 0, 0),
+    // Nose bridge guard
+    box(0.022, 0.044, 0.026, 0, 0.122, 0.114),
+    // Back tactical skull plate
+    box(0.165, 0.12, 0.06, 0, 0.092, -0.094, 0.14, 0, 0),
+  ];
+  addMerged(g, blueParts, heroBlue, 0.006);
+
+  // Iconic White/Silver Swept Temple Wings + Forehead 'A' Chevron Emblem!
+  const whiteParts: THREE.BufferGeometry[] = [
+    // Forehead sculpted 'A' / chevron star crest
+    box(0.014, 0.048, 0.016, -0.013, 0.172, 0.118, -0.16, 0, -0.24),
+    box(0.014, 0.048, 0.016, 0.013, 0.172, 0.118, -0.16, 0, 0.24),
+    box(0.032, 0.011, 0.016, 0, 0.164, 0.118, -0.16, 0, 0),
+  ];
+  // Sculpted temple wing fins flaring back on both sides
+  for (const sgn of [-1, 1]) {
+    whiteParts.push(
+      box(0.014, 0.03, 0.088, sgn * 0.126, 0.148, -0.008, 0.26, sgn * 0.18, sgn * 0.14),
+      box(0.012, 0.022, 0.068, sgn * 0.125, 0.124, -0.012, 0.16, sgn * 0.16, sgn * 0.1)
+    );
+  }
+  addMerged(g, whiteParts, silverWhite, 0.004);
+
+  // Tactical leather chin strap
+  const strapParts: THREE.BufferGeometry[] = [
+    box(0.018, 0.072, 0.026, -0.095, 0.048, 0.03, 0.28, 0, -0.22),
+    box(0.018, 0.072, 0.026, 0.095, 0.048, 0.03, 0.28, 0, 0.22),
+    box(0.11, 0.018, 0.028, 0, 0.016, 0.065),
+  ];
+  addMerged(g, strapParts, leatherStrap, 0.003);
+
+  return g;
+}
+
+function buildCaptainSentinelChest(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'VipChest_CaptainSentinel';
+
+  const heroBlue = createToonMaterial({ color: 0x133880, emissive: 0x0b2e88, emissiveIntensity: 0.44 });
+  const shieldRed = createToonMaterial({ color: 0xd11b24, emissive: 0x9e0f18, emissiveIntensity: 0.44 });
+  const silverWhite = createToonMaterial({ color: 0xf7f9ff, emissive: 0x8cc8ff, emissiveIntensity: 0.48 });
+  const leatherStrap = createToonMaterial({ color: 0x52311d });
+
+  // Helper: 5-point sculpted 3D star geometry array centered at (cx, cy, cz) facing +Z or -Z
+  const pushStar5 = (
+    target: THREE.BufferGeometry[],
+    cx: number,
+    cy: number,
+    cz: number,
+    outerR: number,
+    thick: number
+  ) => {
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const ray = normGeo(new THREE.ConeGeometry(outerR * 0.34, outerR, 4));
+      ray.scale(1, 1, thick / Math.max(0.01, outerR * 0.68));
+      ray.translate(0, outerR * 0.42, 0);
+      ray.rotateZ(a);
+      ray.translate(cx, cy, cz);
+      target.push(ray);
+    }
+  };
+
+  // Tactical Navy Shoulder Pads + Center Blue Shield Disc on Back
+  const blueParts: THREE.BufferGeometry[] = [
+    sphere(0.088, -0.202, 0.165, 0, 1.12, 0.68, 1.0, 10, 8),
+    sphere(0.088, 0.202, 0.165, 0, 1.12, 0.68, 1.0, 10, 8),
+    // Iconic Vibranium Shield: Center Cobalt-Blue Disc (back z = -0.175)
+    cyl(0.105, 0.11, 0.026, 0, 0.095, -0.176, Math.PI / 2, 0, 0, 20),
+  ];
+  addMerged(g, blueParts, heroBlue, 0.0055);
+
+  // Iconic Vibranium Shield: Outer & Inner Crimson-Red Rings!
+  const redParts: THREE.BufferGeometry[] = [
+    // Outer wide crimson ring (radius 0.275)
+    cyl(0.275, 0.278, 0.016, 0, 0.095, -0.16, Math.PI / 2, 0, 0, 28),
+    // Inner crimson ring (radius 0.165)
+    cyl(0.165, 0.168, 0.022, 0, 0.095, -0.17, Math.PI / 2, 0, 0, 24),
+  ];
+  addMerged(g, redParts, shieldRed, 0.0065);
+
+  // Pure Metallic White Shield Ring + Raised 5-Point Chest Star + Shield Center Star!
+  const whiteParts: THREE.BufferGeometry[] = [
+    // Middle pure-white ring (radius 0.22)
+    cyl(0.22, 0.223, 0.019, 0, 0.095, -0.165, Math.PI / 2, 0, 0, 26),
+  ];
+  // 5-Point Chest Star Emblem (front)
+  pushStar5(whiteParts, 0, 0.105, 0.146, 0.068, 0.02);
+  // 5-Point Vibranium Shield Center Star (back)
+  pushStar5(whiteParts, 0, 0.095, -0.194, 0.088, 0.022);
+  addMerged(g, whiteParts, silverWhite, 0.0045);
+
+  // Brown tactical leather shoulder harness straps holding the shield
+  const strapParts: THREE.BufferGeometry[] = [
+    box(0.036, 0.24, 0.024, -0.095, 0.11, 0.132, 0, -0.16, -0.12),
+    box(0.036, 0.24, 0.024, 0.095, 0.11, 0.132, 0, 0.16, 0.12),
+    box(0.038, 0.24, 0.024, -0.095, 0.11, -0.134, 0, 0.16, 0.12),
+    box(0.038, 0.24, 0.024, 0.095, 0.11, -0.134, 0, -0.16, -0.12),
+  ];
+  addMerged(g, strapParts, leatherStrap, 0.0035);
+
+  return g;
+}
+
 export function buildVipHeadGear(setId: VipGearSetId): THREE.Group {
   if (setId === 'barongsai') return buildBarongsaiHead();
   if (setId === 'gatotkaca') return buildGatotkacaHead();
   if (setId === 'gold_sovereign') return buildGoldSovereignHead();
+  if (setId === 'iron_striker') return buildIronStrikerHead();
+  if (setId === 'street_arachnid') return buildStreetArachnidHead();
+  if (setId === 'captain_sentinel') return buildCaptainSentinelHead();
   return buildOniShogunHead();
 }
 
@@ -654,6 +977,9 @@ export function buildVipChestGear(setId: VipGearSetId): THREE.Group {
   if (setId === 'barongsai') return buildBarongsaiChest();
   if (setId === 'gatotkaca') return buildGatotkacaChest();
   if (setId === 'gold_sovereign') return buildGoldSovereignChest();
+  if (setId === 'iron_striker') return buildIronStrikerChest();
+  if (setId === 'street_arachnid') return buildStreetArachnidChest();
+  if (setId === 'captain_sentinel') return buildCaptainSentinelChest();
   return buildOniShogunChest();
 }
 
@@ -710,6 +1036,30 @@ const SKINNED_AURA_CONFIGS: Record<VipGearSetId, SkinnedAuraConfig> = {
     coreColor: 0xffe0f0,
     thickness: 0.036,
     speed: 3.4,
+  },
+  iron_striker: {
+    styleIndex: 0,
+    colorA: 0xe61c24,
+    colorB: 0xffc83d,
+    coreColor: 0x9ef8ff,
+    thickness: 0.036,
+    speed: 3.2,
+  },
+  street_arachnid: {
+    styleIndex: 2,
+    colorA: 0x1e6bff,
+    colorB: 0xff1e38,
+    coreColor: 0xeef6ff,
+    thickness: 0.034,
+    speed: 5.2,
+  },
+  captain_sentinel: {
+    styleIndex: 0,
+    colorA: 0x1a5cff,
+    colorB: 0xff2b3a,
+    coreColor: 0xffffff,
+    thickness: 0.035,
+    speed: 2.8,
   },
 };
 
@@ -950,6 +1300,9 @@ export class VipAuraRig {
       barongsai: { color: 0xff4526, intensity: 2.8 },
       gatotkaca: { color: 0x26e8ff, intensity: 3.0 },
       oni_shogun: { color: 0xff1e56, intensity: 2.9 },
+      iron_striker: { color: 0x4ef2ff, intensity: 3.1 },
+      street_arachnid: { color: 0x2c78ff, intensity: 2.9 },
+      captain_sentinel: { color: 0x4592ff, intensity: 3.0 },
     };
     const lc = lightCfg[setId];
     this.baseLightIntensity = lc.intensity;
@@ -1052,7 +1405,7 @@ export class VipAuraRig {
         this.lightningLines.push({ line: hBolt, anchorRadius: 0.11, heightSpan: 0.16 });
       }
       this.regenerateLightningBolts();
-    } else {
+    } else if (setId === 'oni_shogun') {
       // oni_shogun: 3 Floating Anime Oni Spirit Fire Orbs (Hitodama) orbiting shoulders/back + neon fist blades!
       this.buildBodyMotes(bones.chest, 24, 0x4ef7ff, 0.12, 0.32, 0.62, 0.4);
 
@@ -1129,6 +1482,93 @@ export class VipAuraRig {
           })
         );
         fg.add(arc);
+        attach(hand, fg);
+        this.fistFX.push(fg);
+      }
+    }
+
+    if (setId === 'iron_striker') {
+      // 1. Rising gold-cyan repulsor plasma sparks off armor
+      this.buildBodyMotes(bones.chest, 30, 0x8ef7ff, 0.135, 0.34, 0.68, 0.42);
+      // 2. Glowing Repulsor Emitter Rings on BOTH palms/fists!
+      for (const hand of [bones.handL, bones.handR]) {
+        if (!hand) continue;
+        const fg = new THREE.Group();
+        fg.position.set(0, 0.045, 0);
+        const coreRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.075, 0.01, 6, 18),
+          new THREE.MeshBasicMaterial({
+            color: 0x7ef6ff,
+            transparent: true,
+            opacity: 0.92,
+            depthWrite: false,
+          })
+        );
+        const goldRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.098, 0.007, 6, 18),
+          new THREE.MeshBasicMaterial({
+            color: 0xffcf40,
+            transparent: true,
+            opacity: 0.82,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+          })
+        );
+        goldRing.rotation.x = Math.PI / 2;
+        fg.add(coreRing, goldRing);
+        attach(hand, fg);
+        this.fistFX.push(fg);
+      }
+    } else if (setId === 'street_arachnid') {
+      // 1. Electric cobalt-blue spider-sense sparks
+      this.buildBodyMotes(bones.chest, 26, 0x74b9ff, 0.125, 0.32, 0.62, 0.46);
+      // 2. Bio-Electric Blue & Crimson Lightning Arcs crackling across wrists & shoulders!
+      const blueBolt = this.createLightningGroup(0x3b9eff, 5, 5);
+      blueBolt.position.set(0, 0.08, 0);
+      attach(bones.chest, blueBolt);
+      this.lightningLines.push({ line: blueBolt, anchorRadius: 0.32, heightSpan: 0.42 });
+
+      const redBolt = this.createLightningGroup(0xff2a44, 4, 4);
+      redBolt.position.set(0, 0.08, 0);
+      attach(bones.chest, redBolt);
+      this.lightningLines.push({ line: redBolt, anchorRadius: 0.28, heightSpan: 0.36 });
+
+      for (const hand of [bones.handL, bones.handR]) {
+        if (!hand) continue;
+        const hBolt = this.createLightningGroup(0x66b8ff, 3, 4);
+        hBolt.position.set(0, 0.04, 0);
+        attach(hand, hBolt);
+        this.lightningLines.push({ line: hBolt, anchorRadius: 0.105, heightSpan: 0.15 });
+      }
+      this.regenerateLightningBolts();
+    } else if (setId === 'captain_sentinel') {
+      // 1. Rising heroic white-blue starlight motes
+      this.buildBodyMotes(bones.chest, 30, 0xd8ecff, 0.14, 0.34, 0.68, 0.36);
+      // 2. Heroic Patriot Shield-Energy Rings (Cobalt Blue + Crimson Red) around both fists!
+      for (const hand of [bones.handL, bones.handR]) {
+        if (!hand) continue;
+        const fg = new THREE.Group();
+        fg.position.set(0, 0.045, 0);
+        const blueRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.086, 0.009, 6, 20),
+          new THREE.MeshBasicMaterial({
+            color: 0x3b82f6,
+            transparent: true,
+            opacity: 0.88,
+            depthWrite: false,
+          })
+        );
+        const redRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.068, 0.007, 6, 18),
+          new THREE.MeshBasicMaterial({
+            color: 0xff3b47,
+            transparent: true,
+            opacity: 0.85,
+            depthWrite: false,
+          })
+        );
+        redRing.rotation.x = Math.PI / 2;
+        fg.add(blueRing, redRing);
         attach(hand, fg);
         this.fistFX.push(fg);
       }
@@ -1295,11 +1735,18 @@ export class VipAuraRig {
         const flicker = (0.88 + Math.sin(t * 18.0 + i * 2.1) * 0.18) * (0.85 + clamped * 0.28);
         fg.scale.set(flicker, flicker * 1.15, flicker);
       }
-    } else if (this.setId === 'gatotkaca') {
+    } else if (this.setId === 'gatotkaca' || this.setId === 'street_arachnid') {
       this.boltClock += dt;
       if (this.boltClock >= 0.065) {
         this.boltClock = 0;
         this.regenerateLightningBolts();
+      }
+    } else if (this.setId === 'iron_striker' || this.setId === 'captain_sentinel') {
+      for (let i = 0; i < this.fistFX.length; i++) {
+        const fg = this.fistFX[i];
+        fg.rotation.y = t * (i === 0 ? 4.2 : -4.2);
+        fg.rotation.x = Math.sin(t * 3.0 + i) * 0.55;
+        fg.scale.setScalar(0.94 + Math.sin(t * 6.0 + i) * 0.14 * clamped);
       }
     } else if (this.setId === 'oni_shogun') {
       for (let i = 0; i < this.spiritOrbs.length; i++) {

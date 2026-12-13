@@ -2,12 +2,15 @@
  * Ultra-lightweight Upstash / Vercel KV REST client (zero external dependencies).
  * Supports both Vercel KV env vars (KV_REST_API_*) and direct Upstash env vars (UPSTASH_REDIS_REST_*).
  */
+export type VipPackId = 'mythic_vip' | 'superhero_pack' | 'ultimate_bundle';
+
 export interface VipRecord {
   code: string;
   txId: string;
   email: string;
   name: string;
   amount: number;
+  packId?: VipPackId;
   used: boolean;
   createdAt: string;
   usedAt?: string;

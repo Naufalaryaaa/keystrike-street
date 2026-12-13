@@ -1,6 +1,10 @@
 import { createClient, SupabaseClient, User } from '@supabase/supabase-js';
 import { CustomCostumeData, getCostumeById, sanitizeCustomCostume } from '../data/costumes';
-import { SUPPORTER_COSTUME_IDS } from '../data/monetization';
+import {
+  OwnedVipPack,
+  SUPERHERO_COSTUME_IDS,
+  SUPPORTER_COSTUME_IDS,
+} from '../data/monetization';
 import { computePowerScore, LeaderboardEntry, LeaderboardSort } from './leaderboard';
 import { PlayerProfile, saveProfile } from './persistence';
 
@@ -207,15 +211,37 @@ class CloudService {
         const localProgress =
           localProfile.totalWins + localProfile.defeatedStages.length + localProfile.bestWpm;
 
-        // Union unlocked costumes, defeated stages, redeemed codes, and VIP supporter status
+        // Union unlocked costumes, defeated stages, redeemed codes, owned VIP packs, and VIP supporter status
         const mergedUnlocked = new Set<string>([
           'kaos-polos',
           ...localProfile.unlockedCostumes,
           ...(Array.isArray(cp.unlockedCostumes) ? cp.unlockedCostumes : []),
         ]);
-        const mergedSupporter = Boolean(localProfile.isSupporter || row.is_supporter || cp.isSupporter);
-        if (mergedSupporter) {
+        const mergedPacks = new Set<OwnedVipPack>([
+          ...(Array.isArray(localProfile.ownedPacks) ? localProfile.ownedPacks : []),
+          ...(Array.isArray(cp.ownedPacks)
+            ? cp.ownedPacks.filter((pk): pk is OwnedVipPack => pk === 'mythic_vip' || pk === 'superhero_pack')
+            : []),
+        ]);
+        const mergedSupporter = Boolean(
+          localProfile.isSupporter || row.is_supporter || cp.isSupporter || mergedPacks.size > 0
+        );
+        // Legacy Mythic VIP fallback if supporter was set before ownedPacks existed
+        if (mergedSupporter && mergedPacks.size === 0) {
+          mergedPacks.add('mythic_vip');
+        }
+        // Also infer ownedPacks if costumes were granted directly via admin SQL
+        if (SUPPORTER_COSTUME_IDS.every((id) => mergedUnlocked.has(id))) {
+          mergedPacks.add('mythic_vip');
+        }
+        if (SUPERHERO_COSTUME_IDS.every((id) => mergedUnlocked.has(id))) {
+          mergedPacks.add('superhero_pack');
+        }
+        if (mergedPacks.has('mythic_vip')) {
           for (const id of SUPPORTER_COSTUME_IDS) mergedUnlocked.add(id);
+        }
+        if (mergedPacks.has('superhero_pack')) {
+          for (const id of SUPERHERO_COSTUME_IDS) mergedUnlocked.add(id);
         }
         const unlockedArr = Array.from(mergedUnlocked);
 
@@ -252,6 +278,7 @@ class CloudService {
         localProfile.unlockedCostumes = unlockedArr;
         localProfile.defeatedStages = mergedStages;
         localProfile.redeemedCodes = mergedRedeemed;
+        localProfile.ownedPacks = Array.from(mergedPacks);
         localProfile.isSupporter = mergedSupporter;
         if (mergedCustom.length > 0) {
           localProfile.customCostumes = mergedCustom;

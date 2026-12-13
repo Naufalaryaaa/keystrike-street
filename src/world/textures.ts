@@ -1210,6 +1210,169 @@ export function getCostumeGarmentTextures(
       break;
     }
 
+    case 'iron_armor': {
+      // Crimson Armor MK-88: High-tech segmented crimson & gold titanium plates + glowing cyan conduits!
+      ctx.fillStyle = mainCol;
+      ctx.fillRect(0, 0, W, H);
+      // Gold metallic side flank & abdominal armor segments
+      ctx.fillStyle = accCol;
+      ctx.fillRect(FX - 78, 250, 156, 150);
+      ctx.fillRect(BX - 72, 240, 144, 140);
+      // Crimson center V-plate over gold abs
+      ctx.fillStyle = mainCol;
+      ctx.beginPath();
+      ctx.moveTo(FX - 48, 232);
+      ctx.lineTo(FX + 48, 232);
+      ctx.lineTo(FX + 26, 405);
+      ctx.lineTo(FX - 26, 405);
+      ctx.closePath();
+      ctx.fill();
+      // Mechanical panel seam lines
+      ctx.strokeStyle = '#0e1015';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(FX - 96, 86, 192, 134);
+      ctx.strokeRect(FX - 78, 250, 156, 150);
+      for (let ry = 282; ry <= 372; ry += 30) {
+        ctx.beginPath();
+        ctx.moveTo(FX - 76, ry);
+        ctx.lineTo(FX + 76, ry);
+        ctx.stroke();
+      }
+      // Glowing cyan repulsor halo & side tech conduits
+      ctx.beginPath();
+      ctx.arc(FX, 152, 34, 0, Math.PI * 2);
+      ctx.fillStyle = '#9ef8ff';
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#f4c438';
+      ctx.stroke();
+      ctx.fillStyle = '#5ef2ff';
+      ctx.fillRect(FX - 110, 145, 22, 10);
+      ctx.fillRect(FX + 88, 145, 22, 10);
+      // Armored sleeves: crimson upper + golden biceps + crimson-gold gauntlet cuffs
+      ctxS.fillStyle = mainCol;
+      ctxS.fillRect(0, 0, 256, 256);
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 48, 256, 88);
+      ctxS.fillStyle = '#0e1015';
+      ctxS.fillRect(0, 46, 256, 5);
+      ctxS.fillRect(0, 136, 256, 5);
+      ctxS.fillStyle = '#8ef7ff';
+      ctxS.fillRect(0, 222, 256, 10);
+      drawMangaSeams(0.28);
+      break;
+    }
+
+    case 'arachnid_web': {
+      // Street Arachnid: Classic cobalt-blue athletic body + crimson webbed upper chest & shoulders!
+      ctx.fillStyle = underCol; // Royal cobalt blue base
+      ctx.fillRect(0, 0, W, H);
+      // Crimson chest/shoulder/center V-panel (front & back)
+      ctx.fillStyle = mainCol;
+      ctx.fillRect(0, 0, W, 168);
+      ctx.beginPath();
+      ctx.moveTo(FX - 96, 164);
+      ctx.lineTo(FX + 96, 164);
+      ctx.lineTo(FX + 48, 456);
+      ctx.lineTo(FX - 48, 456);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(BX - 96, 164);
+      ctx.lineTo(BX + 96, 164);
+      ctx.lineTo(BX + 48, 456);
+      ctx.lineTo(BX - 48, 456);
+      ctx.closePath();
+      ctx.fill();
+      // Crisp comic spiderweb grid lines on crimson areas!
+      ctx.strokeStyle = '#111218';
+      ctx.lineWidth = 3;
+      for (const cx of [FX, BX]) {
+        for (let r = 34; r <= 200; r += 34) {
+          ctx.beginPath();
+          ctx.arc(cx, 152, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        for (let a = 0; a < 12; a++) {
+          const ang = (a / 12) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(cx, 152);
+          ctx.lineTo(cx + Math.cos(ang) * 190, 152 + Math.sin(ang) * 210);
+          ctx.stroke();
+        }
+      }
+      // Bold ink borders separating crimson & cobalt blue
+      ctx.fillStyle = '#0c0d12';
+      ctx.fillRect(0, 442, W, 8);
+      // Sleeves: cobalt underside + crimson webbed outer arm & wrist web-shooters
+      ctxS.fillStyle = underCol;
+      ctxS.fillRect(0, 0, 256, 256);
+      ctxS.fillStyle = mainCol;
+      ctxS.fillRect(0, 0, 256, 95);
+      ctxS.fillRect(0, 185, 256, 71);
+      ctxS.strokeStyle = '#111218';
+      ctxS.lineWidth = 3;
+      for (let wy = 18; wy < 95; wy += 24) {
+        ctxS.beginPath(); ctxS.moveTo(0, wy); ctxS.lineTo(256, wy); ctxS.stroke();
+      }
+      for (let wy = 198; wy < 256; wy += 20) {
+        ctxS.beginPath(); ctxS.moveTo(0, wy); ctxS.lineTo(256, wy); ctxS.stroke();
+      }
+      for (let wx = 0; wx < 256; wx += 42) {
+        ctxS.beginPath(); ctxS.moveTo(wx, 0); ctxS.lineTo(wx, 95); ctxS.stroke();
+        ctxS.beginPath(); ctxS.moveTo(wx, 185); ctxS.lineTo(wx, 256); ctxS.stroke();
+      }
+      drawMangaSeams(0.26);
+      break;
+    }
+
+    case 'sentinel_hero': {
+      // Captain Sentinel: Tactical cobalt-navy scale armor upper + bold crimson & white abdominal stripes!
+      ctx.fillStyle = mainCol;
+      ctx.fillRect(0, 0, W, H);
+      // Subtle tactical hexagon/scale weave lines on upper chest
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 2;
+      for (let sy = 26; sy < 245; sy += 20) {
+        for (let sx = (sy % 40 === 0 ? 0 : 12); sx < W; sx += 24) {
+          ctx.beginPath();
+          ctx.arc(sx, sy, 9, 0, Math.PI);
+          ctx.stroke();
+        }
+      }
+      // Iconic vertical crimson & crisp white patriot stripes on abdomen (front & back!)
+      const stripeTop = 250;
+      const stripeH = 190;
+      for (let i = 0; i < 16; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#f6f8fc' : accCol;
+        ctx.fillRect(i * (W / 16), stripeTop, W / 16 + 1, stripeH);
+      }
+      ctx.fillStyle = '#0d0e14';
+      ctx.fillRect(0, stripeTop - 5, W, 6);
+      ctx.fillRect(0, stripeTop + stripeH, W, 6);
+      // Tactical brown utility belt band at waist
+      ctx.fillStyle = '#52311d';
+      ctx.fillRect(0, stripeTop + stripeH + 4, W, 56);
+      ctx.strokeStyle = '#121318';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(FX - 24, stripeTop + stripeH + 10, 48, 36);
+      // Sleeves: tactical navy with crisp white-red bicep bands & crimson cuff trim
+      ctxS.fillStyle = mainCol;
+      ctxS.fillRect(0, 0, 256, 256);
+      ctxS.fillStyle = '#f6f8fc';
+      ctxS.fillRect(0, 92, 256, 20);
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 114, 256, 16);
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 208, 256, 48);
+      ctxS.fillStyle = '#0d0e14';
+      ctxS.fillRect(0, 90, 256, 4);
+      ctxS.fillRect(0, 130, 256, 4);
+      ctxS.fillRect(0, 204, 256, 5);
+      drawMangaSeams(0.3);
+      break;
+    }
+
     default: {
       // Clean heavyweight street tee + chest pocket
       ctx.fillStyle = darkCol;
@@ -1435,6 +1598,37 @@ export function getCostumeGarmentTextures(
       ctxP.fillRect(0, 224, 256, 32);
       ctxP.fillStyle = '#7a4f04';
       ctxP.fillRect(0, 222, 256, 4);
+    } else if (costume.pattern === 'iron_armor') {
+      // Segmented crimson & gold metallic thigh/shin armor plates!
+      ctxP.fillStyle = accCol;
+      ctxP.fillRect(0, 32, 256, 68);
+      ctxP.fillStyle = '#0d0e14';
+      ctxP.fillRect(0, 30, 256, 4);
+      ctxP.fillRect(0, 100, 256, 4);
+      ctxP.fillStyle = '#8ef7ff';
+      ctxP.fillRect(114, 140, 28, 12);
+    } else if (costume.pattern === 'arachnid_web') {
+      // Cobalt legs + iconic crimson webbed boots up lower shin!
+      ctxP.fillStyle = mainCol;
+      ctxP.fillRect(0, 172, 256, 84);
+      ctxP.strokeStyle = '#111218';
+      ctxP.lineWidth = 3;
+      ctxP.fillStyle = '#0d0e14';
+      ctxP.fillRect(0, 170, 256, 5);
+      for (let wy = 192; wy < 256; wy += 22) {
+        ctxP.beginPath(); ctxP.moveTo(0, wy); ctxP.lineTo(256, wy); ctxP.stroke();
+      }
+      for (let wx = 0; wx < 256; wx += 42) {
+        ctxP.beginPath(); ctxP.moveTo(wx, 172); ctxP.lineTo(wx, 256); ctxP.stroke();
+      }
+    } else if (costume.pattern === 'sentinel_hero') {
+      // Tactical navy combat pants with crimson knee/boot gaiter stripes
+      ctxP.fillStyle = '#52311d';
+      ctxP.fillRect(0, 74, 256, 14);
+      ctxP.fillStyle = accCol;
+      ctxP.fillRect(0, 194, 256, 62);
+      ctxP.fillStyle = '#0d0e14';
+      ctxP.fillRect(0, 192, 256, 4);
     }
 
     // Natural knee fold creases

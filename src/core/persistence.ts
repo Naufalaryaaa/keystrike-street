@@ -1,7 +1,13 @@
 import { WordLang } from '../data/words';
 import { TimeOfDay, WeatherMode } from '../data/stages';
 import { CustomCostumeData, createDefaultCustomCostume, sanitizeCustomCostume } from '../data/costumes';
-import { HitFxTheme, RedeemReward, SUPPORTER_COSTUME_IDS } from '../data/monetization';
+import {
+  HitFxTheme,
+  OwnedVipPack,
+  RedeemReward,
+  SUPERHERO_COSTUME_IDS,
+  SUPPORTER_COSTUME_IDS,
+} from '../data/monetization';
 import { HairStyleId } from '../fighters/HairStyles';
 import { FighterStance } from '../fighters/FighterRig';
 import type { UiLang } from './i18n';
@@ -43,6 +49,7 @@ export interface PlayerProfile {
   fontTheme: FontTheme;
   hitFxTheme: HitFxTheme;
   isSupporter: boolean;
+  ownedPacks: OwnedVipPack[];
   redeemedCodes: string[];
   audioMode: AudioMode;
   graphicsQuality: GraphicsQuality;
@@ -79,6 +86,7 @@ const DEFAULT_PROFILE: PlayerProfile = {
   fontTheme: 'arcade',
   hitFxTheme: 'classic',
   isSupporter: false,
+  ownedPacks: [],
   redeemedCodes: [],
   audioMode: 'adaptive',
   graphicsQuality: 'balanced',
@@ -108,9 +116,22 @@ export function loadProfile(): PlayerProfile {
     const baseUnlocked = Array.isArray(parsed.unlockedCostumes)
       ? ['kaos-polos', ...parsed.unlockedCostumes]
       : ['kaos-polos'];
-    if (parsed.isSupporter) {
+    const parsedPacks = Array.isArray(parsed.ownedPacks)
+      ? parsed.ownedPacks.filter((pk): pk is OwnedVipPack => pk === 'mythic_vip' || pk === 'superhero_pack')
+      : [];
+    // Backward compat for legacy Mythic VIP holders before ownedPacks existed
+    if (parsed.isSupporter && parsedPacks.length === 0) {
+      const hasAnyHero = SUPERHERO_COSTUME_IDS.some((id) => baseUnlocked.includes(id));
+      if (!hasAnyHero) parsedPacks.push('mythic_vip');
+      else parsedPacks.push('superhero_pack');
+    }
+    if (parsedPacks.includes('mythic_vip')) {
       baseUnlocked.push(...SUPPORTER_COSTUME_IDS);
     }
+    if (parsedPacks.includes('superhero_pack')) {
+      baseUnlocked.push(...SUPERHERO_COSTUME_IDS);
+    }
+    const ownedPacks = Array.from(new Set<OwnedVipPack>(parsedPacks));
     const unlocked = Array.from(new Set(baseUnlocked));
     const rawCustomCostumes: CustomCostumeData[] =
       Array.isArray(parsed.customCostumes) && parsed.customCostumes.length > 0
@@ -176,7 +197,8 @@ export function loadProfile(): PlayerProfile {
         (parsed.hitFxTheme === 'gold' || parsed.hitFxTheme === 'neon' || parsed.hitFxTheme === 'crimson')
           ? parsed.hitFxTheme
           : 'classic',
-      isSupporter: Boolean(parsed.isSupporter),
+      isSupporter: Boolean(parsed.isSupporter || ownedPacks.length > 0),
+      ownedPacks,
       redeemedCodes: Array.isArray(parsed.redeemedCodes)
         ? parsed.redeemedCodes.filter((c): c is string => typeof c === 'string')
         : [],
@@ -227,6 +249,13 @@ export function applyRedeemReward(profile: PlayerProfile, reward: RedeemReward):
   }
   if (reward.grantsSupporter) {
     profile.isSupporter = true;
+  }
+  if (reward.packIds) {
+    for (const pk of reward.packIds) {
+      if (!profile.ownedPacks.includes(pk)) {
+        profile.ownedPacks.push(pk);
+      }
+    }
   }
   if (!profile.redeemedCodes.includes(reward.codeHash)) {
     profile.redeemedCodes.push(reward.codeHash);

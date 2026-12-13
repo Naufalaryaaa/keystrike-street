@@ -22,6 +22,7 @@ import {
   HIT_FX_THEME_OPTIONS,
   HitFxTheme,
   MONETIZATION_CONFIG,
+  SUPERHERO_COSTUME_IDS,
   SUPPORTER_COSTUME_IDS,
 } from '../data/monetization';
 import {
@@ -520,17 +521,29 @@ export class GameUI {
     if (!p) return;
     const t = getUiText(p.uiLang);
 
-    const vipCostumes = SUPPORTER_COSTUME_IDS.map((id) => getCostumeById(id));
-    const vipPreviewBtns = vipCostumes
-      .map(
-        (c) => `
-          <button class="vip-outfit-chip" data-vip-preview="${c.id}">
-            <span class="vip-swatch" style="background:${c.torsoColor};border-color:${c.accentColor};"></span>
-            <span>${escHtml(getCostumeCopy(c, p.uiLang).name)}</span>
-          </button>
-        `
-      )
-      .join('');
+    const ownsMythic =
+      p.ownedPacks.includes('mythic_vip') ||
+      SUPPORTER_COSTUME_IDS.every((id) => p.unlockedCostumes.includes(id));
+    const ownsHero =
+      p.ownedPacks.includes('superhero_pack') ||
+      SUPERHERO_COSTUME_IDS.every((id) => p.unlockedCostumes.includes(id));
+    const ownsAll = ownsMythic && ownsHero;
+
+    const renderChips = (ids: readonly string[]) =>
+      ids
+        .map((id) => getCostumeById(id))
+        .map(
+          (c) => `
+            <button class="vip-outfit-chip" data-vip-preview="${c.id}">
+              <span class="vip-swatch" style="background:${c.torsoColor};border-color:${c.accentColor};"></span>
+              <span>${escHtml(getCostumeCopy(c, p.uiLang).name)}</span>
+            </button>
+          `
+        )
+        .join('');
+
+    const mythicPreviewBtns = renderChips(SUPPORTER_COSTUME_IDS);
+    const heroPreviewBtns = renderChips(SUPERHERO_COSTUME_IDS);
 
     const feedbackHtml = this.redeemFeedback
       ? `<div class="redeem-feedback ${this.redeemFeedback.ok ? 'ok' : 'err'}">${escHtml(this.redeemFeedback.message)}</div>`
@@ -541,33 +554,55 @@ export class GameUI {
         <div class="settings-header">
           <div>
             <div class="support-kicker-row">
-              <span class="tag tag-vip">${escHtml(p.isSupporter ? t.vipActiveTag : t.vipPackTag(MONETIZATION_CONFIG.packPriceLabel))}</span>
+              <span class="tag tag-vip">${escHtml(ownsAll ? t.vipAllActiveTag : p.isSupporter ? t.vipActiveTag : t.vipPackTag(MONETIZATION_CONFIG.packPriceLabel))}</span>
             </div>
             <div class="modal-title settings-title">${escHtml(t.vipTitle)}</div>
-            <div class="settings-sub">${escHtml(t.vipSub(MONETIZATION_CONFIG.packPriceLabel))}</div>
+            <div class="settings-sub">${escHtml(t.vipSub())}</div>
           </div>
           <button class="btn btn-sm" id="btn-support-close">${escHtml(t.close)}</button>
         </div>
 
-        <a class="support-link-btn saweria solo" href="${escHtml(MONETIZATION_CONFIG.saweriaUrl)}" target="_blank" rel="noopener noreferrer">
-          <div class="sl-left">
-            <span class="sl-top">${escHtml(t.vipSaweriaTop)}</span>
-            <strong>${escHtml(t.vipSaweriaTitle(MONETIZATION_CONFIG.packPriceLabel))}</strong>
-            <span class="sl-sub">${escHtml(t.vipSaweriaSub(MONETIZATION_CONFIG.packPriceLabel))}</span>
+        <div class="vip-pack-grid">
+          <div class="vip-pack-card hero-card ${ownsHero ? 'owned' : ''}">
+            <div class="vpc-head">
+              <div>
+                <div class="vpc-badges">
+                  <span class="tag tag-hero">${escHtml(t.vipHeroBadge)}</span>
+                  ${ownsHero ? `<span class="tag tag-eq">${escHtml(t.vipOwnedPill)}</span>` : ''}
+                </div>
+                <div class="vpc-title">${escHtml(t.vipHeroTitle)}</div>
+              </div>
+              <a class="btn btn-primary btn-sm vpc-pay-btn" href="${escHtml(MONETIZATION_CONFIG.saweriaUrl)}" target="_blank" rel="noopener noreferrer">${escHtml(t.vipPayBtn(MONETIZATION_CONFIG.heroPriceLabel))}</a>
+            </div>
+            <div class="vpc-desc">${escHtml(t.vipHeroDesc)}</div>
+            <div class="vpc-preview-lbl">${escHtml(t.vipPreviewHint)}</div>
+            <div class="vip-outfit-row">${heroPreviewBtns}</div>
           </div>
-          <span class="sl-price-pill">${escHtml(MONETIZATION_CONFIG.packPriceLabel)}</span>
-        </a>
 
-        <div class="settings-section vip-perks-box">
-          <div class="settings-section-title">${escHtml(t.vipContentsTitle(MONETIZATION_CONFIG.supporterPackName))}</div>
-          <div class="vip-perk-list">
-            <div><strong>${escHtml(t.vipLine1)}</strong></div>
-            <div class="vip-outfit-row">${vipPreviewBtns}</div>
-            <div>${escHtml(t.vipLine2)}</div>
-            <div>${escHtml(t.vipLine3)}</div>
-            <div>${escHtml(t.vipLine4)}</div>
-            <div>${escHtml(t.vipLine5)}</div>
+          <div class="vip-pack-card mythic-card ${ownsMythic ? 'owned' : ''}">
+            <div class="vpc-head">
+              <div>
+                <div class="vpc-badges">
+                  <span class="tag tag-vip">★ MYTHIC</span>
+                  ${ownsMythic ? `<span class="tag tag-eq">${escHtml(t.vipOwnedPill)}</span>` : ''}
+                </div>
+                <div class="vpc-title">${escHtml(t.vipMythicTitle)}</div>
+              </div>
+              <a class="btn btn-primary btn-sm vpc-pay-btn" href="${escHtml(MONETIZATION_CONFIG.saweriaUrl)}" target="_blank" rel="noopener noreferrer">${escHtml(t.vipPayBtn(MONETIZATION_CONFIG.packPriceLabel))}</a>
+            </div>
+            <div class="vpc-desc">${escHtml(t.vipMythicDesc)}</div>
+            <div class="vpc-preview-lbl">${escHtml(t.vipPreviewHint)}</div>
+            <div class="vip-outfit-row">${mythicPreviewBtns}</div>
           </div>
+
+          <a class="support-link-btn saweria solo bundle-btn" href="${escHtml(MONETIZATION_CONFIG.saweriaUrl)}" target="_blank" rel="noopener noreferrer">
+            <div class="sl-left">
+              <span class="sl-top">${escHtml(t.vipBundleBadge)} • ${escHtml(t.vipSaweriaTop)}</span>
+              <strong>${escHtml(t.vipBundleTitle)} — ${escHtml(MONETIZATION_CONFIG.bundlePriceLabel)} →</strong>
+              <span class="sl-sub">${escHtml(t.vipBundleDesc)}</span>
+            </div>
+            <span class="sl-price-pill">${escHtml(MONETIZATION_CONFIG.bundlePriceLabel)}</span>
+          </a>
         </div>
 
         <div class="settings-section">
@@ -584,7 +619,7 @@ export class GameUI {
             <button class="btn btn-primary" id="btn-redeem-submit">${escHtml(t.vipClaimBtn)}</button>
           </div>
           ${feedbackHtml}
-          <div class="redeem-note">${t.vipClaimNote(escHtml(MONETIZATION_CONFIG.packPriceLabel))}</div>
+          <div class="redeem-note">${t.vipClaimNote()}</div>
         </div>
       </div>
     `;
@@ -1580,7 +1615,7 @@ export class GameUI {
                 <div class="c-head">
                   <span class="c-title">${escHtml(copy.name)}</span>
                   <div style="display:flex;gap:4px;">
-                    ${c.originTag === 'CUSTOM' ? '<span class="tag tag-friend">DIY</span>' : c.originTag === 'PRESTIGE' ? '<span class="tag tag-prestige">★ 24K</span>' : c.originTag === 'VIP' ? '<span class="tag tag-vip">★ VIP</span>' : c.originTag === 'ID' ? '<span class="tag tag-id">ID</span>' : ''}
+                    ${c.originTag === 'CUSTOM' ? '<span class="tag tag-friend">DIY</span>' : c.originTag === 'PRESTIGE' ? '<span class="tag tag-prestige">★ 24K</span>' : c.vipPack === 'superhero_pack' ? '<span class="tag tag-hero">★ HERO</span>' : c.originTag === 'VIP' ? '<span class="tag tag-vip">★ VIP</span>' : c.originTag === 'ID' ? '<span class="tag tag-id">ID</span>' : ''}
                     ${eq ? `<span class="tag tag-eq">${escHtml(t.tagEquipped)}</span>` : unlocked ? '' : `<span class="tag tag-lock">${escHtml(t.tagLocked)}</span>`}
                   </div>
                 </div>
@@ -1615,7 +1650,7 @@ export class GameUI {
           </div>
           ${
             isVipLocked
-              ? `<button class="btn btn-primary" id="btn-locker-vip">${escHtml(t.btnUnlockVip)}</button>`
+              ? `<button class="btn btn-primary" id="btn-locker-vip">${escHtml(preview.vipPack === 'superhero_pack' ? t.btnUnlockHero : t.btnUnlockVip)}</button>`
               : `<button
                   class="btn ${isUnlocked && !isEquipped ? 'btn-primary' : ''}"
                   id="btn-equip-costume"

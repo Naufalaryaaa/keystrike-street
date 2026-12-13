@@ -22,7 +22,10 @@ export type FabricPattern =
   | 'barongsai'
   | 'wayang'
   | 'samurai'
-  | 'gold24k';
+  | 'gold24k'
+  | 'iron_armor'
+  | 'arachnid_web'
+  | 'sentinel_hero';
 
 export type GearKey =
   | 'LongSleeves'
@@ -102,6 +105,7 @@ export interface CostumeDefinition {
   description: string;
   unlockHint: string;
   supporterOnly?: boolean;
+  vipPack?: 'mythic_vip' | 'superhero_pack';
   pattern: FabricPattern;
   torsoColor: string;
   accentColor: string;
@@ -635,6 +639,7 @@ export const COSTUMES: CostumeDefinition[] = [
     subtitle: 'Mythic VIP • 3D Lion Dance Mask & Mane',
     originTag: 'VIP',
     supporterOnly: true,
+    vipPack: 'mythic_vip',
     description:
       'Kepala Barongsai 3D + aura api merah-emas, tiap nonjok musuh berasa dapat angpao segepok.',
     unlockHint: 'Saweria VIP Pack (Rp 30.000)',
@@ -664,6 +669,7 @@ export const COSTUMES: CostumeDefinition[] = [
     subtitle: 'Mythic VIP • Mahkota, Bintang Kotang & Wings',
     originTag: 'VIP',
     supporterOnly: true,
+    vipPack: 'mythic_vip',
     description:
       'Otot kawat, sayap wayang 3D & aura petir biru-emas, musuh auto terbang ke kecamatan sebelah.',
     unlockHint: 'Saweria VIP Pack (Rp 30.000)',
@@ -693,6 +699,7 @@ export const COSTUMES: CostumeDefinition[] = [
     subtitle: 'Mythic VIP • Oni Mask, Kabuto & Twin Katanas',
     originTag: 'VIP',
     supporterOnly: true,
+    vipPack: 'mythic_vip',
     description:
       'Topeng iblis, 2 katana & aura iblis neon, wibu akut level dewa siap nebas keyboard.',
     unlockHint: 'Saweria VIP Pack (Rp 30.000)',
@@ -715,6 +722,92 @@ export const COSTUMES: CostumeDefinition[] = [
       collarColor: '#161822',
       gloveColor: '#151720',
       gearKeys: ['LongSleeves', 'JacketCollar', 'CoatTails', 'Gloves', 'KnuckleRings'],
+    },
+  },
+  // ---------- EXCLUSIVE SUPERHERO VIP PACK (Saweria Rp 35.000 • Cosmetic Only!) ----------
+  {
+    id: 'iron-striker',
+    name: 'Armor Crimson MK-88',
+    subtitle: 'Superhero VIP • Armor Merah-Emas, Reaktor & Aura Plasma',
+    originTag: 'VIP',
+    supporterOnly: true,
+    vipPack: 'superhero_pack',
+    description:
+      'Armor besi miliarder merah-emas + reaktor dada nyala & jet punggung, nonjok rasa laser repulsor.',
+    unlockHint: 'Saweria Superhero Pack (Rp 35.000)',
+    pattern: 'iron_armor',
+    torsoColor: '#b8161f',
+    accentColor: '#f4c438',
+    undershirtColor: '#1a1d26',
+    pantsColor: '#a8141c',
+    pantsStyle: 'long',
+    shoeColor: '#9c121a',
+    shoeStyle: 'combat_boots',
+    soleColor: '#8ef7ff',
+    torsoRoughness: 0.34,
+    torsoMetalness: 0.32,
+    pantsRoughness: 0.38,
+    extras: {
+      vipSet: 'iron_striker',
+      knuckleRings: true,
+      gloveColor: '#b8161f',
+      gearKeys: ['LongSleeves', 'Gloves', 'KnuckleRings'],
+    },
+  },
+  {
+    id: 'street-arachnid',
+    name: 'Laba-Laba Jalanan',
+    subtitle: 'Superhero VIP • Topeng Lensa Putih + Aura Bio-Listrik',
+    originTag: 'VIP',
+    supporterOnly: true,
+    vipPack: 'superhero_pack',
+    description:
+      'Kostum jaring merah-biru + lensa mata putih & aura bio-listrik, lincah banget susah kena pukul.',
+    unlockHint: 'Saweria Superhero Pack (Rp 35.000)',
+    pattern: 'arachnid_web',
+    torsoColor: '#d41c24',
+    accentColor: '#1444a8',
+    undershirtColor: '#1444a8',
+    pantsColor: '#1444a8',
+    pantsStyle: 'track',
+    shoeColor: '#c81820',
+    shoeStyle: 'runners',
+    soleColor: '#1444a8',
+    torsoRoughness: 0.56,
+    torsoMetalness: 0.1,
+    pantsRoughness: 0.58,
+    extras: {
+      vipSet: 'street_arachnid',
+      gloveColor: '#c81820',
+      gearKeys: ['LongSleeves', 'Gloves'],
+    },
+  },
+  {
+    id: 'captain-sentinel',
+    name: 'Kapten Sentinel',
+    subtitle: 'Superhero VIP • Helm Sayap + Perisai 3D + Aura Bintang',
+    originTag: 'VIP',
+    supporterOnly: true,
+    vipPack: 'superhero_pack',
+    description:
+      'Helm sayap, bintang dada & perisai bundar 3D di punggung, tahan banting seharian anti tumbang.',
+    unlockHint: 'Saweria Superhero Pack (Rp 35.000)',
+    pattern: 'sentinel_hero',
+    torsoColor: '#133880',
+    accentColor: '#d11b24',
+    undershirtColor: '#f4f7fc',
+    pantsColor: '#13326e',
+    pantsStyle: 'cargo',
+    shoeColor: '#9e171f',
+    shoeStyle: 'combat_boots',
+    soleColor: '#1b1d24',
+    torsoRoughness: 0.52,
+    torsoMetalness: 0.16,
+    pantsRoughness: 0.62,
+    extras: {
+      vipSet: 'captain_sentinel',
+      gloveColor: '#a81922',
+      gearKeys: ['LongSleeves', 'Gloves'],
     },
   },
   // ---------- ULTRA-RARE SKILL-ONLY GRANDMASTER PRESTIGE COSTUME (Cannot Be Bought!) ----------

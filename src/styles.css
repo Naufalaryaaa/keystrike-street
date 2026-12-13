@@ -2489,6 +2489,81 @@ body,
   border-color: #111216;
 }
 
+.tag-hero {
+  background: linear-gradient(135deg, #d92638, #1a52cc);
+  color: #ffffff;
+  border-color: #111216;
+}
+
+.vip-pack-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vip-pack-card {
+  background: var(--paper-2);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  padding: 12px 13px;
+  box-shadow: 3px 3px 0 var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.vip-pack-card.hero-card {
+  background: linear-gradient(135deg, #fff5f5 0%, #eef5ff 100%);
+}
+
+.vip-pack-card.mythic-card {
+  background: linear-gradient(135deg, #fffaf0 0%, #f8f1dc 100%);
+}
+
+.vip-pack-card.owned {
+  border-color: #1f7a4c;
+}
+
+.vpc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.vpc-badges {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 3px;
+}
+
+.vpc-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.05;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+}
+
+.vpc-desc {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ash);
+  line-height: 1.35;
+}
+
+.vpc-preview-lbl {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.vpc-pay-btn {
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .tag-prestige {
   background: #111216;
   color: #ffe27a;

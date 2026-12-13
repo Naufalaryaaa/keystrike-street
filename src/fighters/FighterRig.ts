@@ -633,6 +633,12 @@ export class FighterRig {
       setEmissive(0x0b7fa8, 0.38, false);
     } else if (ex.vipSet === 'oni_shogun') {
       setEmissive(0x9e0f38, 0.36, false);
+    } else if (ex.vipSet === 'iron_striker') {
+      setEmissive(0xc42214, 0.36, false);
+    } else if (ex.vipSet === 'street_arachnid') {
+      setEmissive(0x1644b8, 0.34, false);
+    } else if (ex.vipSet === 'captain_sentinel') {
+      setEmissive(0x1547b5, 0.35, false);
     } else {
       setEmissive(0x000000, 0, false);
     }
