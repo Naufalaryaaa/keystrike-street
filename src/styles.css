@@ -879,13 +879,14 @@ body,
 .typing-deck {
   position: absolute;
   left: 50%;
-  bottom: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px) + var(--kb-offset, 0px));
   transform: translateX(-50%);
   width: min(670px, 92vw);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
+  transition: bottom 0.14s ease-out;
 }
 
 .callout-banner {
@@ -920,6 +921,7 @@ body,
   border-radius: 20px;
   padding: 14px 20px;
   box-shadow: var(--manga-shadow-lg);
+  position: relative;
 }
 
 .prompt-shell.parry {
@@ -2615,6 +2617,160 @@ body,
   100% {
     transform: scale(1);
     opacity: 1;
+  }
+}
+
+/* ---------- MOBILE VIRTUAL KEYBOARD & RESPONSIVE PORTRAIT FIGHT HUD ---------- */
+.mobile-type-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px; /* >=16px prevents iOS Safari auto-zoom on focus! */
+  border: none;
+  outline: none;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  pointer-events: none;
+}
+
+.mobile-kb-hint {
+  display: none;
+  margin-top: 2px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: #ffd54f;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  box-shadow: 2px 2px 0 var(--ink);
+  cursor: pointer;
+}
+
+.mobile-kb-hint.kb-active {
+  display: none !important;
+}
+
+@media (hover: none) and (pointer: coarse), (max-width: 720px) {
+  .mobile-type-input {
+    pointer-events: auto;
+  }
+  .mobile-kb-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+}
+
+@media (max-width: 680px) {
+  .hud-top {
+    top: max(10px, env(safe-area-inset-top));
+    left: 10px;
+    right: 10px;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 10px;
+  }
+
+  .hud-top .fighter-hud:first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .hud-top .fighter-hud.right {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .hud-top .hud-center-box {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    border-radius: 12px;
+  }
+
+  .hud-top .hud-round-title {
+    font-size: 15px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .hud-top .hud-gimmick-text {
+    display: none;
+  }
+
+  .hud-top .hud-quick-actions {
+    margin-top: 0;
+  }
+
+  .hud-top .fighter-meta {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .hud-top .fighter-name {
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  .hud-top .fighter-sub {
+    font-size: 9.5px;
+    padding: 2px 6px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hud-top .hp-frame {
+    height: 14px;
+  }
+
+  .typing-deck {
+    width: 94vw;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px) + var(--kb-offset, 0px));
+  }
+
+  .prompt-shell {
+    padding: 10px 14px;
+  }
+
+  .prompt-word {
+    font-size: clamp(22px, 6.2vw, 30px);
+  }
+
+  .telemetry-strip {
+    padding: 6px 12px;
+    gap: 10px;
+  }
+
+  .fps-pill {
+    bottom: auto;
+    top: max(4px, env(safe-area-inset-top));
+    right: 8px;
+    font-size: 9px;
+    padding: 2px 6px;
+    opacity: 0.72;
+  }
+
+  html.kb-open .telemetry-strip {
+    display: none;
+  }
+
+  html.kb-open .hud-top .hud-center-box {
+    display: none;
+  }
+
+  html.kb-open .pvp-countdown-card {
+    transform: translateY(-90px) scale(0.82);
   }
 }
 

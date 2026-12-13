@@ -93,6 +93,7 @@ export interface UIActions {
   onChangePvpRounds: (roundsToWin: 1 | 2 | 3 | 4) => void;
   onPvpStartMatch: () => void;
   onPvpDisconnect: () => void;
+  onMobileTypeChar: (ch: string) => void;
   onGoogleLogin: () => Promise<void>;
   onGoogleLogout: () => Promise<void>;
 }
@@ -235,6 +236,8 @@ export class GameUI {
     countdownOverlay: HTMLElement;
     countdownNum: HTMLElement;
     countdownSub: HTMLElement;
+    mobileInput: HTMLInputElement | null;
+    mobileKbHint: HTMLElement | null;
     muteBtn: HTMLElement;
   } | null = null;
 
@@ -2187,7 +2190,7 @@ export class GameUI {
 
       <div class="typing-deck">
         <div class="callout-banner" id="hud-callout"></div>
-        <div class="prompt-shell" id="hud-prompt-shell">
+        <div class="prompt-shell pointer-on" id="hud-prompt-shell">
           <div class="parry-ring-wrap">
             <svg class="parry-ring-svg" viewBox="0 0 54 54">
               <circle class="parry-ring-bg" cx="27" cy="27" r="22"></circle>
@@ -2202,7 +2205,20 @@ export class GameUI {
             </div>
             <div class="prompt-word" id="hud-prompt-word"></div>
           </div>
+          <input
+            type="text"
+            id="mobile-type-input"
+            class="mobile-type-input"
+            inputmode="text"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            enterkeyhint="done"
+            aria-label="Mobile typing input"
+          />
         </div>
+        <button type="button" class="mobile-kb-hint pointer-on" id="btn-mobile-kb-hint">${escHtml(t.mobileTapToType)}</button>
 
         <div class="telemetry-strip">
           <div class="tel-kv"><span>WPM</span><strong id="hud-wpm">0</strong></div>
@@ -2257,8 +2273,36 @@ export class GameUI {
       countdownOverlay: this.root.querySelector('#hud-countdown-overlay')!,
       countdownNum: this.root.querySelector('#hud-countdown-num')!,
       countdownSub: this.root.querySelector('#hud-countdown-sub')!,
+      mobileInput: this.root.querySelector<HTMLInputElement>('#mobile-type-input'),
+      mobileKbHint: this.root.querySelector<HTMLElement>('#btn-mobile-kb-hint'),
       muteBtn: this.root.querySelector('#hud-mute')!,
     };
+
+    const mobileInput = this.hudRefs.mobileInput;
+    const mobileKbHint = this.hudRefs.mobileKbHint;
+    if (mobileInput) {
+      const openKb = () => {
+        if (this.view !== 'fight' || this.isModalOpen()) return;
+        mobileInput.focus({ preventScroll: true });
+      };
+      this.hudRefs.promptShell.addEventListener('click', openKb);
+      mobileKbHint?.addEventListener('click', openKb);
+
+      mobileInput.addEventListener('focus', () => {
+        if (mobileKbHint) mobileKbHint.classList.add('kb-active');
+      });
+      mobileInput.addEventListener('blur', () => {
+        if (mobileKbHint) mobileKbHint.classList.remove('kb-active');
+      });
+      mobileInput.addEventListener('input', () => {
+        const val = mobileInput.value;
+        if (!val) return;
+        mobileInput.value = '';
+        for (const ch of val) {
+          this.actions.onMobileTypeChar(ch);
+        }
+      });
+    }
 
     this.hudRefs.muteBtn.addEventListener('click', () => this.actions.onToggleMute());
     this.root.querySelector('#hud-pause')?.addEventListener('click', () => this.actions.onTogglePause());
@@ -2292,6 +2336,18 @@ export class GameUI {
       paused: false,
       muted: false,
     };
+  }
+
+  public focusMobileKeyboard(): void {
+    const inp = this.hudRefs?.mobileInput;
+    if (!inp) return;
+    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    if (!isTouch) return;
+    inp.focus({ preventScroll: true });
+  }
+
+  public blurMobileKeyboard(): void {
+    this.hudRefs?.mobileInput?.blur();
   }
 
   public triggerTypoShake(): void {
@@ -2465,6 +2521,7 @@ export class GameUI {
 
   public showMatchResult(snap: CombatSnapshot): void {
     if (!this.hudRefs) return;
+    this.blurMobileKeyboard();
     const t = getUiText(this.getUiLang());
     const overlay = this.hudRefs.resultOverlay;
     const canNext =

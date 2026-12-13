@@ -499,6 +499,7 @@ function launchPvpMatch(
   swapEnemyFighter(oppStage, opp);
   cameraRig.setMode('fight');
   ui.mountFightHud(snap, profile, audio.isMuted());
+  ui.focusMobileKeyboard();
   syncPvpHpToPeer();
 }
 
@@ -526,6 +527,7 @@ const ui = new GameUI(uiRoot, {
     swapEnemyFighter(snap.stage);
     cameraRig.setMode('fight');
     ui.mountFightHud(snap, profile, audio.isMuted());
+    ui.focusMobileKeyboard();
   },
   onPreviewStage: (stageIdx) => {
     const st = STREET_LADDER[Math.max(0, Math.min(STREET_LADDER.length - 1, stageIdx))];
@@ -775,6 +777,7 @@ const ui = new GameUI(uiRoot, {
     swapEnemyFighter(snap.stage);
     cameraRig.setMode('fight');
     ui.mountFightHud(snap, profile, audio.isMuted());
+    ui.focusMobileKeyboard();
   },
   onRematch: () => {
     clearKoTimeouts();
@@ -807,6 +810,7 @@ const ui = new GameUI(uiRoot, {
     swapEnemyFighter(snap.stage);
     cameraRig.setMode('fight');
     ui.mountFightHud(snap, profile, audio.isMuted());
+    ui.focusMobileKeyboard();
   },
   onEnterPhotoMode: () => {
     cameraRig.setMode('photo_mode', lastResultSnapshot.playerWonMatch ? 0.65 : -0.65);
@@ -848,6 +852,12 @@ const ui = new GameUI(uiRoot, {
     pvp.disconnect(true);
     activePvpOpponent = null;
     if (ui.getView() === 'menu') ui.renderMenu(profile, audio.isMuted());
+  },
+  onMobileTypeChar: (ch: string) => {
+    if (ui.getView() !== 'fight' || ui.isModalOpen()) return;
+    if (combat.getSnapshot().paused) return;
+    audio.unlock();
+    combat.handleKeyDown(ch);
   },
   onGoogleLogin: async () => {
     const res = await cloudService.signInWithGoogle();
@@ -1264,6 +1274,7 @@ function togglePause(): void {
   const snap = combat.getSnapshot();
   if (!snap.active || snap.ended) return;
   combat.setPaused(!snap.paused);
+  ui.blurMobileKeyboard();
   (document.activeElement as HTMLElement | null)?.blur?.();
   if (ui.getView() === 'fight') {
     ui.updateFightHud(combat.getSnapshot(), audio.isMuted());
@@ -1325,6 +1336,19 @@ window.addEventListener('resize', () => {
   renderer.setSize(w, h);
   cameraRig.resize(w, h);
 });
+
+// Keep mobile typing deck cleanly above the iOS / Android virtual keyboard via VisualViewport API!
+if (window.visualViewport) {
+  const syncMobileKeyboardOffset = () => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const kbHeight = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    document.documentElement.style.setProperty('--kb-offset', `${kbHeight}px`);
+    document.documentElement.classList.toggle('kb-open', kbHeight > 90);
+  };
+  window.visualViewport.addEventListener('resize', syncMobileKeyboardOffset);
+  window.visualViewport.addEventListener('scroll', syncMobileKeyboardOffset);
+}
 
 ui.setShowFps(profile.showFps);
 ui.renderMenu(profile, audio.isMuted());
