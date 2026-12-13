@@ -3,7 +3,8 @@ import { PlayerProfile } from './persistence';
 export interface LeaderboardEntry {
   id: string;
   name: string;
-  tag: 'YOU' | 'FRIEND' | 'RIVAL';
+  tag: 'YOU' | 'FRIEND' | 'RIVAL' | 'WORLD';
+  avatarUrl?: string;
   bestWpm: number;
   bestCombo: number;
   stagesCleared: number;

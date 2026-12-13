@@ -33,7 +33,8 @@ import {
   GraphicsQuality,
   PlayerProfile,
 } from '../core/persistence';
-import { getLeaderboard, LeaderboardSort } from '../core/leaderboard';
+import { getLeaderboard, LeaderboardEntry, LeaderboardSort } from '../core/leaderboard';
+import { cloudService, CloudUser } from '../core/cloudService';
 import { PvpStatusSnapshot } from '../net/OnlinePvpManager';
 import {
   HAIR_COLOR_PRESETS,
@@ -87,6 +88,8 @@ export interface UIActions {
   onPvpJoinRoom: (code: string) => void;
   onPvpStartMatch: () => void;
   onPvpDisconnect: () => void;
+  onGoogleLogin: () => Promise<void>;
+  onGoogleLogout: () => Promise<void>;
 }
 
 const RING_CIRCUMFERENCE = 2 * Math.PI * 22;
@@ -98,6 +101,8 @@ const LOCKER_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"
 const TROPHY_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`;
 
 const SUPPORT_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`;
+
+const GOOGLE_G_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29A11.99 11.99 0 0 0 0 12c0 1.94.46 3.77 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>`;
 
 const VOL_ON_ICON = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
 
@@ -153,6 +158,12 @@ export class GameUI {
   private redeemFeedback: { ok: boolean; message: string } | null = null;
   private redeemDraftCode = '';
   private leaderboardSort: LeaderboardSort = 'power';
+  private leaderboardTab: 'world' | 'local' = 'world';
+  private cloudUser: CloudUser | null = null;
+  private worldRows: LeaderboardEntry[] = [];
+  private worldLoading = false;
+  private worldError: string | null = null;
+  private worldRequestToken = 0;
   private latestProfile: PlayerProfile | null = null;
   private latestMuted = false;
   private pvpStatus: PvpStatusSnapshot = {
@@ -342,6 +353,50 @@ export class GameUI {
     this.leaderboardOpen = true;
     this.renderLeaderboardModal();
     this.leaderboardOverlay.style.display = 'flex';
+    if (this.leaderboardTab === 'world') {
+      void this.refreshWorldLeaderboard();
+    }
+  }
+
+  public setCloudUser(user: CloudUser | null, profile?: PlayerProfile): void {
+    this.cloudUser = user;
+    if (profile) this.latestProfile = profile;
+    if (this.view === 'menu' && this.latestProfile) {
+      this.renderMenu(this.latestProfile, this.latestMuted);
+    }
+    if (this.leaderboardOpen) {
+      this.renderLeaderboardModal();
+      if (this.leaderboardTab === 'world') {
+        void this.refreshWorldLeaderboard();
+      }
+    }
+  }
+
+  public async refreshWorldLeaderboard(): Promise<void> {
+    if (!cloudService.isConfigured()) {
+      this.worldLoading = false;
+      this.worldError = null;
+      this.worldRows = [];
+      if (this.leaderboardOpen) this.renderLeaderboardModal();
+      return;
+    }
+
+    const reqId = ++this.worldRequestToken;
+    this.worldLoading = true;
+    this.worldError = null;
+    if (this.leaderboardOpen) this.renderLeaderboardModal();
+
+    const res = await cloudService.fetchGlobalLeaderboard(this.leaderboardSort, 100);
+    if (reqId !== this.worldRequestToken) return;
+
+    this.worldLoading = false;
+    if (res.ok) {
+      this.worldRows = res.entries;
+      this.worldError = null;
+    } else {
+      this.worldError = res.error ?? 'Gagal memuat World Leaderboard.';
+    }
+    if (this.leaderboardOpen) this.renderLeaderboardModal();
   }
 
   public closeLeaderboard(): void {
@@ -485,48 +540,146 @@ export class GameUI {
     const p = this.latestProfile;
     if (!p) return;
     const outfit = getCostumeById(p.equippedCostume, p.customCostumes);
-    const rows = getLeaderboard(p, outfit.name, this.leaderboardSort);
+    const isWorld = this.leaderboardTab === 'world';
+    const configured = cloudService.isConfigured();
 
-    const rowsHtml = rows
-      .map((r, idx) => {
-        const rank = idx + 1;
-        const medal = rank === 1 ? 'rank-gold' : rank === 2 ? 'rank-silver' : rank === 3 ? 'rank-bronze' : '';
-        const isYou = r.tag === 'YOU';
-        const tagBadge =
-          r.tag === 'YOU'
-            ? '<span class="tag tag-eq">YOU</span>'
+    const renderRow = (r: LeaderboardEntry, idx: number) => {
+      const rank = idx + 1;
+      const medal = rank === 1 ? 'rank-gold' : rank === 2 ? 'rank-silver' : rank === 3 ? 'rank-bronze' : '';
+      const isYou = r.tag === 'YOU';
+      const tagBadge =
+        r.tag === 'YOU'
+          ? '<span class="tag tag-eq">YOU</span>'
+          : r.tag === 'WORLD'
+            ? '<span class="tag tag-world">REAL</span>'
             : r.tag === 'FRIEND'
               ? '<span class="tag tag-friend">FRIEND</span>'
               : '<span class="tag tag-id">RIVAL</span>';
-        return `
-          <div class="lb-row ${isYou ? 'lb-you' : ''}">
-            <div class="lb-rank ${medal}">#${rank}</div>
-            <div class="lb-name-col">
-              <div class="lb-name-line">
-                <strong>${escHtml(r.name)}</strong>
-                ${r.isSupporter ? '<span class="tag tag-vip">★ VIP</span>' : ''}
-                ${tagBadge}
-              </div>
-              <div class="lb-outfit">${escHtml(r.outfitName)}</div>
+      const avatarHtml = isWorld
+        ? r.avatarUrl
+          ? `<img class="lb-avatar" src="${escHtml(r.avatarUrl)}" alt="" referrerpolicy="no-referrer" />`
+          : `<div class="lb-avatar lb-avatar-fallback">${escHtml((r.name[0] || 'K').toUpperCase())}</div>`
+        : '';
+      return `
+        <div class="lb-row ${isWorld ? 'lb-world-row' : ''} ${isYou ? 'lb-you' : ''}">
+          <div class="lb-rank ${medal}">#${rank}</div>
+          ${avatarHtml}
+          <div class="lb-name-col">
+            <div class="lb-name-line">
+              <strong>${escHtml(r.name)}</strong>
+              ${r.isSupporter ? '<span class="tag tag-vip">★ VIP</span>' : ''}
+              ${tagBadge}
             </div>
-            <div class="lb-stat">${r.bestWpm}<span>WPM</span></div>
-            <div class="lb-stat">${r.stagesCleared}/10<span>STG</span></div>
-            <div class="lb-stat">${r.pvpWins}<span>PVP</span></div>
-            <div class="lb-score">${r.powerScore}<span>PTS</span></div>
+            <div class="lb-outfit">${escHtml(r.outfitName)}</div>
+          </div>
+          <div class="lb-stat">${r.bestWpm}<span>WPM</span></div>
+          <div class="lb-stat">${r.stagesCleared}/10<span>STG</span></div>
+          <div class="lb-stat">${r.pvpWins}<span>PVP</span></div>
+          <div class="lb-score">${r.powerScore}<span>PTS</span></div>
+        </div>
+      `;
+    };
+
+    let accountBannerHtml = '';
+    if (!configured) {
+      accountBannerHtml = `
+        <div class="cloud-banner setup">
+          <div class="cb-left">
+            <div class="cb-title">WORLD LEADERBOARD & GOOGLE LOGIN SIAP DIAKTIFKAN</div>
+            <div class="cb-sub">Tambahkan <code>VITE_SUPABASE_URL</code> & <code>VITE_SUPABASE_ANON_KEY</code> di Vercel (panduan lengkap di <strong>SETUP_SUPABASE_GOOGLE.md</strong>).</div>
+          </div>
+          <button class="btn btn-sm" id="btn-lb-goto-local">Lihat Local</button>
+        </div>
+      `;
+    } else if (this.cloudUser) {
+      const av = this.cloudUser.avatarUrl
+        ? `<img class="cb-avatar" src="${escHtml(this.cloudUser.avatarUrl)}" alt="" referrerpolicy="no-referrer" />`
+        : `<div class="cb-avatar cb-avatar-fallback">${escHtml((this.cloudUser.displayName[0] || 'G').toUpperCase())}</div>`;
+      accountBannerHtml = `
+        <div class="cloud-banner signed-in">
+          <div class="cb-user">
+            ${av}
+            <div class="cb-left">
+              <div class="cb-title">${escHtml(p.playerName)} <span class="tag tag-cloud">☁ CLOUD SAVE ON</span></div>
+              <div class="cb-sub">${escHtml(this.cloudUser.email || 'Google Account Connected')} • Skor & VIP tersimpan otomatis</div>
+            </div>
+          </div>
+          <div class="cb-actions">
+            <button class="btn btn-sm" id="btn-lb-refresh">↻ Sync</button>
+            <button class="btn btn-sm" id="btn-lb-logout">Sign Out</button>
+          </div>
+        </div>
+      `;
+    } else {
+      accountBannerHtml = `
+        <div class="cloud-banner guest">
+          <div class="cb-left">
+            <div class="cb-title">MASUK WORLD TOP 100 & AKTIFKAN CLOUD SAVE</div>
+            <div class="cb-sub">Login Google untuk masuk ranking pemain asli seluruh dunia + simpan progres & ★ VIP lintas HP/PC!</div>
+          </div>
+          <button class="btn btn-google" id="btn-lb-google-login">
+            ${GOOGLE_G_ICON}
+            <span>Login with Google</span>
+          </button>
+        </div>
+      `;
+    }
+
+    let listContentHtml = '';
+    if (isWorld) {
+      if (!configured) {
+        listContentHtml = `
+          <div class="lb-empty">
+            <strong>Server Global Leaderboard Belum Dihubungkan</strong>
+            <span>Hubungkan Supabase + Google Auth agar pemain asli seluruh dunia tampil live di sini.</span>
           </div>
         `;
-      })
-      .join('');
+      } else if (this.worldLoading) {
+        listContentHtml = `
+          <div class="lb-empty">
+            <strong>Memuat World Top 100...</strong>
+            <span>Mengambil ranking terbaru pemain seluruh dunia...</span>
+          </div>
+        `;
+      } else if (this.worldError) {
+        listContentHtml = `
+          <div class="lb-empty">
+            <strong>Gagal Memuat World Leaderboard</strong>
+            <span>${escHtml(this.worldError)}</span>
+            <button class="btn btn-sm btn-primary" id="btn-lb-retry" style="margin-top:8px;">Coba Lagi</button>
+          </div>
+        `;
+      } else if (this.worldRows.length === 0) {
+        listContentHtml = `
+          <div class="lb-empty">
+            <strong>Belum Ada Pemain di World Leaderboard!</strong>
+            <span>Login dengan Google dan mainkan 1 match untuk jadi peringkat #1 Dunia pertama!</span>
+          </div>
+        `;
+      } else {
+        listContentHtml = this.worldRows.map(renderRow).join('');
+      }
+    } else {
+      const localRows = getLeaderboard(p, outfit.name, this.leaderboardSort);
+      listContentHtml = localRows.map(renderRow).join('');
+    }
 
     this.leaderboardOverlay.innerHTML = `
       <div class="modal-card lb-card">
         <div class="settings-header">
           <div>
-            <div class="modal-title settings-title">STREET LEADERBOARD</div>
-            <div class="settings-sub">Your rank updates live & syncs automatically with friends in Online PvP!</div>
+            <div class="modal-title settings-title">GLOBAL LEADERBOARD</div>
+            <div class="settings-sub">World Top 100 pemain asli seluruh dunia + ranking teman Online PvP!</div>
           </div>
           <button class="btn btn-sm" id="btn-lb-close">Close</button>
         </div>
+
+        <div class="lb-mode-tabs">
+          <button class="lb-tab-btn ${isWorld ? 'active' : ''}" data-lb-tab="world">🌍 WORLD TOP 100 (REAL)</button>
+          <button class="lb-tab-btn ${!isWorld ? 'active' : ''}" data-lb-tab="local">🤝 FRIENDS & LOCAL</button>
+        </div>
+
+        ${accountBannerHtml}
 
         <div class="lb-toolbar">
           <div class="seg-group">
@@ -541,15 +694,41 @@ export class GameUI {
           </div>
         </div>
 
-        <div class="lb-list">${rowsHtml}</div>
+        <div class="lb-list">${listContentHtml}</div>
       </div>
     `;
 
     this.leaderboardOverlay.querySelector('#btn-lb-close')?.addEventListener('click', () => this.closeLeaderboard());
+    this.leaderboardOverlay.querySelectorAll<HTMLButtonElement>('[data-lb-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextTab = btn.dataset.lbTab as 'world' | 'local';
+        if (nextTab === this.leaderboardTab) return;
+        this.leaderboardTab = nextTab;
+        this.renderLeaderboardModal();
+        if (nextTab === 'world') void this.refreshWorldLeaderboard();
+      });
+    });
+    this.leaderboardOverlay.querySelector('#btn-lb-goto-local')?.addEventListener('click', () => {
+      this.leaderboardTab = 'local';
+      this.renderLeaderboardModal();
+    });
+    this.leaderboardOverlay.querySelector('#btn-lb-google-login')?.addEventListener('click', () => {
+      void this.actions.onGoogleLogin();
+    });
+    this.leaderboardOverlay.querySelector('#btn-lb-logout')?.addEventListener('click', () => {
+      void this.actions.onGoogleLogout();
+    });
+    this.leaderboardOverlay.querySelector('#btn-lb-refresh')?.addEventListener('click', () => {
+      void this.refreshWorldLeaderboard();
+    });
+    this.leaderboardOverlay.querySelector('#btn-lb-retry')?.addEventListener('click', () => {
+      void this.refreshWorldLeaderboard();
+    });
     this.leaderboardOverlay.querySelectorAll<HTMLButtonElement>('[data-lb-sort]').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.leaderboardSort = btn.dataset.lbSort as LeaderboardSort;
         this.renderLeaderboardModal();
+        if (this.leaderboardTab === 'world') void this.refreshWorldLeaderboard();
       });
     });
     const saveName = () => {
@@ -1092,6 +1271,21 @@ export class GameUI {
               <div class="rec-cell"><div class="rec-val">${profile.totalWins}</div><div class="rec-lbl">Wins</div></div>
             </div>
             <div class="topbar-nav">
+              ${
+                this.cloudUser
+                  ? `<button class="btn btn-icon btn-account signed-in" id="btn-google-account" title="Cloud Save Active • Klik untuk World Ranks">
+                      ${
+                        this.cloudUser.avatarUrl
+                          ? `<img class="nav-avatar" src="${escHtml(this.cloudUser.avatarUrl)}" alt="" referrerpolicy="no-referrer" />`
+                          : `<span class="nav-avatar-dot">☁</span>`
+                      }
+                      <span>${escHtml(profile.playerName.split(' ')[0].slice(0, 10))}</span>
+                    </button>`
+                  : `<button class="btn btn-icon btn-google-top" id="btn-google-signin" title="Login Google untuk World Leaderboard & Cloud Save">
+                      ${GOOGLE_G_ICON}
+                      <span>Login</span>
+                    </button>`
+              }
               <button class="btn btn-icon btn-support ${profile.isSupporter ? 'vip-active' : ''}" id="btn-open-support">
                 ${SUPPORT_ICON}
                 <span>${profile.isSupporter ? 'VIP' : 'Support'}</span>
@@ -1190,6 +1384,18 @@ export class GameUI {
     });
     this.root.querySelector('#btn-pvp-start')?.addEventListener('click', () => this.actions.onPvpStartMatch());
     this.root.querySelector('#btn-pvp-leave')?.addEventListener('click', () => this.actions.onPvpDisconnect());
+
+    this.root.querySelector('#btn-google-signin')?.addEventListener('click', () => {
+      if (!cloudService.isConfigured()) {
+        this.openLeaderboard(profile);
+        return;
+      }
+      void this.actions.onGoogleLogin();
+    });
+
+    this.root.querySelector('#btn-google-account')?.addEventListener('click', () => {
+      this.openLeaderboard(profile);
+    });
 
     this.root.querySelector('#btn-open-support')?.addEventListener('click', () => {
       this.redeemFeedback = null;

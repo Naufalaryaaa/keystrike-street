@@ -30,6 +30,7 @@ import {
   profileToLeaderboardEntry,
   upsertFriendLeaderboardEntry,
 } from './core/leaderboard';
+import { cloudService, CloudUser } from './core/cloudService';
 import { StreetStage } from './world/StreetStage';
 import { StreetParticles } from './world/Particles';
 import { FighterAnimState, FighterRig, isKoAnimState } from './fighters/FighterRig';
@@ -367,6 +368,7 @@ function executeKoSequence(
       pvp.setLocalFighter(buildLocalPvpPayload());
       pvp.setInMatch(false);
     }
+    cloudService.scheduleSync(profile, 300);
     ui.setLastMatchUnlocks(unlocked);
     for (const id of unlocked) {
       ui.showToast('COSTUME UNLOCKED', getCostumeById(id).name);
@@ -519,6 +521,7 @@ const ui = new GameUI(uiRoot, {
     else profile.customCostumes.push(clean);
     if (equipNow) profile.equippedCostume = clean.id;
     saveProfile(profile);
+    cloudService.scheduleSync(profile);
     playerFighter.applyCostume(customDataToCostume(clean));
     ui.showToast('CUSTOM FIT SAVED', clean.name || 'Custom Street Fit');
     if (pvp.isConnected()) pvp.setLocalFighter(buildLocalPvpPayload());
@@ -528,6 +531,7 @@ const ui = new GameUI(uiRoot, {
     if (!isCustom && !profile.unlockedCostumes.includes(costumeId)) return;
     profile.equippedCostume = costumeId;
     saveProfile(profile);
+    cloudService.scheduleSync(profile);
     const c = getEquippedCostume();
     playerFighter.applyCostume(c);
     ui.showToast('OUTFIT EQUIPPED', c.name);
@@ -541,6 +545,7 @@ const ui = new GameUI(uiRoot, {
     if (patch.hairColor !== undefined) profile.hairColor = patch.hairColor;
     if (patch.stance !== undefined) profile.stance = patch.stance;
     saveProfile(profile);
+    cloudService.scheduleSync(profile);
     playerFighter.setAppearance({
       skinTone: profile.skinTone,
       hairStyle: profile.hairStyle,
@@ -582,6 +587,7 @@ const ui = new GameUI(uiRoot, {
     if (theme !== 'classic' && !profile.isSupporter) return;
     profile.hitFxTheme = theme;
     saveProfile(profile);
+    cloudService.scheduleSync(profile);
     particles.setHitFxTheme(theme);
     ui.syncSettings(profile, audio.isMuted());
   },
@@ -604,6 +610,7 @@ const ui = new GameUI(uiRoot, {
     else if (ui.getView() === 'menu') ui.renderMenu(profile, audio.isMuted());
     ui.syncSettings(profile, audio.isMuted());
     if (pvp.isConnected()) pvp.setLocalFighter(buildLocalPvpPayload());
+    cloudService.scheduleSync(profile, 200);
     return { ok: true, message: res.message };
   },
   onChangeLang: (lang: WordLang) => {
@@ -755,7 +762,54 @@ const ui = new GameUI(uiRoot, {
     activePvpOpponent = null;
     if (ui.getView() === 'menu') ui.renderMenu(profile, audio.isMuted());
   },
+  onGoogleLogin: async () => {
+    const res = await cloudService.signInWithGoogle();
+    if (!res.ok) {
+      ui.showToast('GOOGLE LOGIN', res.error ?? 'Gagal membuka login Google.');
+    }
+  },
+  onGoogleLogout: async () => {
+    await cloudService.signOut();
+    ui.setCloudUser(null, profile);
+    ui.showToast('SIGNED OUT', 'Sekarang bermain dalam mode Guest (data lokal tetap aman).');
+  },
 });
+
+async function handleCloudSignedIn(user: CloudUser): Promise<void> {
+  ui.setCloudUser(user, profile);
+  const { merged, restoredFromCloud } = await cloudService.loadAndMergeProfile(profile);
+  if (merged) {
+    playerFighter.applyCostume(getEquippedCostume());
+    playerFighter.setAppearance({
+      skinTone: profile.skinTone,
+      hairStyle: profile.hairStyle,
+      hairColor: profile.hairColor,
+      stance: profile.stance,
+    });
+    particles.setHitFxTheme(profile.hitFxTheme);
+    ui.setCloudUser(user, profile);
+    ui.syncSettings(profile, audio.isMuted());
+    if (pvp.isConnected()) pvp.setLocalFighter(buildLocalPvpPayload());
+    ui.showToast(
+      restoredFromCloud ? 'CLOUD SAVE RESTORED' : 'GOOGLE CONNECTED',
+      `Halo ${profile.playerName}! Skor & ★ VIP otomatis tersinkron ke World Leaderboard.`
+    );
+  }
+}
+
+void cloudService
+  .init((user) => {
+    if (user) {
+      void handleCloudSignedIn(user);
+    } else {
+      ui.setCloudUser(null, profile);
+    }
+  })
+  .then((initialUser) => {
+    if (initialUser) {
+      void handleCloudSignedIn(initialUser);
+    }
+  });
 
 // Check URL for ?room=XXXXX invite link!
 const urlRoom = new URLSearchParams(window.location.search).get('room');
