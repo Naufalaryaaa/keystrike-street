@@ -112,6 +112,7 @@ stage.setTimeOfDay(profile.preferredTime);
 particles.setTimeOfDay(profile.preferredTime);
 particles.setShowBlood(profile.showBlood);
 particles.setHitFxTheme(profile.hitFxTheme);
+audio.setHitFxTheme(profile.hitFxTheme);
 audio.setTimeOfDay(profile.preferredTime);
 applyWeather(profile.weather);
 audio.setAudioMode(profile.audioMode);
@@ -596,6 +597,7 @@ const ui = new GameUI(uiRoot, {
     saveProfile(profile);
     cloudService.scheduleSync(profile);
     particles.setHitFxTheme(theme);
+    audio.playHitFxPreview(theme);
     ui.syncSettings(profile, audio.isMuted());
   },
   onRedeemCode: async (code: string) => {
@@ -608,6 +610,7 @@ const ui = new GameUI(uiRoot, {
       profile.hitFxTheme = 'gold';
       saveProfile(profile);
       particles.setHitFxTheme('gold');
+      audio.setHitFxTheme('gold');
     }
     ui.showToast(res.reward.title, res.reward.description);
     for (const id of newlyUnlocked) {
@@ -808,6 +811,7 @@ async function handleCloudSignedIn(user: CloudUser): Promise<void> {
       stance: profile.stance,
     });
     particles.setHitFxTheme(profile.hitFxTheme);
+    audio.setHitFxTheme(profile.hitFxTheme);
     ui.setAuthState(true, user, profile);
     ui.syncSettings(profile, audio.isMuted());
     if (pvp.isConnected()) pvp.setLocalFighter(buildLocalPvpPayload());

@@ -1,5 +1,6 @@
 import { AudioMode } from '../core/persistence';
 import { TimeOfDay, WeatherMode } from '../data/stages';
+import type { HitFxTheme } from '../data/monetization';
 
 export type CrowdReactionKind = 'hype' | 'parry' | 'ko' | 'start';
 
@@ -26,6 +27,7 @@ export class StreetAudio {
   private audioMode: AudioMode = 'adaptive';
   private timeOfDay: TimeOfDay = 'day';
   private weather: WeatherMode = 'clear';
+  private hitFxTheme: HitFxTheme = 'classic';
   private muted = false;
   private masterVol = 0.8;
   private sfxVol = 0.9;
@@ -236,6 +238,20 @@ export class StreetAudio {
 
   public setAudioMode(mode: AudioMode): void {
     this.audioMode = mode;
+  }
+
+  public setHitFxTheme(theme: HitFxTheme): void {
+    this.hitFxTheme = theme;
+  }
+
+  /** Instant live sound preview when selecting a Hit Impact FX pack in Settings! */
+  public playHitFxPreview(theme: HitFxTheme): void {
+    this.hitFxTheme = theme;
+    this.unlock();
+    if (!this.ctx || !this.sfxGain) return;
+    this.playKeystroke(4, false);
+    window.setTimeout(() => this.playKeystroke(8, false), 95);
+    window.setTimeout(() => this.playImpact('heavy'), 195);
   }
 
   public setVolumes(master: number, sfx: number, ambience: number): void {
@@ -569,21 +585,93 @@ export class StreetAudio {
   public playKeystroke(combo: number, isParry: boolean): void {
     if (!this.ctx || !this.sfxGain || !this.whiteNoiseBuffer) return;
     const now = this.ctx.currentTime;
+    const theme = this.hitFxTheme;
 
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     const baseFreq = isParry ? 660 : 280 + Math.min(24, combo) * 16;
-    osc.type = isParry ? 'sine' : 'triangle';
-    osc.frequency.setValueAtTime(baseFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.48, now + 0.042);
 
-    gain.gain.setValueAtTime(isParry ? 0.16 : 0.12, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.048);
+    if (theme === 'gold') {
+      // Crystalline 24K golden bell-chime keystroke!
+      const bellFreq = isParry ? 1046 : 740 + Math.min(20, combo) * 28;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(bellFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(bellFreq * 1.015, now + 0.085);
+      gain.gain.setValueAtTime(isParry ? 0.16 : 0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.11);
+      osc.connect(gain);
+      this.connectBus(gain, 'sfx', 0, 0.24);
+      osc.start(now);
+      osc.stop(now + 0.12);
 
-    osc.connect(gain);
-    this.connectBus(gain, 'sfx', 0, isParry ? 0.16 : 0.04);
-    osc.start(now);
-    osc.stop(now + 0.052);
+      // Shimmer overtone (2.5x harmonic)
+      const ov = this.ctx.createOscillator();
+      const og = this.ctx.createGain();
+      ov.type = 'triangle';
+      ov.frequency.setValueAtTime(bellFreq * 2.5, now);
+      og.gain.setValueAtTime(0.055, now);
+      og.gain.exponentialRampToValueAtTime(0.0006, now + 0.075);
+      ov.connect(og);
+      this.connectBus(og, 'sfx', 0, 0.22);
+      ov.start(now);
+      ov.stop(now + 0.085);
+    } else if (theme === 'neon') {
+      // Sleek cyberpunk synth-blip keystroke pitching up cleanly with combo!
+      const synthFreq = isParry ? 920 : 420 + Math.min(24, combo) * 26;
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(synthFreq * 1.35, now);
+      osc.frequency.exponentialRampToValueAtTime(synthFreq * 0.72, now + 0.055);
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(synthFreq * 2.2, now);
+      bp.Q.value = 3.2;
+      gain.gain.setValueAtTime(isParry ? 0.15 : 0.105, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.062);
+      osc.connect(bp);
+      bp.connect(gain);
+      this.connectBus(gain, 'sfx', 0, 0.2);
+      osc.start(now);
+      osc.stop(now + 0.068);
+    } else if (theme === 'crimson') {
+      // Crisp Japanese hyoshigi woodblock + metallic steel click!
+      const woodFreq = isParry ? 1180 : 620 + Math.min(20, combo) * 20;
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(woodFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(woodFreq * 0.62, now + 0.036);
+      gain.gain.setValueAtTime(isParry ? 0.18 : 0.135, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.045);
+      osc.connect(gain);
+      this.connectBus(gain, 'sfx', 0, 0.16);
+      osc.start(now);
+      osc.stop(now + 0.05);
+
+      const blade = this.ctx.createBufferSource();
+      blade.buffer = this.whiteNoiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(4600, now);
+      bp.Q.value = 5.0;
+      const bg = this.ctx.createGain();
+      bg.gain.setValueAtTime(0.06, now);
+      bg.gain.exponentialRampToValueAtTime(0.0006, now + 0.028);
+      blade.connect(bp);
+      bp.connect(bg);
+      this.connectBus(bg, 'sfx', 0, 0.14);
+      blade.start(now);
+      blade.stop(now + 0.032);
+    } else {
+      osc.type = isParry ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.48, now + 0.042);
+
+      gain.gain.setValueAtTime(isParry ? 0.16 : 0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.048);
+
+      osc.connect(gain);
+      this.connectBus(gain, 'sfx', 0, isParry ? 0.16 : 0.04);
+      osc.start(now);
+      osc.stop(now + 0.052);
+    }
 
     const tick = this.ctx.createBufferSource();
     tick.buffer = this.whiteNoiseBuffer;
@@ -734,19 +822,150 @@ export class StreetAudio {
     } else if (strength === 'heavy') {
       this.playCrowdReaction('hype');
     }
+
+    // Exclusive VIP Hit Impact FX Signature Sound Layers!
+    this.playHitFxSignature(strength, now, mul);
+  }
+
+  private playHitFxSignature(
+    strength: 'light' | 'heavy' | 'finisher' | 'ko',
+    now: number,
+    mul: number
+  ): void {
+    if (!this.ctx || !this.sfxGain || !this.whiteNoiseBuffer) return;
+    const theme = this.hitFxTheme;
+    if (theme === 'classic') return;
+
+    const isBig = strength === 'finisher' || strength === 'ko';
+
+    if (theme === 'gold') {
+      // 24K GOLD: Radiant royal bell harmonics + shimmering arpeggio cascade + golden gong on KO!
+      const notes =
+        strength === 'light'
+          ? [1046.5, 1568.0]
+          : isBig
+            ? [523.25, 1046.5, 1318.5, 1568.0, 2093.0, 2637.0]
+            : [880.0, 1318.5, 1760.0];
+      notes.forEach((freq, i) => {
+        const t0 = now + (isBig ? i * 0.032 : i * 0.012);
+        const dur = isBig ? 0.72 : strength === 'heavy' ? 0.38 : 0.2;
+        const osc = this.ctx!.createOscillator();
+        osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(freq, t0);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.008, t0 + dur);
+        const g = this.ctx!.createGain();
+        g.gain.setValueAtTime(0.001, t0);
+        g.gain.linearRampToValueAtTime((0.14 / (1 + i * 0.25)) * Math.min(1.25, mul), t0 + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+        osc.connect(g);
+        this.connectBus(g, 'sfx', i % 2 === 0 ? -0.2 : 0.2, 0.65);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.03);
+      });
+    } else if (theme === 'neon') {
+      // CYBER NEON: High-tech plasma laser sweep + resonant synth zap + electric discharge!
+      const zap = this.ctx.createOscillator();
+      zap.type = 'sawtooth';
+      zap.frequency.setValueAtTime(isBig ? 2800 : strength === 'heavy' ? 2100 : 1550, now);
+      zap.frequency.exponentialRampToValueAtTime(isBig ? 95 : 220, now + (isBig ? 0.42 : 0.16));
+
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(isBig ? 3400 : 2400, now);
+      bp.frequency.exponentialRampToValueAtTime(320, now + (isBig ? 0.42 : 0.16));
+      bp.Q.value = 4.2;
+
+      const zg = this.ctx.createGain();
+      zg.gain.setValueAtTime(0.24 * Math.min(1.3, mul), now);
+      zg.gain.exponentialRampToValueAtTime(0.0008, now + (isBig ? 0.46 : 0.18));
+
+      zap.connect(bp);
+      bp.connect(zg);
+      this.connectBus(zg, 'sfx', 0, 0.52);
+      zap.start(now);
+      zap.stop(now + (isBig ? 0.48 : 0.2));
+
+      const chirp = this.ctx.createOscillator();
+      chirp.type = 'square';
+      chirp.frequency.setValueAtTime(isBig ? 740 : 540, now + 0.015);
+      chirp.frequency.exponentialRampToValueAtTime(isBig ? 1480 : 980, now + (isBig ? 0.22 : 0.09));
+      const cg = this.ctx.createGain();
+      cg.gain.setValueAtTime(0.08 * Math.min(1.25, mul), now + 0.015);
+      cg.gain.exponentialRampToValueAtTime(0.0008, now + (isBig ? 0.26 : 0.11));
+      chirp.connect(cg);
+      this.connectBus(cg, 'sfx', 0.15, 0.45);
+      chirp.start(now + 0.015);
+      chirp.stop(now + (isBig ? 0.28 : 0.13));
+    } else if (theme === 'crimson') {
+      // BLOOD INK: Razor anime katana SHING! slash + deep resonant Taiko war-drum!
+      const slash = this.ctx.createBufferSource();
+      slash.buffer = this.whiteNoiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1400, now);
+      bp.frequency.exponentialRampToValueAtTime(isBig ? 6200 : 4800, now + (isBig ? 0.22 : 0.11));
+      bp.Q.value = 6.5;
+
+      const slg = this.ctx.createGain();
+      slg.gain.setValueAtTime(0.001, now);
+      slg.gain.linearRampToValueAtTime(0.32 * Math.min(1.3, mul), now + 0.018);
+      slg.gain.exponentialRampToValueAtTime(0.0008, now + (isBig ? 0.34 : 0.16));
+
+      slash.connect(bp);
+      bp.connect(slg);
+      this.connectBus(slg, 'sfx', -0.15, 0.58);
+      slash.start(now);
+      slash.stop(now + (isBig ? 0.36 : 0.18));
+
+      const steel = this.ctx.createOscillator();
+      steel.type = 'triangle';
+      steel.frequency.setValueAtTime(isBig ? 2450 : 2120, now + 0.01);
+      steel.frequency.exponentialRampToValueAtTime(1680, now + (isBig ? 0.42 : 0.19));
+      const stg = this.ctx.createGain();
+      stg.gain.setValueAtTime(0.11 * Math.min(1.25, mul), now + 0.01);
+      stg.gain.exponentialRampToValueAtTime(0.0008, now + (isBig ? 0.45 : 0.21));
+      steel.connect(stg);
+      this.connectBus(stg, 'sfx', 0.15, 0.62);
+      steel.start(now + 0.01);
+      steel.stop(now + (isBig ? 0.48 : 0.23));
+
+      if (strength !== 'light') {
+        const taiko = this.ctx.createOscillator();
+        taiko.type = 'sine';
+        taiko.frequency.setValueAtTime(135, now);
+        taiko.frequency.exponentialRampToValueAtTime(52, now + (isBig ? 0.48 : 0.26));
+        const tg = this.ctx.createGain();
+        tg.gain.setValueAtTime(0.34 * Math.min(1.3, mul), now);
+        tg.gain.exponentialRampToValueAtTime(0.0008, now + (isBig ? 0.52 : 0.28));
+        taiko.connect(tg);
+        this.connectBus(tg, 'sfx', 0, 0.7);
+        taiko.start(now);
+        taiko.stop(now + (isBig ? 0.55 : 0.3));
+      }
+    }
   }
 
   public playParryDeflect(): void {
     if (!this.ctx || !this.sfxGain) return;
     const now = this.ctx.currentTime;
 
-    const freqs = [780, 1320, 2140];
+    const freqs =
+      this.hitFxTheme === 'gold'
+        ? [880, 1318.5, 1760, 2637]
+        : this.hitFxTheme === 'neon'
+          ? [620, 1240, 2480]
+          : this.hitFxTheme === 'crimson'
+            ? [1180, 2340, 3680]
+            : [780, 1320, 2140];
     freqs.forEach((f, i) => {
       const osc = this.ctx!.createOscillator();
       const gain = this.ctx!.createGain();
-      osc.type = i === 0 ? 'triangle' : 'sine';
+      osc.type = this.hitFxTheme === 'neon' ? 'sawtooth' : i === 0 ? 'triangle' : 'sine';
       osc.frequency.setValueAtTime(f, now);
-      osc.frequency.exponentialRampToValueAtTime(f * 0.72, now + 0.34);
+      osc.frequency.exponentialRampToValueAtTime(
+        this.hitFxTheme === 'neon' ? f * 1.38 : f * 0.72,
+        now + 0.34
+      );
       gain.gain.setValueAtTime(0.22 / (i * 0.6 + 1), now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
       osc.connect(gain);

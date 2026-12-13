@@ -261,6 +261,7 @@ export class FighterRig {
   private bodySkinnedMeshes: THREE.SkinnedMesh[] = [];
   private bodyAuraMeshes: THREE.SkinnedMesh[] = [];
   private vipAura: VipAuraRig | null = null;
+  private vipBaseEmissiveIntensity = 0;
 
   private currentCostume: CostumeDefinition;
   private skinToneHex: string;
@@ -579,6 +580,40 @@ export class FighterRig {
     g.hood.color.set(costume.torsoColor);
     g.gearDark.color.set(ex.bagColor ?? '#181b20');
     g.wrap.color.set(ex.handWraps ?? '#e8e4da');
+
+    // Emissive self-glow for VIP & Sovereign 24K costumes (reset to 0 for regular costumes)
+    const setEmissive = (hex: number, intensity: number, includeSkin = false) => {
+      this.vipBaseEmissiveIntensity = intensity;
+      const mats: THREE.MeshToonMaterial[] = [
+        this.torsoMat,
+        this.sleeveMat,
+        this.pantsMat,
+        this.shoeMat,
+        g.coat,
+        g.collar,
+        g.glove,
+        g.glovePad,
+        g.sash,
+      ];
+      for (const m of mats) {
+        m.emissive.setHex(hex);
+        m.emissiveIntensity = intensity;
+      }
+      this.skinMat.emissive.setHex(includeSkin ? hex : 0x000000);
+      this.skinMat.emissiveIntensity = includeSkin ? intensity * 1.08 : 0;
+    };
+
+    if (ex.vipSet === 'gold_sovereign') {
+      setEmissive(0xffbe26, 0.48, true);
+    } else if (ex.vipSet === 'barongsai') {
+      setEmissive(0xc92210, 0.34, false);
+    } else if (ex.vipSet === 'gatotkaca') {
+      setEmissive(0x0b7fa8, 0.38, false);
+    } else if (ex.vipSet === 'oni_shogun') {
+      setEmissive(0x9e0f38, 0.36, false);
+    } else {
+      setEmissive(0x000000, 0, false);
+    }
 
     // Exclusive Mythic 3D Head & Chest Gear (Barongsai / Gatotkaca / Cyber Oni Shogun) + Head Accessories
     this.clearGroup(this.headExtras);
@@ -1038,6 +1073,20 @@ export class FighterRig {
     if (this.vipAura) {
       const auraIntensity = isKo ? 0.12 : isVictory ? 1.35 : isStrike ? 1.25 : 1.0;
       this.vipAura.update(dt, auraIntensity);
+      if (this.vipBaseEmissiveIntensity > 0) {
+        const glowPulse =
+          this.vipBaseEmissiveIntensity *
+          (0.86 + Math.sin(this.idleClock * 4.4) * 0.18) *
+          Math.min(1.25, auraIntensity);
+        this.torsoMat.emissiveIntensity = glowPulse;
+        this.sleeveMat.emissiveIntensity = glowPulse;
+        this.pantsMat.emissiveIntensity = glowPulse * 0.85;
+        this.gm.coat.emissiveIntensity = glowPulse;
+        this.gm.glove.emissiveIntensity = glowPulse * 1.1;
+        if (this.currentCostume.extras.fullGoldBody) {
+          this.skinMat.emissiveIntensity = glowPulse * 1.12;
+        }
+      }
     }
 
     if (!this.glbLoaded) {

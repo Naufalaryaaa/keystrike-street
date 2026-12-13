@@ -111,9 +111,9 @@ function buildBarongsaiHead(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'VipHead_Barongsai';
 
-  const redMat = createToonMaterial({ color: 0xc81b22 });
-  const goldMat = createToonMaterial({ color: 0xf4c438 });
-  const furMat = createToonMaterial({ color: 0xf7f2e6 });
+  const redMat = createToonMaterial({ color: 0xc81b22, emissive: 0xa61510, emissiveIntensity: 0.4 });
+  const goldMat = createToonMaterial({ color: 0xf4c438, emissive: 0xe09600, emissiveIntensity: 0.5 });
+  const furMat = createToonMaterial({ color: 0xf7f2e6, emissive: 0x522e14, emissiveIntensity: 0.2 });
   const darkMat = createToonMaterial({ color: 0x16161b });
   const eyeGlowMat = new THREE.MeshBasicMaterial({ color: 0xfff8dc });
 
@@ -207,9 +207,9 @@ function buildBarongsaiChest(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'VipChest_Barongsai';
 
-  const goldMat = createToonMaterial({ color: 0xf4c438 });
-  const redMat = createToonMaterial({ color: 0xc81b22 });
-  const furMat = createToonMaterial({ color: 0xf7f2e6 });
+  const goldMat = createToonMaterial({ color: 0xf4c438, emissive: 0xe09600, emissiveIntensity: 0.5 });
+  const redMat = createToonMaterial({ color: 0xc81b22, emissive: 0xa61510, emissiveIntensity: 0.38 });
+  const furMat = createToonMaterial({ color: 0xf7f2e6, emissive: 0x522e14, emissiveIntensity: 0.18 });
 
   // Ornate layered Barongsai cloud-collar shoulder mantle (Yun Jian) + back dragon spine fin
   const redParts: THREE.BufferGeometry[] = [
@@ -251,8 +251,8 @@ function buildGatotkacaHead(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'VipHead_Gatotkaca';
 
-  const goldMat = createToonMaterial({ color: 0xf4c438 });
-  const darkIronMat = createToonMaterial({ color: 0x1b1e26 });
+  const goldMat = createToonMaterial({ color: 0xf4c438, emissive: 0xe6a100, emissiveIntensity: 0.52 });
+  const darkIronMat = createToonMaterial({ color: 0x1b1e26, emissive: 0x0b6c8f, emissiveIntensity: 0.4 });
   const rubyGlowMat = new THREE.MeshBasicMaterial({ color: 0xff2b38 });
   const cyanGlowMat = new THREE.MeshBasicMaterial({ color: 0x52f2ff });
 
@@ -305,8 +305,8 @@ function buildGatotkacaChest(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'VipChest_Gatotkaca';
 
-  const goldMat = createToonMaterial({ color: 0xf4c438 });
-  const ironMat = createToonMaterial({ color: 0x1b1e26 });
+  const goldMat = createToonMaterial({ color: 0xf4c438, emissive: 0xe6a100, emissiveIntensity: 0.54 });
+  const ironMat = createToonMaterial({ color: 0x1b1e26, emissive: 0x0d7fa8, emissiveIntensity: 0.44 });
   const cyanGlowMat = new THREE.MeshBasicMaterial({ color: 0x4ef2ff });
 
   // 3D Sculpted 8-Point Golden Bintang Kotang Antakusuma + Shoulder Pauldrons + Wing Trim!
@@ -364,10 +364,10 @@ function buildOniShogunHead(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'VipHead_OniShogun';
 
-  const armorMat = createToonMaterial({ color: 0x161820 });
-  const crimsonMat = createToonMaterial({ color: 0xb81a24 });
-  const goldMat = createToonMaterial({ color: 0xf4c438 });
-  const fangMat = createToonMaterial({ color: 0xf5efe2 });
+  const armorMat = createToonMaterial({ color: 0x161820, emissive: 0x123e54, emissiveIntensity: 0.38 });
+  const crimsonMat = createToonMaterial({ color: 0xb81a24, emissive: 0xc41236, emissiveIntensity: 0.48 });
+  const goldMat = createToonMaterial({ color: 0xf4c438, emissive: 0xe69f00, emissiveIntensity: 0.52 });
+  const fangMat = createToonMaterial({ color: 0xf5efe2, emissive: 0x452028, emissiveIntensity: 0.22 });
   const cyanGlowMat = new THREE.MeshBasicMaterial({ color: 0x3ef5ff });
 
   // Samurai Kabuto helmet dome + layered Shikoro neck plates (Matte Obsidian Steel)
@@ -432,9 +432,9 @@ function buildOniShogunChest(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'VipChest_OniShogun';
 
-  const armorMat = createToonMaterial({ color: 0x161820 });
-  const crimsonMat = createToonMaterial({ color: 0xb81a24 });
-  const goldMat = createToonMaterial({ color: 0xf4c438 });
+  const armorMat = createToonMaterial({ color: 0x161820, emissive: 0x0e4259, emissiveIntensity: 0.4 });
+  const crimsonMat = createToonMaterial({ color: 0xb81a24, emissive: 0xc41236, emissiveIntensity: 0.48 });
+  const goldMat = createToonMaterial({ color: 0xf4c438, emissive: 0xe69f00, emissiveIntensity: 0.52 });
   const cyanGlowMat = new THREE.MeshBasicMaterial({ color: 0x3ef5ff });
 
   // Layered Samurai Sode shoulder plates + Twin Crossed Katana Scabbards on Back!
@@ -482,9 +482,9 @@ function buildGoldSovereignHead(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'VipHead_GoldSovereign';
 
-  const gold24k = createToonMaterial({ color: 0xf7c942 });
-  const goldBright = createToonMaterial({ color: 0xffe885 });
-  const goldDeep = createToonMaterial({ color: 0xd19412 });
+  const gold24k = createToonMaterial({ color: 0xf7c942, emissive: 0xeba100, emissiveIntensity: 0.56 });
+  const goldBright = createToonMaterial({ color: 0xffe885, emissive: 0xffcb38, emissiveIntensity: 0.68 });
+  const goldDeep = createToonMaterial({ color: 0xd19412, emissive: 0xa66e00, emissiveIntensity: 0.44 });
   const radiantGlow = new THREE.MeshBasicMaterial({ color: 0xfff8d6 });
 
   // Solid 24K Gold Royal Crown + Sculpted Sovereign Visor!
@@ -533,9 +533,9 @@ function buildGoldSovereignChest(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'VipChest_GoldSovereign';
 
-  const gold24k = createToonMaterial({ color: 0xf7c942 });
-  const goldBright = createToonMaterial({ color: 0xffe885 });
-  const radiantGlow = new THREE.MeshBasicMaterial({ color: 0xfff8d6 });
+  const gold24k = createToonMaterial({ color: 0xf7c942, emissive: 0xeba100, emissiveIntensity: 0.56 });
+  const goldBright = createToonMaterial({ color: 0xffe885, emissive: 0xffcb38, emissiveIntensity: 0.72 });
+  const radiantGlow = new THREE.MeshBasicMaterial({ color: 0xfffce0 });
 
   // Sculpted 24K Solid Gold Shoulder Pauldrons + Chest Crest
   const goldParts: THREE.BufferGeometry[] = [
@@ -854,6 +854,8 @@ export class VipAuraRig {
   private fistFX: THREE.Group[] = [];
   private lightningLines: { line: THREE.LineSegments; anchorRadius: number; heightSpan: number }[] = [];
   private spiritOrbs: { group: THREE.Group; phase: number; radius: number; yBase: number }[] = [];
+  private glowLight: THREE.PointLight | null = null;
+  private baseLightIntensity = 2.6;
 
   constructor(setId: VipGearSetId, bones: BodyAuraBones, skinnedMat: THREE.ShaderMaterial) {
     this.setId = setId;
@@ -864,6 +866,19 @@ export class VipAuraRig {
       parent.add(node);
       this.attachments.push({ parent, node });
     };
+
+    // Dynamic radiant PointLight attached to Chest bone so VIP & 24K costumes visibly GLOW!
+    const lightCfg: Record<VipGearSetId, { color: number; intensity: number }> = {
+      gold_sovereign: { color: 0xffd24a, intensity: 3.4 },
+      barongsai: { color: 0xff4526, intensity: 2.8 },
+      gatotkaca: { color: 0x26e8ff, intensity: 3.0 },
+      oni_shogun: { color: 0xff1e56, intensity: 2.9 },
+    };
+    const lc = lightCfg[setId];
+    this.baseLightIntensity = lc.intensity;
+    this.glowLight = new THREE.PointLight(lc.color, lc.intensity, 3.8, 1.65);
+    this.glowLight.position.set(0, 0.14, 0.24);
+    attach(bones.chest, this.glowLight);
 
     if (setId === 'gold_sovereign') {
       // 1. Radiant 24K Golden Stardust drifting directly off Chest, Shoulders & Head
@@ -1157,6 +1172,11 @@ export class VipAuraRig {
     // Update skinned body-hugging shader uniforms
     this.skinnedMat.uniforms.uTime.value = t;
     this.skinnedMat.uniforms.uIntensity.value = clamped;
+
+    if (this.glowLight) {
+      const pulse = 0.88 + Math.sin(t * 4.8) * 0.16;
+      this.glowLight.intensity = this.baseLightIntensity * pulse * clamped;
+    }
 
     for (const att of this.attachments) {
       att.node.visible = vis;
