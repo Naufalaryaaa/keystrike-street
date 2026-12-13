@@ -16,7 +16,7 @@ export interface HitFxThemeOption {
 }
 
 export const HIT_FX_THEME_OPTIONS: HitFxThemeOption[] = [
-  { id: 'classic', label: 'Classic', swatch: '#f2b329', supporterOnly: false },
+  { id: 'classic', label: 'Auto / Classic', swatch: '#f2b329', supporterOnly: false },
   { id: 'gold', label: '24K Gold', swatch: '#ffd54f', supporterOnly: true, packRequired: 'any_vip' },
   { id: 'neon', label: 'Cyber Neon', swatch: '#38e8ff', supporterOnly: true, packRequired: 'any_vip' },
   { id: 'crimson', label: 'Blood Ink', swatch: '#e62e36', supporterOnly: true, packRequired: 'any_vip' },

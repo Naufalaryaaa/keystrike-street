@@ -713,14 +713,15 @@ export class StreetParticles {
   }
 
   private resolveSignatureStyle(): SignatureStyle {
-    // Wearing ANY VIP, HERO, or Sovereign 24K costume automatically activates its own signature hit graphic!
-    if (this.activeVipSet) return this.activeVipSet;
+    // Explicit Hit Impact FX theme chosen in Settings ALWAYS overrides both visuals & audio!
     if (this.hitFxTheme === 'gold') return 'gold_sovereign';
     if (this.hitFxTheme === 'neon') return 'cyber_neon';
     if (this.hitFxTheme === 'crimson') return 'oni_shogun';
     if (this.hitFxTheme === 'repulsor') return 'iron_striker';
     if (this.hitFxTheme === 'web_zap') return 'street_arachnid';
     if (this.hitFxTheme === 'shield_clang') return 'captain_sentinel';
+    // On Auto / Classic: each VIP, HERO & Sovereign 24K costume showcases its own unique signature hit visual!
+    if (this.activeVipSet) return this.activeVipSet;
     return null;
   }
 
