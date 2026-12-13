@@ -636,7 +636,7 @@ export const COSTUMES: CostumeDefinition[] = [
     originTag: 'VIP',
     supporterOnly: true,
     description:
-      'Kepala Barongsai 3D full bulu, tiap nonjok musuh berasa dapat angpao segepok.',
+      'Kepala Barongsai 3D + aura api merah-emas, tiap nonjok musuh berasa dapat angpao segepok.',
     unlockHint: 'Saweria VIP Pack (Rp 30.000)',
     pattern: 'barongsai',
     torsoColor: '#b81820',
@@ -665,7 +665,7 @@ export const COSTUMES: CostumeDefinition[] = [
     originTag: 'VIP',
     supporterOnly: true,
     description:
-      'Otot kawat tulang besi + sayap wayang 3D, musuh auto terbang ke kecamatan sebelah.',
+      'Otot kawat, sayap wayang 3D & aura petir biru-emas, musuh auto terbang ke kecamatan sebelah.',
     unlockHint: 'Saweria VIP Pack (Rp 30.000)',
     pattern: 'wayang',
     torsoColor: '#1a1d26',
@@ -694,7 +694,7 @@ export const COSTUMES: CostumeDefinition[] = [
     originTag: 'VIP',
     supporterOnly: true,
     description:
-      'Topeng iblis + 2 katana di punggung, wibu akut level dewa siap nebas keyboard.',
+      'Topeng iblis, 2 katana & aura iblis neon, wibu akut level dewa siap nebas keyboard.',
     unlockHint: 'Saweria VIP Pack (Rp 30.000)',
     pattern: 'samurai',
     torsoColor: '#161822',
@@ -724,8 +724,8 @@ export const COSTUMES: CostumeDefinition[] = [
     subtitle: 'Grandmaster Prestige • Skill-Only Solid Gold',
     originTag: 'PRESTIGE',
     description:
-      'Full badan emas murni kayak patung tukang parkir sultan. Nggak bisa dibeli, khusus dewa ketik!',
-    unlockHint: '10/10 Stage + 80 WPM + 30 Combo (tanpa typo) + Wave 10 Endless',
+      'Full badan emas murni + aura emas menyala kayak patung sultan. Nggak bisa dibeli, khusus dewa ketik!',
+    unlockHint: '10/10 Stage + 80 WPM + 15 Kombo (tanpa typo) + Wave 10 Endless',
     pattern: 'gold24k',
     torsoColor: '#f5c438',
     accentColor: '#fff3b0',
@@ -850,8 +850,8 @@ export function getDiyPartUnlockHint(
   const first = matching[0];
   const copy = getCostumeCopy(first, uiLang);
   return uiLang === 'id'
-    ? `Buka "${first.name}" (${copy.unlockHint})`
-    : `Unlock "${first.name}" (${copy.unlockHint})`;
+    ? `Buka "${copy.name}" (${copy.unlockHint})`
+    : `Unlock "${copy.name}" (${copy.unlockHint})`;
 }
 
 /** Ensures a custom costume only uses styles, gear, and accessories the player has unlocked. */

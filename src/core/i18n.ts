@@ -3,6 +3,7 @@ import type { CostumeDefinition } from '../data/costumes';
 export type UiLang = 'id' | 'en';
 
 export interface CostumeLocalizedCopy {
+  name: string;
   description: string;
   unlockHint: string;
   subtitle: string;
@@ -10,115 +11,162 @@ export interface CostumeLocalizedCopy {
 
 const COSTUME_EN_COPY: Record<string, CostumeLocalizedCopy> = {
   'kaos-polos': {
+    name: 'Plain Tee & Hand Wraps',
     subtitle: 'Starter Street Kit',
     description: 'Cheap night-market tee + cloth hand wraps just to look tough.',
     unlockHint: 'Free from the start',
   },
   'jaket-ojol': {
+    name: 'Bike-Taxi Jacket',
     subtitle: 'Night Rider Jacket',
     description: 'Faded musty bike-taxi jacket soaked from rain shifts, surprisingly windproof.',
     unlockHint: 'Win 1 duel',
   },
   'backstreet-hoodie': {
+    name: 'Backstreet Hoodie',
     subtitle: 'Warkop Fleece Hoodie',
     description: 'Black hoodie smelling faintly of coffee-stall smoke; hood up = instant main character.',
     unlockHint: 'Win with 45+ WPM',
   },
   'batik-jalanan': {
+    name: 'Street Batik Shirt',
     subtitle: 'Street Batik Shirt',
     description: 'Wedding batik unbuttoned right after finishing rendang—straight to street brawling.',
     unlockHint: 'Win with 94%+ accuracy',
   },
   'denim-tongkrongan': {
+    name: 'Hangout Raw Denim',
     subtitle: 'Hangout Raw Denim',
     description: 'Unwashed raw denim jacket since 2019—the funkier it gets, the stronger you punch.',
     unlockHint: '10-Word Combo (no typo)',
   },
   'street-jersey': {
+    name: 'Street Futsal Jersey #10',
     subtitle: 'Alley Futsal #10',
     description: 'Knockoff #10 futsal jersey—claims to be a striker while already out of breath.',
     unlockHint: 'Defeat Stage 2 — Joko "Kilat Ojol"',
   },
   'varsity-gang': {
+    name: 'Corner Crew Varsity',
     subtitle: 'Corner Crew Letterman',
     description: 'Corner-hangout varsity jacket: billionaire drip on a coin-jar budget.',
     unlockHint: 'Defeat Stage 4 — Dika "Skater"',
   },
   'tracksuit-street': {
+    name: 'Morning Jog Tracksuit',
     subtitle: 'Morning Jog Tracksuit',
     description: 'Uncle morning-jog tracksuit that always ends up at the chicken porridge cart.',
     unlockHint: 'Defeat Stage 5 — Bagas "Track"',
   },
   'pangsi-silat': {
+    name: 'Black Silat Pangsi',
     subtitle: 'Alley Silat Pangsi',
     description: 'Black neighborhood-master pangsi—steps out the alley and immediately drops into stance.',
     unlockHint: '3 Perfect Parries in 1 match',
   },
   'mechanic-bengkel': {
+    name: 'Grease Mechanic Shirt',
     subtitle: 'Grease-Stained Workwear',
     description: 'Gear-oil soaked mechanic shirt—every jab feels like getting whacked with a wrench.',
     unlockHint: 'Win 3 duels',
   },
   'midnight-biker': {
+    name: 'Midnight Biker Leather',
     subtitle: '2 AM Biker Leather',
     description: 'Heavy 2 AM night-ride leather jacket—boiling hot, worn purely for ego.',
     unlockHint: 'Defeat Stage 7 or win a Night match cleanly',
   },
   'punk-vest': {
+    name: 'Anarcho Punk Vest',
     subtitle: 'Studded Battle Vest',
     description: 'Underground studded punk vest—do not hug unless you want puncture wounds.',
     unlockHint: '18-Word Combo (no typo)',
   },
   'techwear-parka': {
+    name: 'Rainproof Techwear Parka',
     subtitle: 'Minimarket Cyber Parka',
     description: 'Strapped-out cyberpunk ninja parka worn strictly for late-night convenience store runs.',
     unlockHint: 'Win with 98%+ accuracy',
   },
   'boxing-cutoff': {
+    name: 'Underground Boxing Cut-Off',
     subtitle: 'Garage Gym Cut-Off',
     description: 'Sweat-marinated garage gym cut-off + boxer trunks ready for immediate smoke.',
     unlockHint: 'Defeat Stage 3 — Raka "Jab"',
   },
   'muay-thai': {
+    name: 'Muay Thai Street Singlet',
     subtitle: 'Barefoot Clinch Kit',
     description: 'Muay Thai singlet & shorts—walks barefoot on boiling pothole asphalt like nothing.',
     unlockHint: 'Defeat Stage 6 — Guntur "Bayangan"',
   },
   'cyber-ronin': {
+    name: 'Neo Jakarta Cyber Jacket',
     subtitle: 'Angkot Neon Shell',
     description: 'Glowing neon cyber jacket bright as minibus underglow—blinds rivals before punch one.',
     unlockHint: 'Defeat Stage 8 — Kaito "Neon"',
   },
   'yakuza-suit': {
+    name: 'Dragon White Boss Suit',
     subtitle: 'White Boss Suit',
     description: 'Spotless white mobster suit—splash one drop of soup on it and it is instant war.',
     unlockHint: 'Defeat Stage 9 — Hendra "Soga"',
   },
   'king-block-coat': {
+    name: 'King of the Block Coat',
     subtitle: 'Block Boss Overcoat',
     description: 'Long wool block-king overcoat—just slow-walks down the street and crowds part.',
     unlockHint: 'Defeat Stage 10 Boss or hit 85+ WPM',
   },
   'barongsai-legend': {
-    subtitle: 'Mythic VIP • 3D Lion Head',
-    description: 'Full 3D fluffy Barongsai head—every punch feels like smacking rivals with lucky red envelopes.',
+    name: 'Crimson Lion King',
+    subtitle: 'Mythic VIP • 3D Lion Head + Flame Aura',
+    description: 'Full 3D Barongsai head + blazing crimson-gold aura—every punch hits like lucky red envelopes.',
     unlockHint: 'Saweria VIP Pack (Rp 30.000)',
   },
   'gatotkaca-mech': {
-    subtitle: 'Mythic VIP • Iron Wings',
-    description: 'Wire muscles, iron bones & 3D Wayang wings—sends enemies flying to the next district.',
+    name: 'Iron Gatotkaca',
+    subtitle: 'Mythic VIP • Iron Wings + Thunder Aura',
+    description: 'Wire muscles, 3D Wayang wings & electric cyan-gold aura—launches rivals across town.',
     unlockHint: 'Saweria VIP Pack (Rp 30.000)',
   },
   'oni-cyber-shogun': {
-    subtitle: 'Mythic VIP • Oni & Katanas',
-    description: 'Demon Oni mask + twin back katanas—certified max-level keyboard samurai energy.',
+    name: 'Cyber Oni Shogun',
+    subtitle: 'Mythic VIP • Oni, Katanas + Neon Aura',
+    description: 'Demon Oni mask, twin katanas & neon demon aura—certified max-level keyboard samurai.',
     unlockHint: 'Saweria VIP Pack (Rp 30.000)',
   },
   'sovereign-gold-24k': {
-    subtitle: 'Grandmaster Prestige • Solid 24K Gold',
-    description: 'Full solid gold body like a billionaire street statue. Cannot be bought—typing gods only!',
-    unlockHint: '10/10 Stages + 80 WPM + 30 Combo (no typo) + Wave 10 Endless',
+    name: 'Sovereign 24K Gold',
+    subtitle: 'Grandmaster Prestige • Solid Gold + 24K Aura',
+    description: 'Solid 24K gold body radiating a blazing royal gold aura. Cannot be bought—typing gods only!',
+    unlockHint: '10/10 Stages + 80 WPM + 15 Combo (no typo) + Wave 10 Endless',
   },
+};
+
+const COSTUME_ID_NAME: Record<string, string> = {
+  'kaos-polos': 'Kaos Polos & Perban',
+  'jaket-ojol': 'Jaket Ojol',
+  'backstreet-hoodie': 'Hoodie Gang Belakang',
+  'batik-jalanan': 'Batik Jalanan',
+  'denim-tongkrongan': 'Denim Anak Tongkrongan',
+  'street-jersey': 'Jersey Futsal #10',
+  'varsity-gang': 'Jaket Varsity Pojokan',
+  'tracksuit-street': 'Setelan Lari Pagi',
+  'pangsi-silat': 'Pangsi Silat Hitam',
+  'mechanic-bengkel': 'Seragam Montir Bengkel',
+  'midnight-biker': 'Jaket Kulit Motoran Subuh',
+  'punk-vest': 'Rompi Punk Paku',
+  'techwear-parka': 'Parka Ninja Anti Hujan',
+  'boxing-cutoff': 'Kaos Buntung Tinju Garasi',
+  'muay-thai': 'Singlet Muay Thai',
+  'cyber-ronin': 'Jaket Siber Neo Jakarta',
+  'yakuza-suit': 'Jas Putih Bos Naga',
+  'king-block-coat': 'Mantel Raja Blok',
+  'barongsai-legend': 'Barongsai Raja',
+  'gatotkaca-mech': 'Gatotkaca Besi',
+  'oni-cyber-shogun': 'Shogun Oni Siber',
+  'sovereign-gold-24k': 'Raja Emas 24K',
 };
 
 const COSTUME_ID_SUBTITLE: Record<string, string> = {
@@ -129,7 +177,7 @@ const COSTUME_ID_SUBTITLE: Record<string, string> = {
   'denim-tongkrongan': 'Denim Belel',
   'street-jersey': 'Jersey Futsal Gang',
   'varsity-gang': 'Varsity Pojokan',
-  'tracksuit-street': 'Tracksuit Lari Pagi',
+  'tracksuit-street': 'Setelan Lari Pagi',
   'pangsi-silat': 'Pangsi Pendekar',
   'mechanic-bengkel': 'Seragam Bengkel',
   'midnight-biker': 'Jaket Kulit Subuh',
@@ -140,22 +188,26 @@ const COSTUME_ID_SUBTITLE: Record<string, string> = {
   'cyber-ronin': 'Jaket Neon Jakarta',
   'yakuza-suit': 'Jas Putih Bos',
   'king-block-coat': 'Mantel Raja Blok',
-  'barongsai-legend': 'Mythic VIP • Kepala Barongsai 3D',
-  'gatotkaca-mech': 'Mythic VIP • Sayap Besi 3D',
-  'oni-cyber-shogun': 'Mythic VIP • Topeng Oni & Katana',
-  'sovereign-gold-24k': 'Prestise Grandmaster • Full Emas 24K',
+  'barongsai-legend': 'Mythic VIP • Barongsai 3D + Aura Api',
+  'gatotkaca-mech': 'Mythic VIP • Sayap Besi + Aura Petir',
+  'oni-cyber-shogun': 'Mythic VIP • Oni Katana + Aura Neon',
+  'sovereign-gold-24k': 'Prestise Grandmaster • Full Emas + Aura 24K',
 };
 
 export function getCostumeCopy(costume: CostumeDefinition, uiLang: UiLang): CostumeLocalizedCopy {
   if (costume.isCustom) {
     if (uiLang === 'id') {
+      const idName = costume.name === 'My Custom Fit' ? 'Kostum Racikanku' : costume.name;
       return {
+        name: idName,
         subtitle: 'Racikan Studio 3D',
         description: 'Kostum hasil racikan sendiri di Studio 3D, bebas gaya semaumu.',
         unlockHint: 'Kreasi Sendiri',
       };
     }
+    const enName = costume.name === 'Kostum Racikanku' ? 'My Custom Fit' : costume.name;
     return {
+      name: enName,
       subtitle: 'Custom Studio Fit',
       description: 'Your own DIY street fit cooked up fresh in the 3D Studio.',
       unlockHint: 'Custom Creation',
@@ -164,6 +216,7 @@ export function getCostumeCopy(costume: CostumeDefinition, uiLang: UiLang): Cost
   if (uiLang === 'en') {
     return (
       COSTUME_EN_COPY[costume.id] ?? {
+        name: costume.name,
         subtitle: costume.subtitle,
         description: costume.description,
         unlockHint: costume.unlockHint,
@@ -171,6 +224,7 @@ export function getCostumeCopy(costume: CostumeDefinition, uiLang: UiLang): Cost
     );
   }
   return {
+    name: COSTUME_ID_NAME[costume.id] ?? costume.name,
     subtitle: COSTUME_ID_SUBTITLE[costume.id] ?? costume.subtitle,
     description: costume.description,
     unlockHint: costume.unlockHint,
@@ -345,9 +399,9 @@ export const UI_TEXT = {
       `Bayar nominal pas ${price} pakai email aktif kamu di Saweria, lalu langsung klaim di bawah!`,
     vipContentsTitle: (packName: string) => `${packName} — ISI PAKET`,
     vipLine1: '• 3 Kostum 3D Mythic Custom (klik untuk putar 360° di Studio 3D!):',
-    vipLine2: '• Barongsai Raja: Kepala Barongsai 3D full bulu + tanduk emas + tunik sisik naga',
-    vipLine3: '• Gatotkaca Besi: Mahkota Wayang 3D + Sumping + Bintang Kotang nyala + Sayap Besi 3D',
-    vipLine4: '• Cyber Oni Shogun: Topeng Oni bertaring + Kabuto sabit emas + Sode + Dual Katana 3D',
+    vipLine2: '• Barongsai Raja: Kepala Barongsai 3D + tanduk emas + Aura Api Merah-Emas menyala',
+    vipLine3: '• Gatotkaca Besi: Mahkota Wayang 3D + Sayap Besi 3D + Aura Petir Cyan-Emas',
+    vipLine4: '• Shogun Oni Siber: Topeng Oni + Kabuto + Dual Katana 3D + Aura Iblis Neon',
     vipLine5: '• Bonus: 3 Efek Pukulan (Emas 24K / Cyber Neon / Blood Ink) + Badge ★ VIP di Menu, Peringkat & PvP!',
     vipClaimTitle: 'Klaim VIP Otomatis (Email Saweria / Kode Redeem)',
     vipClaimPlaceholder: 'EMAIL SAWERIA ATAU KODE KS-XXXX-XXXX',
@@ -601,9 +655,9 @@ export const UI_TEXT = {
       `Send exact ${price} using your active email on Saweria, then claim instantly below!`,
     vipContentsTitle: (packName: string) => `${packName} — INCLUDES`,
     vipLine1: '• 3 Custom 3D Mythic Outfits (click any to preview 360° in 3D Studio!):',
-    vipLine2: '• Barongsai Raja: Full 3D Lion Dance head + golden horn + dragon-scale silk tunic',
-    vipLine3: '• Gatotkaca Besi: 3D Wayang Crown + Sumping + glowing chest star + 3D iron wings',
-    vipLine4: '• Cyber Oni Shogun: Fanged Oni mask + crescent Kabuto + Sode + crossed twin katanas',
+    vipLine2: '• Crimson Lion King: Full 3D Lion head + golden horn + Blazing Crimson-Gold Aura',
+    vipLine3: '• Iron Gatotkaca: 3D Wayang Crown + Iron Wings + Electric Cyan-Gold Storm Aura',
+    vipLine4: '• Cyber Oni Shogun: Fanged Oni mask + Twin Katanas + Neon Demon Flame Aura',
     vipLine5: '• Bonus: 3 Hit Impact FX (24K Gold / Cyber Neon / Blood Ink) + ★ VIP Badge everywhere!',
     vipClaimTitle: 'Instant VIP Claim (Saweria Email / Redeem Code)',
     vipClaimPlaceholder: 'SAWERIA EMAIL OR CODE KS-XXXX-XXXX',

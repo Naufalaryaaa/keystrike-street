@@ -31,7 +31,7 @@ import {
   upsertFriendLeaderboardEntry,
 } from './core/leaderboard';
 import { cloudService, CloudUser } from './core/cloudService';
-import type { UiLang } from './core/i18n';
+import { getCostumeCopy, type UiLang } from './core/i18n';
 import { StreetStage } from './world/StreetStage';
 import { StreetParticles } from './world/Particles';
 import { FighterAnimState, FighterRig, isKoAnimState } from './fighters/FighterRig';
@@ -372,7 +372,10 @@ function executeKoSequence(
     cloudService.scheduleSync(profile, 300);
     ui.setLastMatchUnlocks(unlocked);
     for (const id of unlocked) {
-      ui.showToast('COSTUME UNLOCKED', getCostumeById(id).name);
+      ui.showToast(
+        profile.uiLang === 'id' ? 'KOSTUM TERBUKA' : 'COSTUME UNLOCKED',
+        getCostumeCopy(getCostumeById(id), profile.uiLang).name
+      );
     }
 
     cameraRig.setMode('ko_replay', ev.playerWonMatch ? 0.95 : -0.95);
@@ -535,7 +538,10 @@ const ui = new GameUI(uiRoot, {
     cloudService.scheduleSync(profile);
     const c = getEquippedCostume();
     playerFighter.applyCostume(c);
-    ui.showToast('OUTFIT EQUIPPED', c.name);
+    ui.showToast(
+      profile.uiLang === 'id' ? 'KOSTUM DIPAKAI' : 'OUTFIT EQUIPPED',
+      getCostumeCopy(c, profile.uiLang).name
+    );
     ui.renderLocker(profile);
     if (pvp.isConnected()) pvp.setLocalFighter(buildLocalPvpPayload());
   },
@@ -605,7 +611,10 @@ const ui = new GameUI(uiRoot, {
     }
     ui.showToast(res.reward.title, res.reward.description);
     for (const id of newlyUnlocked) {
-      ui.showToast('OUTFIT UNLOCKED', getCostumeById(id).name);
+      ui.showToast(
+        profile.uiLang === 'id' ? 'KOSTUM TERBUKA' : 'OUTFIT UNLOCKED',
+        getCostumeCopy(getCostumeById(id), profile.uiLang).name
+      );
     }
     if (ui.getView() === 'locker') ui.renderLocker(profile);
     else if (ui.getView() === 'menu') ui.renderMenu(profile, audio.isMuted());

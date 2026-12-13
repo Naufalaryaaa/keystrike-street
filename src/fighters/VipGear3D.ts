@@ -579,3 +579,447 @@ export function buildVipChestGear(setId: VipGearSetId): THREE.Group {
   if (setId === 'gold_sovereign') return buildGoldSovereignChest();
   return buildOniShogunChest();
 }
+
+// ============================================================================
+// ANIMATED 3D MYTHIC & 24K GOLD AURA SYSTEM (Low draw-call, visible Day & Night!)
+// ============================================================================
+
+interface AuraTheme {
+  primary: string;
+  secondary: string;
+  core: string;
+  ringHex: number;
+  ribbonHex: number;
+  ribbonAltHex: number;
+  sparkHex: number;
+  particleCount: number;
+  scale: number;
+}
+
+const AURA_THEMES: Record<VipGearSetId, AuraTheme> = {
+  gold_sovereign: {
+    primary: '#ffd54a',
+    secondary: '#ff9d00',
+    core: '#fffbe0',
+    ringHex: 0xffd84d,
+    ribbonHex: 0xffe67a,
+    ribbonAltHex: 0xffb300,
+    sparkHex: 0xfff4b0,
+    particleCount: 40,
+    scale: 1.12,
+  },
+  barongsai: {
+    primary: '#ff2b36',
+    secondary: '#ffbf24',
+    core: '#fff0b3',
+    ringHex: 0xff3b30,
+    ribbonHex: 0xffc83d,
+    ribbonAltHex: 0xe61c24,
+    sparkHex: 0xffdf70,
+    particleCount: 32,
+    scale: 1.04,
+  },
+  gatotkaca: {
+    primary: '#26e8ff',
+    secondary: '#f4c438',
+    core: '#e6fcff',
+    ringHex: 0x38e8ff,
+    ribbonHex: 0x52f2ff,
+    ribbonAltHex: 0xf4c438,
+    sparkHex: 0xb8f8ff,
+    particleCount: 34,
+    scale: 1.06,
+  },
+  oni_shogun: {
+    primary: '#ff1f4b',
+    secondary: '#2ef2ff',
+    core: '#ffe0eb',
+    ringHex: 0xff224a,
+    ribbonHex: 0x2ef2ff,
+    ribbonAltHex: 0xff1f4b,
+    sparkHex: 0x7ff9ff,
+    particleCount: 34,
+    scale: 1.05,
+  },
+};
+
+const auraFlameTexCache = new Map<VipGearSetId, THREE.CanvasTexture>();
+const auraRingTexCache = new Map<VipGearSetId, THREE.CanvasTexture>();
+let auraSparkTexCache: THREE.CanvasTexture | null = null;
+
+function getAuraFlameTexture(setId: VipGearSetId): THREE.CanvasTexture {
+  const cached = auraFlameTexCache.get(setId);
+  if (cached) return cached;
+
+  const theme = AURA_THEMES[setId];
+  const w = 256;
+  const h = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, w, h);
+
+  // Soft vertical base glow band
+  const baseGrad = ctx.createLinearGradient(0, h, 0, 0);
+  baseGrad.addColorStop(0.0, 'rgba(0,0,0,0)');
+  baseGrad.addColorStop(0.14, theme.primary);
+  baseGrad.addColorStop(0.45, theme.secondary);
+  baseGrad.addColorStop(0.85, 'rgba(0,0,0,0)');
+  baseGrad.addColorStop(1.0, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = 0.42;
+  ctx.fillStyle = baseGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Stylized anime ki flame tongues rising upward (tileable horizontally)
+  const tongues = 14;
+  for (let i = 0; i < tongues; i++) {
+    const cx = ((i + 0.5) / tongues) * w;
+    const tongueH = h * (0.48 + ((i * 37) % 10) * 0.042);
+    const tongueW = 11 + ((i * 19) % 11);
+    const g = ctx.createLinearGradient(cx, h * 0.96, cx, h - tongueH);
+    g.addColorStop(0.0, 'rgba(255,255,255,0)');
+    g.addColorStop(0.16, theme.core);
+    g.addColorStop(0.48, theme.primary);
+    g.addColorStop(0.82, theme.secondary);
+    g.addColorStop(1.0, 'rgba(255,255,255,0)');
+
+    ctx.globalAlpha = 0.72;
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(cx - tongueW, h * 0.96);
+    ctx.quadraticCurveTo(cx - tongueW * 0.65, h - tongueH * 0.48, cx, h - tongueH);
+    ctx.quadraticCurveTo(cx + tongueW * 0.65, h - tongueH * 0.48, cx + tongueW, h * 0.96);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  auraFlameTexCache.set(setId, tex);
+  return tex;
+}
+
+function getAuraRingTexture(setId: VipGearSetId): THREE.CanvasTexture {
+  const cached = auraRingTexCache.get(setId);
+  if (cached) return cached;
+
+  const theme = AURA_THEMES[setId];
+  const size = 256;
+  const half = size / 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, size, size);
+
+  // Radial glowing aura floor disc
+  const rg = ctx.createRadialGradient(half, half, 12, half, half, half - 4);
+  rg.addColorStop(0.0, 'rgba(255,255,255,0.0)');
+  rg.addColorStop(0.42, 'rgba(255,255,255,0.05)');
+  rg.addColorStop(0.66, theme.primary);
+  rg.addColorStop(0.78, theme.core);
+  rg.addColorStop(0.88, theme.secondary);
+  rg.addColorStop(1.0, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = 0.75;
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.arc(half, half, half - 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Sharp anime energy ring arcs & radial ticks
+  ctx.globalAlpha = 0.95;
+  ctx.strokeStyle = theme.core;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(half, half, half * 0.72, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = theme.primary;
+  ctx.lineWidth = 2.5;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(half + Math.cos(a) * half * 0.62, half + Math.sin(a) * half * 0.62);
+    ctx.lineTo(half + Math.cos(a) * half * 0.88, half + Math.sin(a) * half * 0.88);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  auraRingTexCache.set(setId, tex);
+  return tex;
+}
+
+function getAuraSparkTexture(): THREE.CanvasTexture {
+  if (auraSparkTexCache) return auraSparkTexCache;
+  const size = 64;
+  const h = size / 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, size, size);
+
+  // Glowing radial halo
+  const rg = ctx.createRadialGradient(h, h, 2, h, h, h - 2);
+  rg.addColorStop(0.0, 'rgba(255,255,255,1)');
+  rg.addColorStop(0.35, 'rgba(255,255,255,0.75)');
+  rg.addColorStop(1.0, 'rgba(255,255,255,0)');
+  ctx.fillStyle = rg;
+  ctx.fillRect(0, 0, size, size);
+
+  // Crisp 4-point anime star flare
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(h, 3);
+  ctx.lineTo(h + 5, h - 5);
+  ctx.lineTo(size - 3, h);
+  ctx.lineTo(h + 5, h + 5);
+  ctx.lineTo(h, size - 3);
+  ctx.lineTo(h - 5, h + 5);
+  ctx.lineTo(3, h);
+  ctx.lineTo(h - 5, h - 5);
+  ctx.closePath();
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  auraSparkTexCache = tex;
+  return tex;
+}
+
+export class VipAuraRig {
+  public readonly group = new THREE.Group();
+  private readonly setId: VipGearSetId;
+  private readonly theme: AuraTheme;
+
+  private readonly groundDisc: THREE.Mesh;
+  private readonly outerGroundRing: THREE.Mesh;
+  private readonly flameShell: THREE.Mesh;
+  private readonly flameMat: THREE.MeshBasicMaterial;
+  private readonly flameTexInstance: THREE.CanvasTexture;
+  private readonly innerFlameShell: THREE.Mesh;
+  private readonly ribbonA: THREE.Mesh;
+  private readonly ribbonB: THREE.Mesh;
+  private readonly sparks: THREE.Points;
+  private readonly sparkPositions: Float32Array;
+  private readonly sparkSeeds: { angle: number; radius: number; speed: number; y: number; swirl: number }[];
+  private clock = Math.random() * 10;
+
+  constructor(setId: VipGearSetId) {
+    this.setId = setId;
+    this.theme = AURA_THEMES[setId];
+    this.group.name = `VipAura_${setId}`;
+
+    const s = this.theme.scale;
+    const ringTex = getAuraRingTexture(setId);
+
+    // 1. Ground glowing energy seal
+    this.groundDisc = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.52 * s, 1.52 * s),
+      new THREE.MeshBasicMaterial({
+        map: ringTex,
+        transparent: true,
+        opacity: 0.84,
+        depthWrite: false,
+        blending: THREE.NormalBlending,
+      })
+    );
+    this.groundDisc.rotation.x = -Math.PI / 2;
+    this.groundDisc.position.y = 0.022;
+    this.group.add(this.groundDisc);
+
+    // Secondary additive pulse ring on ground
+    this.outerGroundRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.56 * s, 0.72 * s, 32),
+      new THREE.MeshBasicMaterial({
+        color: this.theme.ringHex,
+        transparent: true,
+        opacity: 0.45,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    this.outerGroundRing.rotation.x = -Math.PI / 2;
+    this.outerGroundRing.position.y = 0.03;
+    this.group.add(this.outerGroundRing);
+
+    // 2. Outer rising ki flame column (NormalBlending so it pops even in bright daylight!)
+    this.flameTexInstance = getAuraFlameTexture(setId).clone();
+    this.flameTexInstance.needsUpdate = true;
+    this.flameTexInstance.wrapS = THREE.RepeatWrapping;
+    this.flameTexInstance.wrapT = THREE.ClampToEdgeWrapping;
+    this.flameTexInstance.repeat.set(2, 1);
+
+    this.flameMat = new THREE.MeshBasicMaterial({
+      map: this.flameTexInstance,
+      transparent: true,
+      opacity: setId === 'gold_sovereign' ? 0.72 : 0.62,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.NormalBlending,
+    });
+    this.flameShell = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.46 * s, 0.62 * s, 2.05 * s, 20, 1, true),
+      this.flameMat
+    );
+    this.flameShell.position.y = 1.02 * s;
+    this.group.add(this.flameShell);
+
+    // Inner additive radiant core shell
+    this.innerFlameShell = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.32 * s, 0.46 * s, 1.85 * s, 16, 1, true),
+      new THREE.MeshBasicMaterial({
+        map: this.flameTexInstance,
+        color: this.theme.sparkHex,
+        transparent: true,
+        opacity: setId === 'gold_sovereign' ? 0.56 : 0.44,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    this.innerFlameShell.position.y = 0.94 * s;
+    this.group.add(this.innerFlameShell);
+
+    // 3. Swirling tilted anime energy ribbons around the body
+    this.ribbonA = new THREE.Mesh(
+      new THREE.TorusGeometry(0.56 * s, 0.014, 6, 32),
+      new THREE.MeshBasicMaterial({
+        color: this.theme.ribbonHex,
+        transparent: true,
+        opacity: 0.78,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    this.ribbonA.position.y = 0.98;
+    this.ribbonA.rotation.x = Math.PI * 0.42;
+    this.ribbonA.rotation.y = 0.35;
+    this.group.add(this.ribbonA);
+
+    this.ribbonB = new THREE.Mesh(
+      new THREE.TorusGeometry(0.49 * s, 0.012, 6, 32),
+      new THREE.MeshBasicMaterial({
+        color: this.theme.ribbonAltHex,
+        transparent: true,
+        opacity: 0.7,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    this.ribbonB.position.y = 1.18;
+    this.ribbonB.rotation.x = Math.PI * 0.56;
+    this.ribbonB.rotation.y = -0.45;
+    this.group.add(this.ribbonB);
+
+    // 4. Rising swirling diamond/star sparks
+    const count = this.theme.particleCount;
+    this.sparkPositions = new Float32Array(count * 3);
+    this.sparkSeeds = [];
+    for (let i = 0; i < count; i++) {
+      const seed = {
+        angle: (i / count) * Math.PI * 2 + Math.random() * 0.4,
+        radius: (0.28 + Math.random() * 0.42) * s,
+        speed: 0.55 + Math.random() * 0.75,
+        y: Math.random() * 2.15,
+        swirl: (Math.random() < 0.5 ? 1 : -1) * (0.9 + Math.random() * 1.1),
+      };
+      this.sparkSeeds.push(seed);
+      this.sparkPositions[i * 3] = Math.cos(seed.angle) * seed.radius;
+      this.sparkPositions[i * 3 + 1] = seed.y;
+      this.sparkPositions[i * 3 + 2] = Math.sin(seed.angle) * seed.radius;
+    }
+
+    const sparkGeo = new THREE.BufferGeometry();
+    sparkGeo.setAttribute('position', new THREE.BufferAttribute(this.sparkPositions, 3));
+    this.sparks = new THREE.Points(
+      sparkGeo,
+      new THREE.PointsMaterial({
+        color: this.theme.sparkHex,
+        map: getAuraSparkTexture(),
+        size: setId === 'gold_sovereign' ? 0.19 : 0.155,
+        transparent: true,
+        opacity: 0.95,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    this.group.add(this.sparks);
+  }
+
+  public update(dt: number, intensity = 1.0): void {
+    this.clock += dt;
+    const t = this.clock;
+    const clamped = Math.max(0, Math.min(1.5, intensity));
+    this.group.visible = clamped > 0.04;
+    if (!this.group.visible) return;
+
+    const pulse = 1.0 + Math.sin(t * 4.4) * 0.065;
+    const fastFlicker = 0.92 + Math.sin(t * 14.0) * 0.08;
+
+    // Ground seal spins & breathes
+    this.groundDisc.rotation.z = t * 0.75;
+    this.groundDisc.scale.setScalar(pulse);
+    (this.groundDisc.material as THREE.MeshBasicMaterial).opacity = 0.82 * Math.min(1, clamped);
+
+    const ringWave = (t * 0.85) % 1;
+    this.outerGroundRing.scale.setScalar(0.86 + ringWave * 0.42);
+    (this.outerGroundRing.material as THREE.MeshBasicMaterial).opacity =
+      (1 - ringWave) * 0.52 * Math.min(1, clamped);
+
+    // Rising ki flame column scroll & subtle stretch
+    this.flameTexInstance.offset.x = (t * 0.34) % 1;
+    this.flameShell.rotation.y = t * 0.55;
+    this.flameShell.scale.set(pulse, 0.96 + Math.sin(t * 6.2) * 0.06, pulse);
+    const baseOp = this.setId === 'gold_sovereign' ? 0.72 : 0.6;
+    this.flameMat.opacity = baseOp * fastFlicker * Math.min(1.15, clamped);
+
+    this.innerFlameShell.rotation.y = -t * 0.85;
+    this.innerFlameShell.scale.set(1.0 + Math.sin(t * 7.4) * 0.05, 1.0, 1.0 + Math.cos(t * 7.4) * 0.05);
+
+    // Orbiting tilted energy ribbons
+    this.ribbonA.rotation.z = t * 1.9;
+    this.ribbonA.position.y = 0.92 + Math.sin(t * 2.4) * 0.14;
+    this.ribbonB.rotation.z = -t * 2.35;
+    this.ribbonB.position.y = 1.24 + Math.cos(t * 2.8) * 0.14;
+
+    // Rising swirling star motes
+    const posAttr = this.sparks.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const s = this.theme.scale;
+    for (let i = 0; i < this.sparkSeeds.length; i++) {
+      const sd = this.sparkSeeds[i];
+      sd.y += dt * sd.speed * (0.85 + clamped * 0.35);
+      if (sd.y > 2.2 * s) {
+        sd.y = 0.04;
+        sd.angle = Math.random() * Math.PI * 2;
+      }
+      sd.angle += dt * sd.swirl;
+      const taper = 1.0 - (sd.y / (2.35 * s)) * 0.36;
+      const r = sd.radius * taper;
+      this.sparkPositions[i * 3] = Math.cos(sd.angle) * r;
+      this.sparkPositions[i * 3 + 1] = sd.y;
+      this.sparkPositions[i * 3 + 2] = Math.sin(sd.angle) * r;
+    }
+    posAttr.needsUpdate = true;
+  }
+
+  public dispose(): void {
+    this.flameTexInstance.dispose();
+    this.group.traverse((obj) => {
+      if ((obj as THREE.Mesh).geometry) {
+        (obj as THREE.Mesh).geometry.dispose();
+      }
+      const mat = (obj as THREE.Mesh).material;
+      if (Array.isArray(mat)) {
+        for (const m of mat) m.dispose();
+      } else if (mat) {
+        mat.dispose();
+      }
+    });
+  }
+}

@@ -9,7 +9,7 @@ import {
   buildStreetCapGroup,
   HairStyleId,
 } from './HairStyles';
-import { buildVipChestGear, buildVipHeadGear } from './VipGear3D';
+import { buildVipChestGear, buildVipHeadGear, VipAuraRig } from './VipGear3D';
 import { createContactShadowTexture, getCostumeGarmentTextures, getSongketSashTexture } from '../world/textures';
 import { createToonMaterial, getSkinnedInkOutlineMaterial } from '../world/toon';
 
@@ -253,6 +253,7 @@ export class FighterRig {
   };
 
   private glbLoaded = false;
+  private vipAura: VipAuraRig | null = null;
 
   private currentCostume: CostumeDefinition;
   private skinToneHex: string;
@@ -564,9 +565,16 @@ export class FighterRig {
     // Exclusive Mythic 3D Head & Chest Gear (Barongsai / Gatotkaca / Cyber Oni Shogun) + Head Accessories
     this.clearGroup(this.headExtras);
     this.clearGroup(this.chestExtras);
+    if (this.vipAura) {
+      this.root.remove(this.vipAura.group);
+      this.vipAura.dispose();
+      this.vipAura = null;
+    }
     if (ex.vipSet) {
       this.headExtras.add(buildVipHeadGear(ex.vipSet));
       this.chestExtras.add(buildVipChestGear(ex.vipSet));
+      this.vipAura = new VipAuraRig(ex.vipSet);
+      this.root.add(this.vipAura.group);
     } else if (ex.headAccessories && !on.has('Helmet_Ojol')) {
       for (const acc of ex.headAccessories) {
         if (acc === 'shades') {
@@ -979,6 +987,11 @@ export class FighterRig {
       this.lungeOffset = THREE.MathUtils.lerp(this.lungeOffset, this.targetLunge, posAlpha);
     }
     this.root.position.x = this.baseX + this.lungeOffset;
+
+    if (this.vipAura) {
+      const auraIntensity = isKo ? 0.12 : isVictory ? 1.35 : isStrike ? 1.25 : 1.0;
+      this.vipAura.update(dt, auraIntensity);
+    }
 
     if (!this.glbLoaded) {
       if (isStrike && !this.impactFired && t >= this.activeImpactT) {

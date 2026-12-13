@@ -303,7 +303,7 @@ export function evaluateMilestones(profile: PlayerProfile, outcome: MatchOutcome
   if (
     profile.defeatedStages.length >= 10 &&
     profile.bestWpm >= 80 &&
-    profile.bestCombo >= 30 &&
+    profile.bestCombo >= 15 &&
     profile.bestEndlessWave >= 10
   ) {
     unlock('sovereign-gold-24k');
@@ -316,7 +316,7 @@ export function evaluateMilestones(profile: PlayerProfile, outcome: MatchOutcome
 export function getGoldPrestigeProgress(profile: PlayerProfile, uiLang: UiLang = 'id'): string {
   const stg = `${profile.defeatedStages.length}/10 ${uiLang === 'id' ? 'Stage' : 'Stages'}`;
   const wpm = `${profile.bestWpm}/80 WPM`;
-  const cmb = `${profile.bestCombo}/30 ${uiLang === 'id' ? 'Kombo' : 'Combo'}`;
+  const cmb = `${profile.bestCombo}/15 ${uiLang === 'id' ? 'Kombo' : 'Combo'}`;
   const end = `${profile.bestEndlessWave}/10 Endless`;
   return `${stg} • ${wpm} • ${cmb} • ${end}`;
 }

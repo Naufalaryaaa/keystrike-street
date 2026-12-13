@@ -523,7 +523,7 @@ export class GameUI {
         (c) => `
           <button class="vip-outfit-chip" data-vip-preview="${c.id}">
             <span class="vip-swatch" style="background:${c.torsoColor};border-color:${c.accentColor};"></span>
-            <span>${escHtml(c.name)}</span>
+            <span>${escHtml(getCostumeCopy(c, p.uiLang).name)}</span>
           </button>
         `
       )
@@ -1104,6 +1104,7 @@ export class GameUI {
     const t = getUiText(profile.uiLang);
 
     const equipped = getCostumeById(profile.equippedCostume, profile.customCostumes);
+    const equippedName = getCostumeCopy(equipped, profile.uiLang).name;
     const highestUnlocked = this.getHighestUnlockedStage(profile);
     if (!this.isStageUnlocked(this.selectedStage, profile)) {
       this.selectedStage = highestUnlocked;
@@ -1118,7 +1119,7 @@ export class GameUI {
         <div class="dock-panel left-menu-card pointer-on">
           <div class="left-menu-head">
             <span class="left-menu-kicker">${escHtml(t.selectMode)}</span>
-            <span class="meta-chip">${escHtml(equipped.name)}</span>
+            <span class="meta-chip">${escHtml(equippedName)}</span>
           </div>
 
           <div class="mode-stack">
@@ -1304,7 +1305,7 @@ export class GameUI {
           <div class="mode-pills">
             <span class="meta-chip">${escHtml(t.oneLife)}</span>
             <span class="meta-chip">${escHtml(t.wordBankTag(profile.lang.toUpperCase()))}</span>
-            <span class="meta-chip">${escHtml(equipped.name)}</span>
+            <span class="meta-chip">${escHtml(equippedName)}</span>
           </div>
           <div class="setting-row">
             <span class="setting-label">${escHtml(t.arenaTime)}</span>
@@ -1556,7 +1557,7 @@ export class GameUI {
               </div>
               <div class="c-meta">
                 <div class="c-head">
-                  <span class="c-title">${escHtml(c.name)}</span>
+                  <span class="c-title">${escHtml(copy.name)}</span>
                   <div style="display:flex;gap:4px;">
                     ${c.originTag === 'CUSTOM' ? '<span class="tag tag-friend">DIY</span>' : c.originTag === 'PRESTIGE' ? '<span class="tag tag-prestige">★ 24K</span>' : c.originTag === 'VIP' ? '<span class="tag tag-vip">★ VIP</span>' : c.originTag === 'ID' ? '<span class="tag tag-id">ID</span>' : ''}
                     ${eq ? `<span class="tag tag-eq">${escHtml(t.tagEquipped)}</span>` : unlocked ? '' : `<span class="tag tag-lock">${escHtml(t.tagLocked)}</span>`}
@@ -2022,13 +2023,14 @@ export class GameUI {
     this.resetCache();
     const t = getUiText(profile.uiLang);
     const equipped = getCostumeById(profile.equippedCostume, profile.customCostumes);
+    const equippedLabel = getCostumeCopy(equipped, profile.uiLang).name;
 
     this.root.innerHTML = `
       <div class="hud-top">
         <div class="fighter-hud">
           <div class="fighter-meta">
             <span class="fighter-name">${escHtml(profile.playerName)}</span>
-            <span class="fighter-sub">${escHtml(equipped.name)}</span>
+            <span class="fighter-sub">${escHtml(equippedLabel)}</span>
           </div>
           <div class="hp-frame">
             <div class="hp-trail" id="hud-p-trail"></div>
@@ -2327,7 +2329,7 @@ export class GameUI {
       this.lastUnlockedInMatch.length > 0
         ? `<div class="unlock-callout">
              <strong style="color:var(--crimson);display:block;font-family:var(--font-mono);font-size:11px;margin-bottom:3px;">${escHtml(t.newOutfitUnlocked)}</strong>
-             ${this.lastUnlockedInMatch.map((id) => escHtml(getCostumeById(id).name)).join(' • ')}
+             ${this.lastUnlockedInMatch.map((id) => escHtml(getCostumeCopy(getCostumeById(id), this.getUiLang()).name)).join(' • ')}
            </div>`
         : '';
 
@@ -2370,6 +2372,7 @@ export class GameUI {
     this.hudRefs = null;
     const t = getUiText(profile.uiLang);
     const outfit = getCostumeById(profile.equippedCostume, profile.customCostumes);
+    const outfitLabel = getCostumeCopy(outfit, profile.uiLang).name;
 
     this.root.innerHTML = `
       <div class="photo-hud">
@@ -2380,7 +2383,7 @@ export class GameUI {
           </div>
         </div>
         <div class="photo-bar">
-          <div>KEYSTRIKE • ${escHtml(outfit.name.toUpperCase())}</div>
+          <div>KEYSTRIKE • ${escHtml(outfitLabel.toUpperCase())}</div>
           <div>${snap.wpm} WPM • ${snap.accuracy}% ACC • ${snap.perfectParries} PARRIES • ${escHtml(t.photoHint)}</div>
         </div>
       </div>
