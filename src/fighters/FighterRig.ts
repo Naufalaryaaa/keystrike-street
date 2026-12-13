@@ -1,0 +1,2069 @@
+import * as THREE from 'three';
+import { GLTFLoader, GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { CostumeDefinition, GearKey, getCostumeById } from '../data/costumes';
+import {
+  buildBandanaGroup,
+  buildCustomHairMesh,
+  buildShadesGroup,
+  buildStreetCapGroup,
+  HairStyleId,
+} from './HairStyles';
+import { buildVipChestGear, buildVipHeadGear } from './VipGear3D';
+import { createContactShadowTexture, getCostumeGarmentTextures, getSongketSashTexture } from '../world/textures';
+import { createToonMaterial, getSkinnedInkOutlineMaterial } from '../world/toon';
+
+export type FighterAnimState =
+  | 'idle'
+  | 'jab'
+  | 'cross'
+  | 'hook'
+  | 'elbow'
+  | 'lowkick'
+  | 'roundhouse'
+  | 'uppercut'
+  | 'body_hook'
+  | 'front_kick'
+  | 'backfist'
+  | 'knee_strike'
+  | 'overhand'
+  | 'spin_kick'
+  | 'dragon_upper'
+  | 'parry'
+  | 'parry_low'
+  | 'telegraph'
+  | 'telegraph_low'
+  | 'whiff'
+  | 'hit'
+  | 'hit_gut'
+  | 'hit_side'
+  | 'stagger'
+  | 'stagger_spin'
+  | 'ko'
+  | 'ko_launch'
+  | 'ko_spin'
+  | 'ko_crumple'
+  | 'ko_skid'
+  | 'victory'
+  | 'victory_roar'
+  | 'victory_brush';
+
+export type FighterStance = 'boxer' | 'silat' | 'brawler' | 'muaythai' | 'karate' | 'kickboxer';
+
+export const STANCE_OPTIONS: { id: FighterStance; label: string }[] = [
+  { id: 'boxer', label: 'Pro Boxer' },
+  { id: 'silat', label: 'Pencak Silat' },
+  { id: 'brawler', label: 'Street Brawler' },
+  { id: 'muaythai', label: 'Muay Thai' },
+  { id: 'karate', label: 'Karate Master' },
+  { id: 'kickboxer', label: 'Kickboxer' },
+];
+
+export function isKoAnimState(state: FighterAnimState): boolean {
+  return (
+    state === 'ko' ||
+    state === 'ko_launch' ||
+    state === 'ko_spin' ||
+    state === 'ko_crumple' ||
+    state === 'ko_skid'
+  );
+}
+
+export function isVictoryAnimState(state: FighterAnimState): boolean {
+  return state === 'victory' || state === 'victory_roar' || state === 'victory_brush';
+}
+
+export interface FighterAppearance {
+  skinTone: string;
+  hairStyle: HairStyleId;
+  hairColor: string;
+  stance: FighterStance;
+}
+
+export interface FighterOptions {
+  side: 'left' | 'right';
+  costume: CostumeDefinition;
+  skinTone?: string;
+  hairStyle?: HairStyleId;
+  hairColor?: string;
+  heightScale?: number;
+  buildScale?: number;
+  stance?: FighterStance;
+}
+
+interface StrikeContactSpec {
+  duration: number;
+  impactT: number; // normalized anim progress when fist/foot physically lands on opponent
+  contactDist: number; // exact center-to-center distance for real physical contact
+  endBone: string;
+  endOffset: [number, number, number];
+}
+
+const STRIKE_SPECS: Partial<Record<FighterAnimState, StrikeContactSpec>> = {
+  jab: { duration: 0.34, impactT: 0.3, contactDist: 0.84, endBone: 'Hand_L', endOffset: [0, 0.08, 0.02] },
+  cross: { duration: 0.42, impactT: 0.32, contactDist: 0.86, endBone: 'Hand_R', endOffset: [0, 0.08, 0.02] },
+  hook: { duration: 0.46, impactT: 0.34, contactDist: 0.76, endBone: 'Hand_R', endOffset: [0, 0.08, 0.02] },
+  uppercut: { duration: 0.44, impactT: 0.34, contactDist: 0.74, endBone: 'Hand_R', endOffset: [0, 0.08, 0.02] },
+  body_hook: { duration: 0.42, impactT: 0.33, contactDist: 0.74, endBone: 'Hand_L', endOffset: [0, 0.08, 0.02] },
+  elbow: { duration: 0.4, impactT: 0.31, contactDist: 0.66, endBone: 'Forearm_L', endOffset: [0, 0.04, 0.04] },
+  backfist: { duration: 0.4, impactT: 0.32, contactDist: 0.82, endBone: 'Hand_L', endOffset: [0, 0.08, 0.02] },
+  overhand: { duration: 0.52, impactT: 0.36, contactDist: 0.8, endBone: 'Hand_R', endOffset: [0, 0.08, 0.02] },
+  knee_strike: { duration: 0.5, impactT: 0.36, contactDist: 0.66, endBone: 'Shin_R', endOffset: [0, 0.04, 0.06] },
+  lowkick: { duration: 0.46, impactT: 0.34, contactDist: 0.98, endBone: 'Foot_R', endOffset: [0, 0.06, 0.04] },
+  front_kick: { duration: 0.46, impactT: 0.33, contactDist: 1.02, endBone: 'Foot_L', endOffset: [0, 0.06, 0.04] },
+  roundhouse: { duration: 0.54, impactT: 0.36, contactDist: 1.02, endBone: 'Foot_R', endOffset: [0, 0.06, 0.04] },
+  spin_kick: { duration: 0.6, impactT: 0.38, contactDist: 1.04, endBone: 'Foot_R', endOffset: [0, 0.06, 0.04] },
+  dragon_upper: { duration: 0.62, impactT: 0.35, contactDist: 0.74, endBone: 'Hand_R', endOffset: [0, 0.09, 0.02] },
+  parry: { duration: 0.42, impactT: 0.26, contactDist: 0.8, endBone: 'Hand_L', endOffset: [0, 0.07, 0.02] },
+  parry_low: { duration: 0.44, impactT: 0.27, contactDist: 0.78, endBone: 'Hand_R', endOffset: [0, 0.07, 0.02] },
+};
+
+const GEAR_KEYS: GearKey[] = [
+  'LongSleeves',
+  'Helmet_Ojol',
+  'Hood',
+  'NeckGaiter',
+  'JacketCollar',
+  'SlingBag',
+  'Gloves',
+  'HandWraps',
+  'KnuckleRings',
+  'WaistSash',
+  'CoatTails',
+];
+
+let sharedFighterGlbPromise: Promise<GLTF> | null = null;
+let sharedContactShadowTex: THREE.CanvasTexture | null = null;
+
+function findGearKey(obj: THREE.Object3D | null): GearKey | null {
+  for (let o = obj; o; o = o.parent) {
+    for (const key of GEAR_KEYS) {
+      if (o.name.startsWith(`GEAR_${key}`)) return key;
+    }
+  }
+  return null;
+}
+
+export function loadSharedFighterGlb(): Promise<GLTF> {
+  if (!sharedFighterGlbPromise) {
+    const loader = new GLTFLoader();
+    sharedFighterGlbPromise = loader.loadAsync('/models/fighter_base.glb');
+  }
+  return sharedFighterGlbPromise;
+}
+
+function getContactShadowTex(): THREE.CanvasTexture {
+  if (!sharedContactShadowTex) sharedContactShadowTex = createContactShadowTexture();
+  return sharedContactShadowTex;
+}
+
+function easeOutCubic(x: number): number {
+  const c = Math.max(0, Math.min(1, x));
+  return 1 - Math.pow(1 - c, 3);
+}
+
+function smooth01(x: number): number {
+  const c = Math.max(0, Math.min(1, x));
+  return c * c * (3 - 2 * c);
+}
+
+const BONE_AXIS = new THREE.Vector3(0, 1, 0);
+const FALLBACK_AXIS = new THREE.Vector3(0, 0, 1);
+const REST_LEG_QUAT = new THREE.Quaternion(1, 0, 0, 0);
+const L_THIGH = 0.39;
+const L_SHIN = 0.355;
+const ANKLE_GROUND_Y = 0.095;
+const ikHip = new THREE.Vector3();
+const ikAnkle = new THREE.Vector3();
+const ikDiff = new THREE.Vector3();
+const ikU = new THREE.Vector3();
+const ikPole = new THREE.Vector3();
+const ikFwd = new THREE.Vector3();
+const ikKnee = new THREE.Vector3();
+const qShLOut = new THREE.Quaternion();
+const qShROut = new THREE.Quaternion();
+const tmpFootFlatQ = new THREE.Quaternion();
+const tmpRestCharQ = new THREE.Quaternion();
+const tmpRestDir = new THREE.Vector3();
+const tmpSwingQ = new THREE.Quaternion();
+const tmpEuler = new THREE.Euler();
+const tmpQuat = new THREE.Quaternion();
+const tmpInvQ = new THREE.Quaternion();
+const tmpLocalQ = new THREE.Quaternion();
+const tmpDir = new THREE.Vector3();
+const tmpTargetQ = new THREE.Quaternion();
+const qHips = new THREE.Quaternion();
+const qSpine = new THREE.Quaternion();
+const qChest = new THREE.Quaternion();
+const qShL = new THREE.Quaternion();
+const qShR = new THREE.Quaternion();
+const qUaL = new THREE.Quaternion();
+const qUaR = new THREE.Quaternion();
+const qThL = new THREE.Quaternion();
+const qThR = new THREE.Quaternion();
+
+export class FighterRig {
+  public readonly root = new THREE.Group();
+  public readonly side: 'left' | 'right';
+
+  private readonly bodyPivot = new THREE.Group();
+  private readonly contactShadow: THREE.Mesh;
+
+  private bones = new Map<string, THREE.Bone>();
+  private restQuats = new Map<string, THREE.Quaternion>();
+  private restHipsPos = new THREE.Vector3(0, 0.86, 0);
+
+  private readonly headExtras = new THREE.Group();
+  private readonly chestExtras = new THREE.Group();
+  private readonly customHairGroup = new THREE.Group();
+
+  private readonly skinMat: THREE.MeshToonMaterial;
+  private readonly hairMat: THREE.MeshToonMaterial;
+  private readonly torsoMat: THREE.MeshToonMaterial;
+  private readonly sleeveMat: THREE.MeshToonMaterial;
+  private readonly undershirtMat: THREE.MeshToonMaterial;
+  private readonly pantsMat: THREE.MeshToonMaterial;
+  private readonly beltMat: THREE.MeshToonMaterial;
+  private readonly shoeMat: THREE.MeshToonMaterial;
+  private readonly soleMat: THREE.MeshToonMaterial;
+  private readonly eyeMat: THREE.MeshBasicMaterial;
+
+  private sleeveMeshes: THREE.SkinnedMesh[] = [];
+  private sleeveOutlines: THREE.SkinnedMesh[] = [];
+  private defaultHairParts: THREE.Object3D[] = [];
+  private armSkinParts: THREE.Object3D[] = [];
+  private beltParts: THREE.Object3D[] = [];
+  private gearParts = new Map<GearKey, THREE.Object3D[]>();
+
+  private readonly gm = {
+    helmet: createToonMaterial({ color: 0x00aa13 }),
+    helmetTrim: createToonMaterial({ color: 0x15181c }),
+    helmetAccent: createToonMaterial({ color: 0xf2f5f2 }),
+    visor: createToonMaterial({ color: 0x24303c }),
+    hood: createToonMaterial({ color: 0x23262e }),
+    collar: createToonMaterial({ color: 0x15181c }),
+    gearDark: createToonMaterial({ color: 0x181b20 }),
+    gearAccent: createToonMaterial({ color: 0xc9d2da }),
+    glove: createToonMaterial({ color: 0x17191e }),
+    glovePad: createToonMaterial({ color: 0x2d3139 }),
+    wrap: createToonMaterial({ color: 0xe8e4da }),
+    gold: createToonMaterial({ color: 0xe2b956 }),
+    sash: createToonMaterial({ color: 0xffffff, map: getSongketSashTexture() }),
+    coat: createToonMaterial({ color: 0x1b1d23 }),
+  };
+
+  private glbLoaded = false;
+
+  private currentCostume: CostumeDefinition;
+  private skinToneHex: string;
+  private hairStyle: HairStyleId;
+  private hairColor: string;
+  private stance: FighterStance;
+  private hairHiddenByGear = false;
+
+  private animState: FighterAnimState = 'idle';
+  private animTime = 0;
+  private animDuration = 0.4;
+  private idleClock = Math.random() * 10;
+  private koSlamStage = 0;
+
+  // True physical contact strike synchronization!
+  private pendingImpactCallback: ((contactWorldPos: THREE.Vector3) => void) | null = null;
+  private impactFired = false;
+  private activeImpactT = 0.32;
+  private strikeStepX = 0; // dynamic exact X offset needed to physically land on opponent
+
+  public onGroundSlam?: (worldX: number, intensity: number) => void;
+
+  private sweatLevel = -1;
+  private rainWetness = -1;
+  private fatigueLevel = 0;
+  private telegraphGlow = 0;
+
+  private baseX = 0;
+  private lungeOffset = 0;
+  private targetLunge = 0;
+
+  constructor(options: FighterOptions) {
+    this.side = options.side;
+    this.stance = options.stance ?? 'boxer';
+    this.currentCostume = options.costume ?? getCostumeById('kaos-polos');
+    this.skinToneHex = options.skinTone ?? '#c89570';
+    this.hairStyle = options.hairStyle ?? 'swept';
+    this.hairColor = options.hairColor ?? '#16171c';
+
+    this.skinMat = createToonMaterial({ color: this.skinToneHex });
+    this.hairMat = createToonMaterial({ color: this.hairColor });
+    this.torsoMat = createToonMaterial({ color: 0xffffff });
+    this.sleeveMat = createToonMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+    this.undershirtMat = createToonMaterial({ color: 0x202329 });
+    this.pantsMat = createToonMaterial({ color: 0xffffff });
+    this.beltMat = createToonMaterial({ color: 0x15161a });
+    this.shoeMat = createToonMaterial({ color: 0x22242a });
+    this.soleMat = createToonMaterial({ color: 0xeee9df });
+    this.eyeMat = new THREE.MeshBasicMaterial({ color: 0x0c0d11 });
+
+    this.contactShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.42, 1.42),
+      new THREE.MeshBasicMaterial({
+        map: getContactShadowTex(),
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.78,
+      })
+    );
+    this.contactShadow.rotation.x = -Math.PI / 2;
+    this.contactShadow.position.y = 0.01;
+    this.root.add(this.contactShadow);
+
+    this.bodyPivot.rotation.y = this.side === 'left' ? Math.PI / 2 : -Math.PI / 2;
+    const h = options.heightScale ?? 1.0;
+    const b = options.buildScale ?? 1.0;
+    this.bodyPivot.scale.set(b, h, b);
+    this.root.add(this.bodyPivot);
+
+    void this.initBlenderRig();
+  }
+
+  private async initBlenderRig(): Promise<void> {
+    try {
+      const gltf = await loadSharedFighterGlb();
+      const clone = SkeletonUtils.clone(gltf.scene);
+
+      this.bones.clear();
+      this.restQuats.clear();
+      this.sleeveMeshes = [];
+      this.sleeveOutlines = [];
+      this.defaultHairParts = [];
+      this.armSkinParts = [];
+      this.beltParts = [];
+      this.gearParts.clear();
+
+      const skinnedList: THREE.SkinnedMesh[] = [];
+
+      clone.traverse((node) => {
+        if ((node as THREE.Bone).isBone) {
+          const bone = node as THREE.Bone;
+          this.bones.set(bone.name, bone);
+          this.restQuats.set(bone.name, bone.quaternion.clone());
+          if (bone.name === 'Hips') {
+            this.restHipsPos.copy(bone.position);
+          }
+        }
+        if ((node as THREE.SkinnedMesh).isSkinnedMesh) {
+          const sm = node as THREE.SkinnedMesh;
+          sm.frustumCulled = false;
+          skinnedList.push(sm);
+
+          const origMat = Array.isArray(sm.material) ? sm.material[0] : sm.material;
+          const mName = origMat?.name ?? '';
+
+          const gearKey = findGearKey(sm);
+          if (gearKey) {
+            sm.material = this.gearMaterialFor(mName);
+            sm.castShadow = false;
+            sm.receiveShadow = false;
+            sm.visible = false;
+            this.addGearPart(gearKey, sm);
+            return;
+          }
+
+          if (mName.includes('Mat_SkinArm')) {
+            sm.material = this.skinMat;
+            this.armSkinParts.push(sm);
+          } else if (mName.includes('Mat_Skin')) sm.material = this.skinMat;
+          else if (mName.includes('Mat_Hair')) {
+            sm.material = this.hairMat;
+            this.defaultHairParts.push(sm);
+          } else if (mName.includes('Mat_Torso')) sm.material = this.torsoMat;
+          else if (mName.includes('Mat_Sleeve')) {
+            sm.material = this.sleeveMat;
+            this.sleeveMeshes.push(sm);
+          } else if (mName.includes('Mat_Pants')) {
+            sm.material = this.pantsMat;
+            // Normalize pants V coordinate directly from bind-pose height (0.088 ankle -> 0.868 waist)
+            // so Boxer Trunks, Muay Thai Shorts, Street Shorts & High-Top Boot cuffs have razor-sharp seams!
+            const posAttr = sm.geometry.attributes.position;
+            const uvAttr = sm.geometry.attributes.uv;
+            if (posAttr && uvAttr) {
+              const gClone = sm.geometry.clone();
+              const newUv = gClone.attributes.uv;
+              for (let i = 0; i < posAttr.count; i++) {
+                const v = THREE.MathUtils.clamp((posAttr.getY(i) - 0.088) / (0.868 - 0.088), 0, 1);
+                newUv.setY(i, v);
+              }
+              newUv.needsUpdate = true;
+              sm.geometry = gClone;
+            }
+          } else if (mName.includes('Mat_Belt')) {
+            sm.material = this.beltMat;
+            this.beltParts.push(sm);
+          } else if (mName.includes('Mat_Shoe')) sm.material = this.shoeMat;
+          else if (mName.includes('Mat_Sole')) sm.material = this.soleMat;
+          else if (mName.includes('Mat_Eye')) sm.material = this.eyeMat;
+          else sm.material = this.torsoMat;
+
+          sm.castShadow = mName.includes('Mat_Torso') || mName.includes('Mat_Pants');
+          sm.receiveShadow = false;
+        }
+      });
+
+      const bodyOutline = getSkinnedInkOutlineMaterial(0.011, 0x0b0c10);
+      const gearOutline = getSkinnedInkOutlineMaterial(0.0055, 0x0b0c10);
+      for (const sm of skinnedList) {
+        const mat = Array.isArray(sm.material) ? sm.material[0] : sm.material;
+        if (mat === this.eyeMat || mat === this.beltMat || mat === this.soleMat) continue;
+        const gearKey = findGearKey(sm);
+        const outlineSm = new THREE.SkinnedMesh(sm.geometry, gearKey ? gearOutline : bodyOutline);
+        outlineSm.bind(sm.skeleton, sm.bindMatrix);
+        outlineSm.frustumCulled = false;
+        outlineSm.castShadow = false;
+        outlineSm.receiveShadow = false;
+        outlineSm.visible = sm.visible;
+        sm.parent?.add(outlineSm);
+        if (gearKey) this.addGearPart(gearKey, outlineSm);
+        else if (this.sleeveMeshes.includes(sm)) this.sleeveOutlines.push(outlineSm);
+        else if (mat === this.hairMat) this.defaultHairParts.push(outlineSm);
+        else if (this.armSkinParts.includes(sm)) this.armSkinParts.push(outlineSm);
+      }
+
+      const headBone = this.bones.get('Head');
+      if (headBone) {
+        headBone.add(this.customHairGroup);
+        headBone.add(this.headExtras);
+      }
+      const chestBone = this.bones.get('Chest');
+      if (chestBone) {
+        chestBone.add(this.chestExtras);
+      }
+
+      this.bodyPivot.add(clone);
+      this.glbLoaded = true;
+      this.rebuildHairVisuals();
+      this.applyCostume(this.currentCostume);
+    } catch (err) {
+      console.error('Failed to load Blender fighter_base.glb:', err);
+    }
+  }
+
+  public setAppearance(app: Partial<FighterAppearance>): void {
+    let skinChanged = false;
+    if (app.skinTone) {
+      this.skinToneHex = app.skinTone;
+      if (!this.currentCostume.extras.fullGoldBody) this.skinMat.color.set(app.skinTone);
+      skinChanged = true;
+    }
+    if (app.hairColor) {
+      this.hairColor = app.hairColor;
+      if (!this.currentCostume.extras.fullGoldBody) this.hairMat.color.set(app.hairColor);
+    }
+    if (app.hairStyle) {
+      this.hairStyle = app.hairStyle;
+      this.rebuildHairVisuals();
+    }
+    if (app.stance) {
+      this.stance = app.stance;
+    }
+    if (skinChanged && this.glbLoaded) {
+      this.applyCostume(this.currentCostume);
+    }
+  }
+
+  private rebuildHairVisuals(): void {
+    this.clearGroup(this.customHairGroup);
+    const useDefault = this.hairStyle === 'swept';
+    for (const h of this.defaultHairParts) {
+      h.visible = useDefault && !this.hairHiddenByGear;
+    }
+    if (!useDefault && this.hairStyle !== 'bald') {
+      const mesh = buildCustomHairMesh(this.hairStyle, this.hairMat, 0.0085);
+      if (mesh) this.customHairGroup.add(mesh);
+    }
+    this.customHairGroup.visible = !this.hairHiddenByGear;
+  }
+
+  public applyCostume(costume: CostumeDefinition): void {
+    this.currentCostume = costume;
+    const garment = getCostumeGarmentTextures(costume, this.skinToneHex);
+
+    this.torsoMat.color.setHex(0xffffff);
+    this.torsoMat.map = garment.torsoMap;
+    this.torsoMat.needsUpdate = true;
+
+    this.sleeveMat.color.setHex(0xffffff);
+    this.sleeveMat.map = garment.sleeveMap;
+    this.sleeveMat.needsUpdate = true;
+
+    this.pantsMat.color.setHex(0xffffff);
+    this.pantsMat.map = garment.pantsMap;
+    this.pantsMat.needsUpdate = true;
+
+    this.shoeMat.color.setHex(0xffffff);
+    this.shoeMat.map = garment.shoeMap;
+    this.shoeMat.needsUpdate = true;
+
+    const shoeStyle = costume.shoeStyle ?? 'sneakers';
+    const soleHex =
+      shoeStyle === 'barefoot'
+        ? this.skinToneHex
+        : costume.soleColor ?? (shoeStyle === 'combat_boots' || shoeStyle === 'sandals' ? '#17181c' : '#eee9df');
+    this.soleMat.color.set(soleHex);
+
+    // Hide leather street belt when wearing elastic satin Boxer / Muay Thai trunks!
+    const hideBelt = costume.pantsStyle === 'boxer' || costume.pantsStyle === 'muaythai';
+    for (const b of this.beltParts) b.visible = !hideBelt;
+
+    this.undershirtMat.color.set(costume.undershirtColor ?? '#1e2025');
+
+    const ex = costume.extras;
+    const gearKeys: GearKey[] = ex.gearKeys ?? [];
+    const on = new Set<GearKey>(gearKeys);
+
+    for (const [key, parts] of this.gearParts) {
+      const vis = on.has(key);
+      for (const p of parts) p.visible = vis;
+    }
+
+    const longSleeves = on.has('LongSleeves');
+    for (const sm of this.sleeveMeshes) {
+      sm.material = ex.sleeveless ? this.skinMat : this.sleeveMat;
+      sm.visible = !longSleeves;
+    }
+    for (const o of this.sleeveOutlines) o.visible = !longSleeves;
+    for (const o of this.armSkinParts) o.visible = !longSleeves;
+
+    this.hairHiddenByGear = on.has('Helmet_Ojol') || on.has('Hood') || Boolean(ex.vipSet);
+    const useDefault = this.hairStyle === 'swept';
+    for (const h of this.defaultHairParts) h.visible = useDefault && !this.hairHiddenByGear;
+    this.customHairGroup.visible = !this.hairHiddenByGear;
+
+    const g = this.gm;
+    if (ex.fullGoldBody) {
+      // Full 24K Solid Gold Statue Override (Skin, Hands, Hair, Belt, Gloves & Coat!)
+      this.skinMat.color.set('#f5c842');
+      this.hairMat.color.set('#ffe47a');
+      this.beltMat.color.set('#d49614');
+      g.glove.color.set('#f7cf4c');
+      g.glovePad.color.set('#fff2ad');
+      g.coat.color.set('#eab428');
+      g.collar.color.set('#ffe47a');
+    } else {
+      this.skinMat.color.set(this.skinToneHex);
+      this.hairMat.color.set(this.hairColor);
+      this.beltMat.color.set(0x15161a);
+      g.glove.color.set(ex.gloveColor ?? '#17191e');
+      g.glovePad.color.set('#2d3139');
+      g.coat.color.set(costume.torsoColor);
+      g.collar.color.set(ex.collarColor ?? costume.torsoColor);
+    }
+    g.helmet.color.set(ex.helmetColor ?? costume.torsoColor);
+    g.hood.color.set(costume.torsoColor);
+    g.gearDark.color.set(ex.bagColor ?? '#181b20');
+    g.wrap.color.set(ex.handWraps ?? '#e8e4da');
+
+    // Exclusive Mythic 3D Head & Chest Gear (Barongsai / Gatotkaca / Cyber Oni Shogun) + Head Accessories
+    this.clearGroup(this.headExtras);
+    this.clearGroup(this.chestExtras);
+    if (ex.vipSet) {
+      this.headExtras.add(buildVipHeadGear(ex.vipSet));
+      this.chestExtras.add(buildVipChestGear(ex.vipSet));
+    } else if (ex.headAccessories && !on.has('Helmet_Ojol')) {
+      for (const acc of ex.headAccessories) {
+        if (acc === 'shades') {
+          this.headExtras.add(buildShadesGroup());
+        } else if (acc === 'bandana' && !on.has('Hood')) {
+          this.headExtras.add(buildBandanaGroup(ex.headAccessoryColor ?? costume.accentColor));
+        } else if (acc === 'cap' && !on.has('Hood')) {
+          this.headExtras.add(buildStreetCapGroup(ex.headAccessoryColor ?? costume.torsoColor, costume.accentColor));
+        }
+      }
+    }
+
+    this.sweatLevel = -1;
+    this.setWear(0, this.rainWetness < 0 ? 0 : this.rainWetness, this.fatigueLevel);
+  }
+
+  private addGearPart(key: GearKey, obj: THREE.Object3D): void {
+    const list = this.gearParts.get(key);
+    if (list) list.push(obj);
+    else this.gearParts.set(key, [obj]);
+  }
+
+  private gearMaterialFor(mName: string): THREE.Material {
+    const g = this.gm;
+    if (mName.includes('Mat_LongSleeve')) return this.sleeveMat;
+    if (mName.includes('Mat_HelmetMain')) return g.helmet;
+    if (mName.includes('Mat_HelmetTrim')) return g.helmetTrim;
+    if (mName.includes('Mat_HelmetAccent')) return g.helmetAccent;
+    if (mName.includes('Mat_HelmetVisor')) return g.visor;
+    if (mName.includes('Mat_Hood')) return g.hood;
+    if (mName.includes('Mat_Collar')) return g.collar;
+    if (mName.includes('Mat_GearAccent')) return g.gearAccent;
+    if (mName.includes('Mat_GloveMain')) return g.glove;
+    if (mName.includes('Mat_GlovePad')) return g.glovePad;
+    if (mName.includes('Mat_HandWrap')) return g.wrap;
+    if (mName.includes('Mat_GoldMetal')) return g.gold;
+    if (mName.includes('Mat_Sash')) return g.sash;
+    if (mName.includes('Mat_CoatTail')) return g.coat;
+    return g.gearDark;
+  }
+
+  private clearGroup(g: THREE.Group): void {
+    while (g.children.length > 0) g.remove(g.children[0]);
+  }
+
+  public setBaseX(x: number): void {
+    this.baseX = x;
+    this.root.position.x = x + this.lungeOffset;
+  }
+
+  public getWorldX(): number {
+    return this.root.position.x;
+  }
+
+  public setWear(sweat: number, rainWetness: number, fatigue: number): void {
+    const s = THREE.MathUtils.clamp(sweat, 0, 1);
+    const r = THREE.MathUtils.clamp(rainWetness, 0, 1);
+    this.fatigueLevel = THREE.MathUtils.clamp(fatigue, 0, 1);
+
+    if (Math.abs(s - this.sweatLevel) < 0.05 && Math.abs(r - this.rainWetness) < 0.05) return;
+    this.sweatLevel = s;
+    this.rainWetness = r;
+
+    const damp = Math.min(1, s * 0.45 + r * 0.55);
+    const tint = 1 - damp * 0.18;
+    this.torsoMat.color.setRGB(tint, tint, tint);
+    this.sleeveMat.color.setRGB(tint, tint, tint);
+    this.pantsMat.color.setRGB(tint, tint, tint);
+  }
+
+  public setTelegraph(intensity: number): void {
+    this.telegraphGlow = THREE.MathUtils.clamp(intensity, 0, 1);
+    if (this.telegraphGlow > 0.02) {
+      this.torsoMat.emissive.setHex(0xb51818);
+      this.torsoMat.emissiveIntensity = this.telegraphGlow * 0.72;
+    } else {
+      this.torsoMat.emissive.setHex(0x000000);
+      this.torsoMat.emissiveIntensity = 0;
+    }
+  }
+
+  /**
+   * Triggers a physically contact-synced strike toward `opponentWorldX`.
+   * The fighter dynamically steps into true fist/foot contact range and invokes `onImpact(worldContactPoint)`
+   * at the EXACT impact frame (`impactT`) when the limb physically connects with the opponent!
+   */
+  public triggerStrike(
+    state: FighterAnimState,
+    opponentWorldX: number,
+    onImpact?: (contactWorldPos: THREE.Vector3) => void,
+    durationOverride?: number
+  ): void {
+    // If a previous strike had an unfired callback (super-fast typing combo!), fire it immediately so no damage/FX is dropped
+    if (this.pendingImpactCallback && !this.impactFired) {
+      const prevCb = this.pendingImpactCallback;
+      this.pendingImpactCallback = null;
+      this.impactFired = true;
+      prevCb(this.getStrikeEndEffectorWorld());
+    }
+
+    const spec = STRIKE_SPECS[state];
+    const dir = this.side === 'left' ? 1 : -1;
+
+    this.animState = state;
+    this.animTime = 0;
+    this.koSlamStage = 0;
+    this.animDuration = durationOverride ?? spec?.duration ?? 0.42;
+    this.activeImpactT = spec?.impactT ?? 0.32;
+    this.pendingImpactCallback = onImpact ?? null;
+    this.impactFired = false;
+
+    // Dynamically calculate exact step-in distance so fist/elbow/knee/foot PHYSICALLY TOUCHES opponent without body overlap!
+    const contactDist = spec?.contactDist ?? 0.82;
+    const idealWorldX = opponentWorldX - dir * contactDist;
+    const rawStep = idealWorldX - this.baseX;
+    // Allow realistic explosive closing step from wider neutral standoff (up to 1.45m)
+    this.strikeStepX = dir > 0 ? THREE.MathUtils.clamp(rawStep, 0.16, 1.45) : THREE.MathUtils.clamp(rawStep, -1.45, -0.16);
+    this.targetLunge = this.strikeStepX;
+  }
+
+  public triggerAnim(state: FighterAnimState, duration?: number): void {
+    // Flush pending strike callback if interrupted by hit/KO
+    if (this.pendingImpactCallback && !this.impactFired && state !== 'idle') {
+      this.pendingImpactCallback = null;
+      this.impactFired = true;
+    }
+
+    this.animState = state;
+    this.animTime = 0;
+    this.koSlamStage = 0;
+    this.pendingImpactCallback = null;
+    this.impactFired = true;
+
+    const defaults: Record<FighterAnimState, number> = {
+      idle: 1.0,
+      jab: 0.34,
+      cross: 0.42,
+      hook: 0.46,
+      elbow: 0.4,
+      lowkick: 0.46,
+      roundhouse: 0.54,
+      uppercut: 0.44,
+      body_hook: 0.42,
+      front_kick: 0.46,
+      backfist: 0.4,
+      knee_strike: 0.5,
+      overhand: 0.52,
+      spin_kick: 0.6,
+      dragon_upper: 0.62,
+      parry: 0.42,
+      parry_low: 0.44,
+      telegraph: 0.95,
+      telegraph_low: 0.95,
+      whiff: 0.44,
+      hit: 0.36,
+      hit_gut: 0.4,
+      hit_side: 0.38,
+      stagger: 0.6,
+      stagger_spin: 0.64,
+      ko: 1.5,
+      ko_launch: 1.75,
+      ko_spin: 1.7,
+      ko_crumple: 1.85,
+      ko_skid: 1.65,
+      victory: 2.2,
+      victory_roar: 2.4,
+      victory_brush: 2.4,
+    };
+    this.animDuration = duration ?? defaults[state];
+
+    const dir = this.side === 'left' ? 1 : -1;
+    if (state === 'hit' || state === 'hit_gut' || state === 'hit_side') {
+      this.targetLunge = -dir * 0.22;
+    } else if (state === 'stagger' || state === 'stagger_spin') {
+      this.targetLunge = -dir * 0.44;
+    } else if (state === 'whiff') {
+      this.targetLunge = dir * 0.22;
+    } else if (state === 'telegraph' || state === 'telegraph_low') {
+      this.targetLunge = -dir * 0.08;
+    } else if (state === 'ko_launch') {
+      this.targetLunge = -dir * 1.55;
+    } else if (state === 'ko_spin') {
+      this.targetLunge = -dir * 1.32;
+    } else if (state === 'ko_crumple') {
+      this.targetLunge = -dir * 0.48;
+    } else if (state === 'ko_skid') {
+      this.targetLunge = -dir * 1.68;
+    } else if (state === 'ko') {
+      this.targetLunge = -dir * 0.95;
+    } else {
+      this.targetLunge = 0;
+    }
+  }
+
+  public getStrikeEndEffectorWorld(): THREE.Vector3 {
+    const spec = STRIKE_SPECS[this.animState];
+    if (spec) {
+      const bone = this.bones.get(spec.endBone);
+      if (bone) {
+        this.root.updateMatrixWorld(true);
+        const v = new THREE.Vector3(spec.endOffset[0], spec.endOffset[1], spec.endOffset[2]);
+        bone.localToWorld(v);
+        return v;
+      }
+    }
+    return this.getImpactPointWorld();
+  }
+
+  public getImpactPointWorld(): THREE.Vector3 {
+    const headBone = this.bones.get('Head');
+    if (headBone) {
+      this.root.updateMatrixWorld(true);
+      const v = new THREE.Vector3(0, 0.05, 0.11);
+      headBone.localToWorld(v);
+      return v;
+    }
+    const v = new THREE.Vector3(0, 1.48, 0.11);
+    this.root.localToWorld(v);
+    return v;
+  }
+
+  public getMouthWorldPos(): THREE.Vector3 {
+    const headBone = this.bones.get('Head');
+    if (headBone) {
+      const v = new THREE.Vector3(0, 0.02, 0.12);
+      headBone.localToWorld(v);
+      return v;
+    }
+    const v = new THREE.Vector3(0, 1.54, 0.12);
+    this.root.localToWorld(v);
+    return v;
+  }
+
+  public getAnimState(): FighterAnimState {
+    return this.animState;
+  }
+
+  public hasPendingImpact(): boolean {
+    return Boolean(this.pendingImpactCallback) && !this.impactFired;
+  }
+
+  /**
+   * Zero-twist chained limb solver calibrated to fighter_base.glb's exact Blender bind pose!
+   * Swings each bone along the shortest arc from its rest orientation inside the CURRENT rotated parent,
+   * eliminating the 100°+ candy-wrapper axial twist at shoulders, elbows, hips, and knees.
+   */
+  private aimChainBone(
+    boneName: string,
+    parentCharQuat: THREE.Quaternion,
+    desiredCharDir: THREE.Vector3,
+    blendAlpha: number,
+    outCharQuat?: THREE.Quaternion
+  ): void {
+    const bone = this.bones.get(boneName);
+    const rest = this.restQuats.get(boneName);
+    if (!bone || !rest) return;
+    tmpRestCharQ.copy(parentCharQuat).multiply(rest);
+    tmpRestDir.copy(BONE_AXIS).applyQuaternion(tmpRestCharQ).normalize();
+    if (tmpRestDir.dot(desiredCharDir) < -0.999) {
+      tmpSwingQ.setFromAxisAngle(FALLBACK_AXIS, Math.PI);
+    } else {
+      tmpSwingQ.setFromUnitVectors(tmpRestDir, desiredCharDir);
+    }
+    tmpTargetQ.copy(tmpSwingQ).multiply(tmpRestCharQ);
+    tmpInvQ.copy(parentCharQuat).invert();
+    tmpLocalQ.copy(tmpInvQ).multiply(tmpTargetQ);
+    bone.quaternion.slerp(tmpLocalQ, blendAlpha);
+    if (outCharQuat) outCharQuat.copy(parentCharQuat).multiply(bone.quaternion);
+  }
+
+  /**
+   * Exact 2-bone analytical leg IK (Law of Cosines) so planted shoes stay 100% locked onto the asphalt
+   * at every crouch depth, weight shift, and punch step-in with anatomically exact knee tracking over the toes!
+   */
+  private solveGroundedLegIK(
+    sideSign: 1 | -1,
+    hipY: number,
+    hipZ: number,
+    hipsYaw: number,
+    footX: number,
+    footZ: number,
+    footYaw: number,
+    footLiftY: number,
+    outThigh: [number, number, number],
+    outShin: [number, number, number]
+  ): void {
+    // Rotate hip socket accurately with pelvis yaw (+Y rotation moves +X toward -Z)
+    const sockX = sideSign * 0.112 * Math.cos(hipsYaw);
+    const sockZ = hipZ - sideSign * 0.112 * Math.sin(hipsYaw);
+    ikHip.set(sockX, hipY - 0.02, sockZ);
+    ikAnkle.set(footX, ANKLE_GROUND_Y + Math.max(0, footLiftY), footZ);
+
+    ikDiff.subVectors(ikAnkle, ikHip);
+    const maxReach = L_THIGH + L_SHIN - 0.006;
+    const d = THREE.MathUtils.clamp(ikDiff.length(), 0.24, maxReach);
+    ikU.copy(ikDiff).normalize();
+
+    const cosAlpha = THREE.MathUtils.clamp(
+      (L_THIGH * L_THIGH + d * d - L_SHIN * L_SHIN) / (2 * L_THIGH * d),
+      -1,
+      1
+    );
+    const sinAlpha = Math.sqrt(Math.max(0, 1 - cosAlpha * cosAlpha));
+
+    // Knee tracks cleanly over each foot's toe direction (zero knock-knee / inward bow!)
+    const poleYaw = footYaw * 0.72 + sideSign * 0.08;
+    ikPole.set(Math.sin(poleYaw), 0, Math.cos(poleYaw));
+    ikFwd.copy(ikPole).addScaledVector(ikU, -ikPole.dot(ikU));
+    if (ikFwd.lengthSq() < 1e-5) ikFwd.set(0, 0, 1);
+    else ikFwd.normalize();
+
+    ikKnee
+      .copy(ikHip)
+      .addScaledVector(ikU, L_THIGH * cosAlpha)
+      .addScaledVector(ikFwd, L_THIGH * sinAlpha);
+
+    tmpDir.subVectors(ikKnee, ikHip).normalize();
+    outThigh[0] = tmpDir.x;
+    outThigh[1] = tmpDir.y;
+    outThigh[2] = tmpDir.z;
+
+    tmpDir.subVectors(ikAnkle, ikKnee).normalize();
+    outShin[0] = tmpDir.x;
+    outShin[1] = tmpDir.y;
+    outShin[2] = tmpDir.z;
+  }
+
+  /** Keeps planted feet level & flat on the asphalt instead of tilting awkwardly with shin angle. */
+  private levelFootBone(
+    boneName: string,
+    shinCharQuat: THREE.Quaternion,
+    footYaw: number,
+    heelLiftPitch: number,
+    blendAlpha: number
+  ): void {
+    const bone = this.bones.get(boneName);
+    const rest = this.restQuats.get(boneName);
+    if (!bone || !rest) return;
+    // In rest pose: ShinCharQ = REST_LEG_QUAT, FootCharQ = REST_LEG_QUAT * rest
+    tmpEuler.set(heelLiftPitch, footYaw, 0, 'YXZ');
+    tmpQuat.setFromEuler(tmpEuler);
+    tmpFootFlatQ.copy(tmpQuat).multiply(REST_LEG_QUAT).multiply(rest);
+    tmpInvQ.copy(shinCharQuat).invert();
+    tmpLocalQ.copy(tmpInvQ).multiply(tmpFootFlatQ);
+    bone.quaternion.slerp(tmpLocalQ, blendAlpha);
+  }
+
+  private setRelativeBone(
+    boneName: string,
+    parentCharQuat: THREE.Quaternion,
+    rx: number,
+    ry: number,
+    rz: number,
+    blendAlpha: number,
+    outCharQuat: THREE.Quaternion
+  ): void {
+    const bone = this.bones.get(boneName);
+    const rest = this.restQuats.get(boneName);
+    if (!bone || !rest) {
+      outCharQuat.copy(parentCharQuat);
+      return;
+    }
+    tmpEuler.set(rx, ry, rz, 'XYZ');
+    tmpQuat.setFromEuler(tmpEuler);
+    tmpLocalQ.copy(rest).multiply(tmpQuat);
+    bone.quaternion.slerp(tmpLocalQ, blendAlpha);
+    outCharQuat.copy(parentCharQuat).multiply(bone.quaternion);
+  }
+
+  public update(dt: number): void {
+    const breathRate = 2.6 + this.fatigueLevel * 3.4;
+    this.idleClock += dt;
+    this.animTime += dt;
+
+    const isKo = isKoAnimState(this.animState);
+    const isVictory = isVictoryAnimState(this.animState);
+    const isTelegraph = this.animState === 'telegraph' || this.animState === 'telegraph_low';
+    const strikeSpec = STRIKE_SPECS[this.animState];
+    const isStrike = Boolean(strikeSpec);
+
+    const t = Math.min(1, this.animTime / Math.max(0.01, this.animDuration));
+
+    // Kinetic footwork position curve:
+    // Strikes drive cleanly into exact physical contact by impactT, hold briefly through contact, then spring back!
+    if (isStrike) {
+      const impT = this.activeImpactT;
+      let stepCurve = 0;
+      if (t <= impT) {
+        stepCurve = easeOutCubic(t / Math.max(0.05, impT));
+      } else if (t <= impT + 0.16) {
+        stepCurve = 1.0 + Math.sin(((t - impT) / 0.16) * Math.PI) * 0.04;
+      } else {
+        stepCurve = 1 - smooth01((t - impT - 0.16) / Math.max(0.05, 1 - impT - 0.16));
+      }
+      const desiredLunge = this.strikeStepX * stepCurve;
+      const posAlpha = 1 - Math.exp(-32.0 * dt);
+      this.lungeOffset = THREE.MathUtils.lerp(this.lungeOffset, desiredLunge, posAlpha);
+    } else {
+      const lungeRate =
+        this.animState === 'ko_skid'
+          ? 9.0
+          : this.animState === 'ko_launch'
+            ? 6.4
+            : isKo
+              ? 5.2
+              : this.animState === 'idle'
+                ? 8.5
+                : 18.0;
+      const posAlpha = 1 - Math.exp(-lungeRate * dt);
+      this.lungeOffset = THREE.MathUtils.lerp(this.lungeOffset, this.targetLunge, posAlpha);
+    }
+    this.root.position.x = this.baseX + this.lungeOffset;
+
+    if (!this.glbLoaded) {
+      if (isStrike && !this.impactFired && t >= this.activeImpactT) {
+        this.impactFired = true;
+        const cb = this.pendingImpactCallback;
+        this.pendingImpactCallback = null;
+        cb?.(this.getImpactPointWorld());
+      }
+      return;
+    }
+
+    // Smooth martial-arts envelope synced directly to `impactT`:
+    // wind (0 .. impactT*0.48) -> explosive drive peaking RIGHT AT impactT -> smooth elastic follow-through!
+    const impT = this.activeImpactT;
+    const windEnd = impT * 0.52;
+    const wind = t < windEnd ? Math.sin((t / Math.max(0.01, windEnd)) * Math.PI) : 0;
+    let strike = 0;
+    if (t >= windEnd * 0.45 && t <= impT) {
+      strike = easeOutCubic((t - windEnd * 0.45) / Math.max(0.01, impT - windEnd * 0.45));
+    } else if (t > impT && t <= impT + 0.14) {
+      strike = 1.0; // crisp impact hold so the fist stays visibly planted on target during hitstop!
+    } else if (t > impT + 0.14) {
+      strike = 1 - smooth01((t - impT - 0.14) / Math.max(0.01, 1 - impT - 0.14));
+    }
+    const snap = Math.sin(t * Math.PI);
+
+    // =========================================================================
+    // 6 REALISTIC GROUNDED FIGHTING-GAME IDLE ANIMATIONS (2-Bone Leg IK + Phase Lag!)
+    // =========================================================================
+    const tClk = this.idleClock;
+    const breath = Math.sin(tClk * breathRate);
+    // Subtle periodic natural micro-flair every ~6.5s (quick glove-check / exhale / shoulder loosen)
+    const flairCycle = tClk % 6.8;
+    const microFlair = flairCycle > 5.4 && flairCycle < 6.4 ? Math.sin(((flairCycle - 5.4) / 1.0) * Math.PI) : 0;
+
+    const hipsBone = this.bones.get('Hips');
+    let targetHipY = this.restHipsPos.y - 0.042;
+    let targetHipZ = this.restHipsPos.z - 0.03;
+
+    // Right-handed +Y rotation: NEGATIVE yaw turns LEFT (+X) forward (+Z) and RIGHT (-X) back (-Z) (Orthodox stance!)
+    let hipsRx = 0.04;
+    let hipsRy = -0.24;
+    let hipsRz = 0;
+    let spineRx = 0.08 + breath * (0.015 + this.fatigueLevel * 0.022);
+    let spineRy = 0.08;
+    let spineRz = 0;
+    let chestRx = 0.04 + breath * 0.012;
+    let chestRy = 0.05;
+    let chestRz = 0;
+    let headRx = -0.04;
+    let headRy = -(hipsRy + spineRy + chestRy) * 0.88;
+    let headRz = 0;
+
+    let uaL: [number, number, number] = [0.22, -0.58, 0.78];
+    let faL: [number, number, number] = [-0.26, 0.82, 0.51];
+    let uaR: [number, number, number] = [-0.24, -0.64, 0.72];
+    let faR: [number, number, number] = [0.3, 0.85, 0.44];
+
+    // Grounded 2-bone IK foot targets in character space (+Z forward, +X left, -X right)
+    // Negative footRYaw turns rear right foot cleanly OUTWARD to the right (never pigeon-toed!)
+    let useLeftLegIK = true;
+    let useRightLegIK = true;
+    let footLX = 0.15;
+    let footLZ = 0.17;
+    let footLLift = 0;
+    let footRX = -0.16;
+    let footRZ = -0.14;
+    let footRLift = 0;
+    let footLYaw = 0.05;
+    let footRYaw = -0.34;
+    let footLPitch = 0;
+    let footRPitch = 0;
+
+    let thL: [number, number, number] = [0.04, -0.92, 0.38];
+    let shL: [number, number, number] = [0.02, -0.99, -0.1];
+    let thR: [number, number, number] = [-0.04, -0.94, -0.32];
+    let shR: [number, number, number] = [-0.02, -0.98, -0.18];
+
+    if (this.stance === 'boxer') {
+      // PRO BOXER: grounded weight transfer front-to-back, subtle rhythmic knee dip, high tight guard & head slip!
+      const w = Math.sin(tClk * (2.6 + this.fatigueLevel * 0.6));
+      const wLag = Math.sin(tClk * (2.6 + this.fatigueLevel * 0.6) - 0.35);
+      const kneePulse = Math.pow(0.5 + 0.5 * Math.sin(tClk * 5.2), 1.6);
+      targetHipY = this.restHipsPos.y - 0.048 + kneePulse * 0.016;
+      targetHipZ = this.restHipsPos.z - 0.03 + w * 0.038;
+      hipsRy = -0.26 - w * 0.04;
+      spineRx = 0.11 + breath * 0.018 + microFlair * 0.03;
+      spineRy = 0.1 + wLag * 0.06;
+      spineRz = wLag * 0.048;
+      headRx = 0.04; // chin tucked cleanly behind lead shoulder!
+      headRy = -(hipsRy + spineRy + chestRy) * 0.9;
+      headRz = -wLag * 0.04;
+      uaL = [0.18 + wLag * 0.04 - microFlair * 0.04, -0.56 + kneePulse * 0.04, 0.8 + microFlair * 0.04];
+      faL = [-0.3 - microFlair * 0.14, 0.86, 0.4];
+      uaR = [-0.2 + wLag * 0.04 + microFlair * 0.04, -0.62 - kneePulse * 0.03, 0.75];
+      faR = [0.34 + microFlair * 0.14, 0.88, 0.32];
+      footLX = 0.15; footLZ = 0.18; footLYaw = -0.04;
+      footRX = -0.16; footRZ = -0.14; footRYaw = -0.34;
+      footRLift = Math.max(0, w) * 0.016;
+      footRPitch = footRLift * 7;
+    } else if (this.stance === 'silat') {
+      // PENCAK SILAT: balanced athletic kuda-kuda with calm measured breathing & controlled forearm flow!
+      const flow = Math.sin(tClk * 1.45);
+      const flowLag = Math.sin(tClk * 1.45 - 0.45);
+      targetHipY = this.restHipsPos.y - 0.072 + breath * 0.01;
+      targetHipZ = this.restHipsPos.z - 0.035 + flow * 0.03;
+      hipsRy = -0.32 - flow * 0.04;
+      spineRx = 0.13 + breath * 0.016;
+      spineRy = 0.14 + flowLag * 0.05;
+      spineRz = -flowLag * 0.03;
+      headRx = -0.04;
+      headRy = -(hipsRy + spineRy + chestRy) * 0.92;
+      uaL = [0.22 + flowLag * 0.04, -0.44 + flow * 0.05, 0.87];
+      faL = [-0.2 + flow * 0.08, 0.62 + flowLag * 0.08, 0.75];
+      uaR = [-0.32, -0.74, 0.58];
+      faR = [0.54, 0.34 + flow * 0.05, 0.76];
+      footLX = 0.18; footLZ = 0.2; footLYaw = 0.1;
+      footRX = -0.19; footRZ = -0.16; footRYaw = -0.42;
+    } else if (this.stance === 'brawler') {
+      // STREET BRAWLER: heavy grounded stance, subtle arrogant weight shift, loose power-ready fists!
+      const rock = Math.sin(tClk * 1.35);
+      const rockLag = Math.sin(tClk * 1.35 - 0.4);
+      targetHipY = this.restHipsPos.y - 0.036 + breath * 0.01;
+      targetHipZ = this.restHipsPos.z - 0.025 + rock * 0.035;
+      hipsRy = -0.2 - rock * 0.04;
+      spineRx = 0.05 + breath * 0.022;
+      spineRy = 0.08 + rockLag * 0.06;
+      spineRz = rockLag * 0.04 + microFlair * 0.06;
+      chestRx = -0.03;
+      headRx = -0.06;
+      headRy = -(hipsRy + spineRy + chestRy) * 0.88 - microFlair * 0.12;
+      headRz = -rockLag * 0.04 + microFlair * 0.09;
+      uaL = [0.3, -0.72 + rockLag * 0.04, 0.62];
+      faL = [-0.22, 0.52 + rockLag * 0.05, 0.82];
+      uaR = [-0.36, -0.78 - rockLag * 0.04, 0.48];
+      faR = [0.24, 0.42 - rockLag * 0.04, 0.88];
+      footLX = 0.16; footLZ = 0.16; footLYaw = 0.08;
+      footRX = -0.17; footRZ = -0.13; footRYaw = -0.28;
+    } else if (this.stance === 'muaythai') {
+      // MUAY THAI (Nak Muay): calm tall proud balance, high forearm guard, subtle rhythmic lead foot tap!
+      const sway = Math.sin(tClk * 1.85);
+      const tapPhase = (tClk * 1.15) % 2.0;
+      const tap = tapPhase < 0.45 ? Math.sin((tapPhase / 0.45) * Math.PI) : 0;
+      targetHipY = this.restHipsPos.y - 0.032 + breath * 0.008;
+      targetHipZ = this.restHipsPos.z - 0.03 + sway * 0.025;
+      hipsRy = -0.16 - sway * 0.04;
+      spineRx = 0.04 + breath * 0.018;
+      spineRy = 0.06 + sway * 0.04;
+      headRy = -(hipsRy + spineRy + chestRy) * 0.88;
+      uaL = [0.22, -0.34 + sway * 0.05, 0.91];
+      faL = [-0.16, 0.78 - sway * 0.04, 0.6];
+      uaR = [-0.22, -0.42 - sway * 0.05, 0.88];
+      faR = [0.18, 0.82 + sway * 0.04, 0.54];
+      footLX = 0.14; footLZ = 0.17; footLYaw = 0.04;
+      footLLift = tap * 0.06;
+      footLPitch = -tap * 0.22;
+      footRX = -0.15; footRZ = -0.13; footRYaw = -0.28;
+    } else if (this.stance === 'karate') {
+      // KARATE MASTER: calm rock-solid grounded stance, razor-sharp focus, minimal wasted movement!
+      const pulse = Math.sin(tClk * 1.9);
+      targetHipY = this.restHipsPos.y - 0.064 + breath * 0.009;
+      targetHipZ = this.restHipsPos.z - 0.035 + pulse * 0.014;
+      hipsRy = -0.28;
+      spineRx = 0.09 + breath * 0.014;
+      spineRy = 0.12;
+      headRy = -(hipsRy + spineRy + chestRy) * 0.92;
+      uaL = [0.16, -0.44 + pulse * 0.025, 0.88];
+      faL = [-0.14, 0.62 + pulse * 0.03, 0.77];
+      uaR = [-0.32, -0.74, 0.24];
+      faR = [0.24, 0.28 + pulse * 0.02, 0.92];
+      footLX = 0.17; footLZ = 0.19; footLYaw = 0.06;
+      footRX = -0.18; footRZ = -0.15; footRYaw = -0.38;
+    } else if (this.stance === 'kickboxer') {
+      // KICKBOXER / TAEKWONDO: bladed athletic stance, crisp grounded weight-shift bounce!
+      const shift = Math.sin(tClk * 2.75);
+      const shiftLag = Math.sin(tClk * 2.75 - 0.32);
+      const bounce = Math.pow(0.5 + 0.5 * Math.sin(tClk * 5.5), 1.8);
+      targetHipY = this.restHipsPos.y - 0.046 + bounce * 0.02;
+      targetHipZ = this.restHipsPos.z - 0.03 + shift * 0.04;
+      hipsRy = -0.36 - shift * 0.05;
+      spineRx = 0.06 + breath * 0.016;
+      spineRy = 0.14 + shiftLag * 0.05;
+      headRy = -(hipsRy + spineRy + chestRy) * 0.92;
+      uaL = [0.22, -0.66 + bounce * 0.04, 0.72];
+      faL = [-0.2, 0.48 + shiftLag * 0.06, 0.85];
+      uaR = [-0.24, -0.54 + bounce * 0.04, 0.8];
+      faR = [0.34, 0.84, 0.42];
+      footLX = 0.16; footLZ = 0.19; footLYaw = -0.06;
+      footRX = -0.17; footRZ = -0.15; footRYaw = -0.44;
+      footLLift = Math.max(0, -shift) * 0.018;
+      footRLift = Math.max(0, shift) * 0.018;
+    }
+
+    // Helper: realistic punch step-in footwork via grounded 2-bone IK (lead foot steps forward, rear heel pivots!)
+    const applyStepInLegs = (driveAmt: number, deep = 1.0) => {
+      footLZ += driveAmt * 0.14 * deep;
+      footRZ -= driveAmt * 0.08 * deep;
+      footRLift = driveAmt * 0.03 * deep;
+      footRPitch = driveAmt * 0.3 * deep;
+    };
+
+    this.contactShadow.scale.setScalar(1.0);
+    this.contactShadow.position.x = 0;
+    (this.contactShadow.material as THREE.MeshBasicMaterial).opacity = 0.78;
+
+    const dir = this.side === 'left' ? 1 : -1;
+
+    switch (this.animState) {
+      case 'jab':
+        hipsRy += wind * 0.16 - strike * 0.32;
+        spineRy += wind * 0.22 - strike * 0.52;
+        chestRy += wind * 0.14 - strike * 0.34;
+        spineRx += strike * 0.15;
+        targetHipY -= strike * 0.045;
+        targetHipZ += strike * 0.09;
+        applyStepInLegs(strike, 0.75);
+        uaL = [
+          THREE.MathUtils.lerp(0.24, 0.0, strike),
+          THREE.MathUtils.lerp(-0.6, 0.12, strike),
+          THREE.MathUtils.lerp(0.76, 0.99, strike),
+        ];
+        faL = [
+          THREE.MathUtils.lerp(-0.26, -0.02, strike),
+          THREE.MathUtils.lerp(0.82, 0.1, strike),
+          THREE.MathUtils.lerp(0.52, 0.99, strike),
+        ];
+        // Right hand stays glued tight to chin!
+        uaR = [-0.24, -0.64, 0.72];
+        faR = [0.36, 0.86, 0.38];
+        break;
+
+      case 'cross':
+        // Full kinetic hip-to-shoulder torque straight right (+Ry drives right shoulder forward!)
+        hipsRy += -wind * 0.24 + strike * 0.64;
+        spineRy += -wind * 0.3 + strike * 0.72;
+        chestRy += -wind * 0.2 + strike * 0.48;
+        spineRx += strike * 0.2;
+        targetHipY -= wind * 0.045 + strike * 0.065;
+        targetHipZ += strike * 0.12;
+        applyStepInLegs(strike, 1.0);
+        uaR = [
+          THREE.MathUtils.lerp(-0.26, wind > strike ? -0.56 : 0.02, Math.max(wind, strike)),
+          THREE.MathUtils.lerp(-0.66, 0.14, strike),
+          THREE.MathUtils.lerp(0.7, wind > strike ? 0.18 : 0.99, Math.max(wind, strike)),
+        ];
+        faR = [
+          THREE.MathUtils.lerp(0.3, 0.02, strike),
+          THREE.MathUtils.lerp(0.85, 0.12, strike),
+          THREE.MathUtils.lerp(0.44, 0.99, strike),
+        ];
+        // Lead hand snaps back to protect jaw
+        uaL = [0.34, -0.72, 0.56];
+        faL = [-0.28, 0.88, 0.38];
+        break;
+
+      case 'uppercut': {
+        const dip = wind;
+        hipsRy += -dip * 0.28 + strike * 0.64;
+        spineRy += -dip * 0.26 + strike * 0.54;
+        spineRx += dip * 0.26 - strike * 0.2;
+        chestRx -= strike * 0.16;
+        targetHipY += -dip * 0.12 + strike * 0.09;
+        targetHipZ += strike * 0.1;
+        applyStepInLegs(Math.max(dip * 0.7, strike), 1.0);
+        uaR = [
+          THREE.MathUtils.lerp(-0.26, dip > strike ? -0.34 : -0.02, Math.max(dip, strike)),
+          THREE.MathUtils.lerp(-0.66, dip > strike ? -0.94 : 0.26, Math.max(dip, strike)),
+          THREE.MathUtils.lerp(0.7, dip > strike ? 0.12 : 0.96, Math.max(dip, strike)),
+        ];
+        faR = [
+          THREE.MathUtils.lerp(0.3, 0.04, Math.max(dip, strike)),
+          THREE.MathUtils.lerp(0.85, dip > strike ? 0.15 : 0.94, Math.max(dip, strike)),
+          THREE.MathUtils.lerp(0.44, dip > strike ? 0.88 : 0.42, Math.max(dip, strike)),
+        ];
+        uaL = [0.34, -0.72, 0.54];
+        faL = [-0.24, 0.88, 0.36];
+        break;
+      }
+
+      case 'body_hook': {
+        const dip = Math.max(wind, strike * 0.88);
+        hipsRy += wind * 0.24 - strike * 0.58;
+        spineRy += wind * 0.26 - strike * 0.66;
+        spineRx += 0.28 * dip;
+        spineRz += 0.22 * strike;
+        targetHipY -= 0.12 * dip;
+        targetHipZ += strike * 0.11;
+        applyStepInLegs(dip, 1.05);
+        uaL = [
+          THREE.MathUtils.lerp(0.24, wind > strike ? 0.82 : 0.08, Math.max(wind, strike)),
+          THREE.MathUtils.lerp(-0.6, -0.34, Math.max(wind, strike)),
+          THREE.MathUtils.lerp(0.76, wind > strike ? 0.28 : 0.94, Math.max(wind, strike)),
+        ];
+        faL = [
+          THREE.MathUtils.lerp(-0.26, -0.62, strike),
+          THREE.MathUtils.lerp(0.82, 0.14, strike),
+          THREE.MathUtils.lerp(0.52, 0.78, strike),
+        ];
+        uaR = [-0.32, -0.66, 0.64];
+        faR = [0.26, 0.9, 0.34];
+        break;
+      }
+
+      case 'front_kick': {
+        useLeftLegIK = false;
+        const chamber = wind;
+        const active = Math.max(chamber, strike);
+        spineRx -= 0.28 * strike;
+        hipsRx -= 0.14 * strike;
+        targetHipY += 0.04 * strike;
+        thL = [
+          THREE.MathUtils.lerp(0.1, 0.06, active),
+          THREE.MathUtils.lerp(-0.82, chamber > strike ? 0.38 : 0.22, active),
+          THREE.MathUtils.lerp(0.54, 0.96, active),
+        ];
+        shL = [
+          THREE.MathUtils.lerp(0.06, 0.04, active),
+          THREE.MathUtils.lerp(-0.97, chamber > strike ? -0.78 : 0.16, active),
+          THREE.MathUtils.lerp(-0.18, chamber > strike ? -0.32 : 0.98, active),
+        ];
+        thR = [-0.1, -0.96, -0.18];
+        shR = [-0.06, -0.98, -0.12];
+        uaL = [0.46, -0.58, 0.62];
+        uaR = [-0.42, -0.62, 0.62];
+        break;
+      }
+
+      case 'backfist': {
+        const whip = t < 0.18 ? 0 : Math.min(1, (t - 0.18) / Math.max(0.05, impT - 0.1));
+        const whipEase = easeOutCubic(whip);
+        const ret = t > impT + 0.18 ? smooth01((t - impT - 0.18) / Math.max(0.05, 1 - impT - 0.18)) : 0;
+        const active = (1 - ret) * (t < 0.18 ? t / 0.18 : 1);
+
+        hipsRy += wind * 0.3 - whipEase * 0.58 * (1 - ret);
+        spineRy += wind * 0.42 - whipEase * 0.78 * (1 - ret);
+        chestRy += wind * 0.26 - whipEase * 0.48 * (1 - ret);
+        targetHipY -= 0.05 * active;
+        targetHipZ += active * 0.09;
+        applyStepInLegs(active, 0.85);
+
+        const bx = THREE.MathUtils.lerp(-0.55, 0.58, whipEase);
+        const bz = THREE.MathUtils.lerp(0.75, 0.84, whipEase);
+        uaL = [
+          THREE.MathUtils.lerp(0.24, bx, active),
+          THREE.MathUtils.lerp(-0.6, 0.16, active),
+          THREE.MathUtils.lerp(0.76, bz, active),
+        ];
+        faL = [
+          THREE.MathUtils.lerp(-0.26, THREE.MathUtils.lerp(-0.82, 0.48, whipEase), active),
+          THREE.MathUtils.lerp(0.82, 0.14, active),
+          THREE.MathUtils.lerp(0.52, THREE.MathUtils.lerp(0.45, 0.88, whipEase), active),
+        ];
+        break;
+      }
+
+      case 'hook': {
+        const arcSweep = t < 0.18 ? 0 : Math.min(1, (t - 0.18) / Math.max(0.05, impT - 0.12));
+        const arcEase = easeOutCubic(arcSweep);
+        const ret = t > impT + 0.18 ? smooth01((t - impT - 0.18) / Math.max(0.05, 1 - impT - 0.18)) : 0;
+        const active = (1 - ret) * (t < 0.18 ? t / 0.18 : 1);
+
+        hipsRy += -wind * 0.36 + arcEase * 0.74 * (1 - ret);
+        spineRy += -wind * 0.42 + arcEase * 0.86 * (1 - ret);
+        chestRy += -wind * 0.28 + arcEase * 0.5 * (1 - ret);
+        targetHipY -= wind * 0.07 + active * 0.06;
+        targetHipZ += active * 0.11;
+        applyStepInLegs(active, 1.0);
+
+        const swingX = THREE.MathUtils.lerp(-0.92, 0.34, arcEase);
+        const swingZ = THREE.MathUtils.lerp(0.18, 0.95, arcEase);
+        uaR = [
+          THREE.MathUtils.lerp(-0.26, swingX, active),
+          THREE.MathUtils.lerp(-0.66, 0.08, active),
+          THREE.MathUtils.lerp(0.7, swingZ, active),
+        ];
+        faR = [
+          THREE.MathUtils.lerp(0.3, THREE.MathUtils.lerp(-0.15, 0.88, arcEase), active),
+          THREE.MathUtils.lerp(0.85, 0.14, active),
+          THREE.MathUtils.lerp(0.44, THREE.MathUtils.lerp(0.85, 0.48, arcEase), active),
+        ];
+        uaL = [0.34, -0.7, 0.58];
+        faL = [-0.28, 0.88, 0.38];
+        break;
+      }
+
+      case 'overhand': {
+        const arc = t < 0.18 ? 0 : Math.min(1, (t - 0.18) / Math.max(0.05, impT - 0.1));
+        const arcEase = easeOutCubic(arc);
+        const ret = t > impT + 0.18 ? smooth01((t - impT - 0.18) / Math.max(0.05, 1 - impT - 0.18)) : 0;
+        const active = (1 - ret) * (t < 0.18 ? t / 0.18 : 1);
+        const hop = t > 0.14 && t < 0.54 ? Math.sin(((t - 0.14) / 0.4) * Math.PI) : 0;
+
+        hipsRy += -wind * 0.4 + arcEase * 0.78 * (1 - ret);
+        spineRy += -wind * 0.46 + arcEase * 0.9 * (1 - ret);
+        spineRx += -wind * 0.12 + arcEase * 0.42 * (1 - ret);
+        spineRz += 0.28 * arcEase * (1 - ret);
+        targetHipY += -wind * 0.08 + hop * 0.14 - arcEase * 0.06 * (1 - ret);
+        targetHipZ += active * 0.14;
+        applyStepInLegs(active, 1.15);
+
+        const ox = THREE.MathUtils.lerp(-0.75, 0.18, arcEase);
+        const oy = THREE.MathUtils.lerp(0.78, -0.02, arcEase);
+        const oz = THREE.MathUtils.lerp(-0.15, 0.98, arcEase);
+        uaR = [
+          THREE.MathUtils.lerp(-0.26, ox, active),
+          THREE.MathUtils.lerp(-0.66, oy, active),
+          THREE.MathUtils.lerp(0.7, oz, active),
+        ];
+        faR = [
+          THREE.MathUtils.lerp(0.3, THREE.MathUtils.lerp(-0.25, 0.42, arcEase), active),
+          THREE.MathUtils.lerp(0.85, THREE.MathUtils.lerp(0.82, -0.12, arcEase), active),
+          THREE.MathUtils.lerp(0.44, THREE.MathUtils.lerp(0.42, 0.92, arcEase), active),
+        ];
+        uaL = [0.68, -0.48, 0.28];
+        faL = [0.42, -0.35, 0.72];
+        break;
+      }
+
+      case 'elbow':
+        hipsRy += wind * 0.2 - strike * 0.52;
+        spineRy += wind * 0.28 - strike * 0.78;
+        chestRy += wind * 0.18 - strike * 0.44;
+        targetHipY -= strike * 0.06;
+        targetHipZ += strike * 0.12;
+        applyStepInLegs(strike, 1.0);
+        uaL = [
+          THREE.MathUtils.lerp(0.24, -0.08, strike),
+          THREE.MathUtils.lerp(-0.6, 0.28, strike),
+          THREE.MathUtils.lerp(0.76, 0.96, strike),
+        ];
+        faL = [
+          THREE.MathUtils.lerp(-0.26, -0.92, strike),
+          THREE.MathUtils.lerp(0.82, 0.12, strike),
+          THREE.MathUtils.lerp(0.52, -0.35, strike),
+        ];
+        break;
+
+      case 'knee_strike': {
+        useLeftLegIK = false;
+        useRightLegIK = false;
+        const hop = t > 0.12 && t < 0.66 ? Math.sin(((t - 0.12) / 0.54) * Math.PI) : 0;
+        const thrust = strike;
+        targetHipY += -wind * 0.12 + hop * 0.28;
+        targetHipZ += thrust * 0.14;
+        spineRx -= 0.24 * thrust;
+        hipsRx -= 0.18 * thrust;
+        uaL = [
+          THREE.MathUtils.lerp(0.24, 0.16, thrust),
+          THREE.MathUtils.lerp(-0.6, 0.24, wind > thrust ? wind : thrust * 0.3),
+          THREE.MathUtils.lerp(0.76, 0.94, Math.max(wind, thrust)),
+        ];
+        faL = [
+          THREE.MathUtils.lerp(-0.26, -0.1, thrust),
+          THREE.MathUtils.lerp(0.82, -0.38, thrust),
+          THREE.MathUtils.lerp(0.52, 0.88, thrust),
+        ];
+        uaR = [
+          THREE.MathUtils.lerp(-0.26, -0.16, thrust),
+          THREE.MathUtils.lerp(-0.66, 0.24, wind > thrust ? wind : thrust * 0.3),
+          THREE.MathUtils.lerp(0.7, 0.94, Math.max(wind, thrust)),
+        ];
+        faR = [
+          THREE.MathUtils.lerp(0.3, 0.1, thrust),
+          THREE.MathUtils.lerp(0.85, -0.38, thrust),
+          THREE.MathUtils.lerp(0.44, 0.88, thrust),
+        ];
+        thR = [
+          THREE.MathUtils.lerp(-0.12, -0.04, thrust),
+          THREE.MathUtils.lerp(-0.86, 0.52, thrust),
+          THREE.MathUtils.lerp(-0.46, 0.88, thrust),
+        ];
+        shR = [
+          THREE.MathUtils.lerp(-0.08, -0.04, thrust),
+          THREE.MathUtils.lerp(-0.93, -0.68, thrust),
+          THREE.MathUtils.lerp(-0.34, -0.74, thrust),
+        ];
+        thL = [0.08, -0.94, -0.18 * hop + 0.35 * (1 - hop)];
+        shL = [0.05, -0.96, -0.25];
+        this.contactShadow.scale.setScalar(1 - hop * 0.34);
+        break;
+      }
+
+      case 'lowkick': {
+        useRightLegIK = false;
+        const chamber = wind;
+        spineRz = -0.26 * strike;
+        hipsRy += 0.56 * strike;
+        thR = [
+          THREE.MathUtils.lerp(-0.12, -0.24, Math.max(chamber, strike)),
+          THREE.MathUtils.lerp(-0.86, chamber > strike ? 0.15 : -0.12, Math.max(chamber, strike)),
+          THREE.MathUtils.lerp(-0.46, 0.96, Math.max(chamber, strike)),
+        ];
+        shR = [
+          THREE.MathUtils.lerp(-0.08, 0.16, strike),
+          THREE.MathUtils.lerp(-0.93, -0.14, strike),
+          THREE.MathUtils.lerp(-0.34, chamber > strike ? -0.55 : 0.96, Math.max(chamber, strike)),
+        ];
+        break;
+      }
+
+      case 'roundhouse': {
+        useRightLegIK = false;
+        const chamber = wind;
+        spineRz = -0.46 * Math.max(chamber * 0.6, strike);
+        spineRy -= 0.52 * strike;
+        targetHipY += 0.05 * strike;
+        thR = [
+          THREE.MathUtils.lerp(-0.12, -0.34, Math.max(chamber, strike)),
+          THREE.MathUtils.lerp(-0.86, 0.42, Math.max(chamber, strike)),
+          THREE.MathUtils.lerp(-0.46, 0.86, Math.max(chamber, strike)),
+        ];
+        shR = [
+          THREE.MathUtils.lerp(-0.08, 0.24, strike),
+          THREE.MathUtils.lerp(-0.93, chamber > strike ? -0.45 : 0.44, Math.max(chamber, strike)),
+          THREE.MathUtils.lerp(-0.34, chamber > strike ? -0.35 : 0.9, Math.max(chamber, strike)),
+        ];
+        uaL = [0.55, -0.45, 0.68];
+        uaR = [-0.62, -0.55, 0.45];
+        break;
+      }
+
+      case 'spin_kick': {
+        useLeftLegIK = false;
+        useRightLegIK = false;
+        const spinP = Math.min(1, t / 0.78);
+        const spinEase = spinP < 0.5 ? 2 * spinP * spinP : 1 - Math.pow(-2 * spinP + 2, 2) / 2;
+        const kickExtend = t > 0.2 && t < 0.66 ? Math.sin(((t - 0.2) / 0.46) * Math.PI) : 0;
+        const hop = t > 0.16 && t < 0.68 ? Math.sin(((t - 0.16) / 0.52) * Math.PI) : 0;
+
+        hipsRy = 0.36 - spinEase * Math.PI * 2;
+        spineRz = -0.36 * kickExtend;
+        spineRx = 0.22 * kickExtend;
+        targetHipY += hop * 0.18;
+
+        const kickAngle = hipsRy + Math.PI;
+        const kx = Math.sin(kickAngle) * 0.35;
+        const kz = Math.cos(kickAngle);
+        thR = [
+          THREE.MathUtils.lerp(-0.12, kx - 0.25, kickExtend),
+          THREE.MathUtils.lerp(-0.86, 0.4, kickExtend),
+          THREE.MathUtils.lerp(-0.46, Math.abs(kz) * 0.6 + 0.38, kickExtend),
+        ];
+        shR = [
+          THREE.MathUtils.lerp(-0.08, kx + 0.15, kickExtend),
+          THREE.MathUtils.lerp(-0.93, 0.44, kickExtend),
+          THREE.MathUtils.lerp(-0.34, 0.94, kickExtend),
+        ];
+        uaL = [0.65, -0.35, 0.65];
+        uaR = [-0.65, -0.35, -0.65];
+        this.contactShadow.scale.setScalar(1 - hop * 0.26);
+        break;
+      }
+
+      case 'dragon_upper': {
+        useLeftLegIK = false;
+        useRightLegIK = false;
+        const crouch = t < 0.2 ? Math.sin((t / 0.2) * Math.PI) : 0;
+        const leap = t > 0.16 && t < 0.78 ? Math.sin(((t - 0.16) / 0.62) * Math.PI) : 0;
+        const rise = strike;
+
+        targetHipY += -crouch * 0.16 + leap * 0.42;
+        hipsRy += -crouch * 0.36 + rise * 0.82;
+        spineRy += -crouch * 0.32 + rise * 0.68;
+        spineRx += crouch * 0.32 - rise * 0.28;
+        headRx -= rise * 0.25;
+
+        uaR = [
+          THREE.MathUtils.lerp(-0.26, crouch > rise ? -0.35 : -0.06, Math.max(crouch, rise)),
+          THREE.MathUtils.lerp(-0.66, crouch > rise ? -0.92 : 0.96, Math.max(crouch, rise)),
+          THREE.MathUtils.lerp(0.7, crouch > rise ? 0.15 : 0.38, Math.max(crouch, rise)),
+        ];
+        faR = [
+          THREE.MathUtils.lerp(0.3, -0.04, Math.max(crouch, rise)),
+          THREE.MathUtils.lerp(0.85, crouch > rise ? 0.1 : 0.99, Math.max(crouch, rise)),
+          THREE.MathUtils.lerp(0.44, crouch > rise ? 0.85 : 0.2, Math.max(crouch, rise)),
+        ];
+        uaL = [0.45, -0.78, 0.35];
+        faL = [-0.25, 0.55, 0.75];
+        thR = [
+          THREE.MathUtils.lerp(-0.12, -0.14, leap),
+          THREE.MathUtils.lerp(-0.86, 0.45, leap),
+          THREE.MathUtils.lerp(-0.46, 0.88, leap),
+        ];
+        shR = [
+          THREE.MathUtils.lerp(-0.08, -0.08, leap),
+          THREE.MathUtils.lerp(-0.93, -0.85, leap),
+          THREE.MathUtils.lerp(-0.34, -0.45, leap),
+        ];
+        thL = [0.1, -0.95, 0.15];
+        shL = [0.06, -0.98, -0.12];
+        this.contactShadow.scale.setScalar(1 - leap * 0.42);
+        (this.contactShadow.material as THREE.MeshBasicMaterial).opacity = 0.78 - leap * 0.32;
+        break;
+      }
+
+      case 'parry':
+        spineRy += -wind * 0.25 + strike * 0.62;
+        targetHipY -= strike * 0.08;
+        applyStepInLegs(strike, 0.85);
+        uaL = [
+          THREE.MathUtils.lerp(0.24, 0.1, strike),
+          THREE.MathUtils.lerp(-0.6, 0.18, strike),
+          THREE.MathUtils.lerp(0.76, 0.97, strike),
+        ];
+        faL = [
+          THREE.MathUtils.lerp(-0.26, -0.72, strike),
+          THREE.MathUtils.lerp(0.82, 0.62, strike),
+          THREE.MathUtils.lerp(0.52, 0.36, strike),
+        ];
+        break;
+
+      case 'parry_low':
+        hipsRy += -wind * 0.22 + strike * 0.54;
+        spineRy += -wind * 0.2 + strike * 0.7;
+        spineRx += 0.16 * strike;
+        targetHipY -= 0.12 * strike;
+        applyStepInLegs(strike, 0.95);
+        uaR = [
+          THREE.MathUtils.lerp(-0.26, 0.18, strike),
+          THREE.MathUtils.lerp(-0.66, -0.1, strike),
+          THREE.MathUtils.lerp(0.7, 0.96, strike),
+        ];
+        faR = [
+          THREE.MathUtils.lerp(0.3, 0.78, strike),
+          THREE.MathUtils.lerp(0.85, 0.45, strike),
+          THREE.MathUtils.lerp(0.44, 0.44, strike),
+        ];
+        uaL = [
+          THREE.MathUtils.lerp(0.24, 0.04, strike),
+          THREE.MathUtils.lerp(-0.6, 0.12, strike),
+          THREE.MathUtils.lerp(0.76, 0.98, strike),
+        ];
+        faL = [
+          THREE.MathUtils.lerp(-0.26, -0.06, strike),
+          THREE.MathUtils.lerp(0.82, 0.18, strike),
+          THREE.MathUtils.lerp(0.52, 0.96, strike),
+        ];
+        break;
+
+      case 'telegraph': {
+        const w = Math.min(1, t * 2.0);
+        const pulse = Math.sin(this.idleClock * 15) * 0.06;
+        targetHipY -= 0.09 * w;
+        spineRy += 0.54 * w;
+        hipsRy += 0.25 * w;
+        uaR = [-0.82, -0.28 + pulse, -0.48];
+        faR = [-0.35, 0.76, 0.54];
+        break;
+      }
+
+      case 'telegraph_low': {
+        const w = Math.min(1, t * 2.2);
+        const pulse = Math.sin(this.idleClock * 17) * 0.05;
+        targetHipY -= 0.17 * w;
+        spineRx += 0.26 * w;
+        spineRy -= 0.42 * w;
+        uaL = [0.68, -0.35 + pulse, 0.62];
+        faL = [0.35, 0.52, 0.78];
+        uaR = [-0.72, -0.58 - pulse, 0.25];
+        faR = [-0.25, 0.68, 0.68];
+        break;
+      }
+
+      case 'whiff':
+        spineRx += 0.38 * snap;
+        spineRy -= 0.42 * snap;
+        spineRz += 0.22 * snap;
+        targetHipY -= 0.08 * snap;
+        applyStepInLegs(snap * 0.6, 0.8);
+        uaR = [-0.15, -0.35, 0.92];
+        faR = [0.25, -0.2, 0.94];
+        uaL = [0.68, -0.58, 0.35];
+        faL = [0.55, -0.35, 0.72];
+        break;
+
+      case 'hit':
+        spineRx -= 0.36 * snap;
+        headRx -= 0.74 * Math.sin(Math.min(1, t * 1.45) * Math.PI);
+        targetHipY -= 0.05 * snap;
+        uaL = [0.52, -0.42, 0.72];
+        uaR = [-0.52, -0.42, 0.72];
+        break;
+
+      case 'hit_gut':
+        spineRx += 0.58 * snap;
+        chestRx += 0.24 * snap;
+        headRx += 0.38 * snap;
+        targetHipY -= 0.14 * snap;
+        uaL = [0.18, -0.82, 0.54];
+        faL = [-0.56, -0.32, 0.76];
+        uaR = [-0.18, -0.82, 0.54];
+        faR = [0.56, -0.32, 0.76];
+        break;
+
+      case 'hit_side':
+        spineRy -= 0.58 * snap;
+        spineRz += 0.34 * snap;
+        headRy -= 0.82 * Math.sin(Math.min(1, t * 1.4) * Math.PI);
+        headRz += 0.38 * snap;
+        targetHipY -= 0.06 * snap;
+        uaL = [0.68, -0.3, 0.62];
+        uaR = [-0.42, -0.68, 0.58];
+        break;
+
+      case 'stagger':
+        spineRx -= 0.54 * snap;
+        spineRz -= 0.28 * snap;
+        headRx -= 0.76 * snap;
+        targetHipY -= 0.07 * snap;
+        uaL = [0.78, -0.22, 0.56];
+        faL = [0.58, 0.44, 0.66];
+        uaR = [-0.78, -0.22, 0.56];
+        faR = [-0.58, 0.44, 0.66];
+        break;
+
+      case 'stagger_spin':
+        hipsRy -= 0.88 * snap;
+        spineRy -= 0.7 * snap;
+        spineRx -= 0.32 * snap;
+        spineRz += 0.28 * snap;
+        headRy -= 0.64 * snap;
+        targetHipY -= 0.1 * snap;
+        uaL = [0.85, -0.15, 0.48];
+        faL = [0.72, 0.35, 0.55];
+        uaR = [-0.85, -0.18, -0.42];
+        faR = [-0.75, 0.25, -0.58];
+        break;
+
+      case 'ko_launch': {
+        let hipY = 0.17;
+        if (t < 0.48) {
+          const p = t / 0.48;
+          const arc = Math.sin(p * Math.PI);
+          hipY = THREE.MathUtils.lerp(this.restHipsPos.y, 0.17, p * p) + arc * 0.58;
+        } else if (t < 0.74) {
+          if (this.koSlamStage < 1) {
+            this.koSlamStage = 1;
+            this.onGroundSlam?.(this.root.position.x - dir * 0.32, 1.3);
+          }
+          const bp = (t - 0.48) / 0.26;
+          hipY = 0.17 + Math.sin(bp * Math.PI) * 0.18;
+        } else {
+          if (this.koSlamStage < 2) {
+            this.koSlamStage = 2;
+            this.onGroundSlam?.(this.root.position.x - dir * 0.35, 0.55);
+          }
+          hipY = 0.17 + Math.sin(this.idleClock * 2.2) * 0.008;
+        }
+        const tilt = Math.min(1, t / 0.44);
+        const tiltEase = easeOutCubic(tilt);
+        const airborne = t < 0.48 ? Math.sin((t / 0.48) * Math.PI) : 0;
+
+        targetHipY = hipY;
+        targetHipZ = this.restHipsPos.z - 0.44 * tiltEase;
+        hipsRx = -1.52 * tiltEase - airborne * 0.22;
+        hipsRy = 0.2 * (1 - tiltEase);
+        hipsRz = 0.16 * tiltEase;
+        spineRx = -0.35 * airborne;
+        headRx = -0.82 * airborne - 0.22 * tiltEase;
+
+        uaL = [0.85, 0.45 * airborne + 0.08 * (1 - airborne), -0.35 - 0.3 * (1 - airborne)];
+        faL = [0.75, 0.55 * airborne, -0.55];
+        uaR = [-0.85, 0.45 * airborne + 0.08 * (1 - airborne), -0.35 - 0.3 * (1 - airborne)];
+        faR = [-0.75, 0.55 * airborne, -0.55];
+        thL = [0.22, 0.32 * airborne + 0.06, 0.94];
+        shL = [0.18, -0.45 * airborne + 0.02, 0.94];
+        thR = [-0.26, 0.42 * airborne + 0.08, 0.92];
+        shR = [-0.2, -0.38 * airborne + 0.02, 0.94];
+
+        const shadowScale = 1.0 - airborne * 0.42 + (1 - airborne) * 0.62 * tiltEase;
+        this.contactShadow.scale.set(shadowScale, Math.max(0.55, 0.95 - airborne * 0.35), 1);
+        this.contactShadow.position.x = -dir * 0.36 * tiltEase;
+        (this.contactShadow.material as THREE.MeshBasicMaterial).opacity = 0.78 - airborne * 0.38;
+        break;
+      }
+
+      case 'ko_spin': {
+        const spinT = Math.min(1, t / 0.56);
+        const spinEase = 1 - Math.pow(1 - spinT, 2.2);
+        const spinAngle = -spinEase * Math.PI * 1.65;
+        const fallT = t < 0.22 ? 0 : Math.min(1, (t - 0.22) / 0.42);
+        const fallEase = fallT * fallT;
+        const bounce = t >= 0.64 && t < 0.84 ? Math.sin(((t - 0.64) / 0.2) * Math.PI) * 0.12 : 0;
+
+        if (t >= 0.62 && this.koSlamStage < 1) {
+          this.koSlamStage = 1;
+          this.onGroundSlam?.(this.root.position.x - dir * 0.25, 1.2);
+        } else if (t >= 0.84 && this.koSlamStage < 2) {
+          this.koSlamStage = 2;
+          this.onGroundSlam?.(this.root.position.x - dir * 0.25, 0.45);
+        }
+
+        const airLift = t < 0.44 ? Math.sin((t / 0.44) * Math.PI) * 0.24 : 0;
+        targetHipY = THREE.MathUtils.lerp(this.restHipsPos.y, 0.18, fallEase) + airLift + bounce;
+        targetHipZ = this.restHipsPos.z - 0.32 * fallEase;
+
+        hipsRy = 0.36 + spinAngle;
+        hipsRx = -1.42 * fallEase;
+        hipsRz = 0.52 * fallEase;
+        spineRx = -0.25 * (1 - fallEase);
+        headRy = 0.65 * (1 - spinEase);
+
+        const cs = Math.cos(hipsRy);
+        const sn = Math.sin(hipsRy);
+        uaL = [cs * 0.88 - sn * 0.2, 0.22 * (1 - fallEase) + 0.04, -sn * 0.88 - cs * 0.2];
+        faL = [cs * 0.78 - sn * 0.45, 0.18 * (1 - fallEase), -sn * 0.78 - cs * 0.45];
+        uaR = [-cs * 0.88 - sn * 0.2, 0.22 * (1 - fallEase) + 0.04, sn * 0.88 - cs * 0.2];
+        faR = [-cs * 0.78 - sn * 0.45, 0.18 * (1 - fallEase), sn * 0.78 - cs * 0.45];
+        thL = [sn * 0.85 + cs * 0.25, -0.35 * (1 - fallEase) + 0.12, cs * 0.85 - sn * 0.25];
+        shL = [sn * 0.92 + cs * 0.15, -0.55 * (1 - fallEase) + 0.04, cs * 0.92 - sn * 0.15];
+        thR = [sn * 0.8 - cs * 0.3, -0.35 * (1 - fallEase) + 0.08, cs * 0.8 + sn * 0.3];
+        shR = [sn * 0.7 - cs * 0.35, -0.5 * (1 - fallEase) + 0.02, cs * 0.7 + sn * 0.35];
+
+        this.contactShadow.scale.set(1.48, 1.08, 1);
+        this.contactShadow.position.x = -dir * 0.22 * fallEase;
+        break;
+      }
+
+      case 'ko_crumple': {
+        if (t < 0.4) {
+          const p = t / 0.4;
+          const tremble = Math.sin(t * 58) * 0.03 * (1 - p * 0.4);
+          targetHipY = THREE.MathUtils.lerp(this.restHipsPos.y, 0.56, p * p);
+          hipsRx = 0.26 * p;
+          spineRx = 0.65 * p + tremble;
+          chestRx = 0.28 * p;
+          headRx = 0.48 * p;
+          uaL = [0.15, -0.82, 0.55];
+          faL = [-0.62, -0.35, 0.72];
+          uaR = [-0.15, -0.82, 0.55];
+          faR = [0.62, -0.35, 0.72];
+          thL = [0.16, -0.62, 0.76];
+          shL = [0.12, -0.78, -0.62];
+          thR = [-0.16, -0.62, 0.76];
+          shR = [-0.12, -0.78, -0.62];
+        } else if (t < 0.72) {
+          if (this.koSlamStage < 1) {
+            this.koSlamStage = 1;
+            this.onGroundSlam?.(this.root.position.x, 0.62);
+          }
+          const p = (t - 0.4) / 0.32;
+          const tilt = Math.pow(p, 2.2);
+          targetHipY = THREE.MathUtils.lerp(0.54, 0.42, tilt);
+          hipsRx = THREE.MathUtils.lerp(0.28, 0.62, tilt);
+          spineRx = THREE.MathUtils.lerp(0.68, 0.52, tilt);
+          headRx = 0.58;
+          uaL = [0.22, -0.86, 0.46];
+          faL = [-0.45, -0.58, 0.68];
+          uaR = [-0.22, -0.86, 0.46];
+          faR = [0.45, -0.58, 0.68];
+          thL = [0.16, -0.82, 0.54];
+          shL = [0.14, -0.18, -0.96];
+          thR = [-0.16, -0.82, 0.54];
+          shR = [-0.14, -0.18, -0.96];
+        } else {
+          const p = Math.min(1, (t - 0.72) / 0.24);
+          const ease = easeOutCubic(p);
+          if (p >= 0.72 && this.koSlamStage < 2) {
+            this.koSlamStage = 2;
+            this.onGroundSlam?.(this.root.position.x + dir * 0.26, 1.15);
+          }
+          targetHipY = THREE.MathUtils.lerp(0.42, 0.16, ease);
+          targetHipZ = this.restHipsPos.z + 0.34 * ease;
+          hipsRx = THREE.MathUtils.lerp(0.62, 1.48, ease);
+          hipsRz = 0.32 * ease;
+          spineRx = 0.24 * (1 - ease);
+          headRy = 0.52 * ease;
+          uaL = [0.76, -0.12, 0.64];
+          faL = [0.64, -0.04, 0.76];
+          uaR = [-0.72, -0.12, 0.68];
+          faR = [-0.52, -0.04, 0.84];
+          thL = [0.18, -0.14, -0.95];
+          shL = [0.22, -0.04, -0.96];
+          thR = [-0.22, -0.14, -0.94];
+          shR = [-0.18, -0.04, -0.96];
+          this.contactShadow.scale.set(1.52, 0.94, 1);
+          this.contactShadow.position.x = dir * 0.28 * ease;
+        }
+        break;
+      }
+
+      case 'ko_skid': {
+        const drop = Math.min(1, t / 0.34);
+        const dropEase = drop * drop;
+        const legWhip = t >= 0.28 && t < 0.68 ? Math.sin(((t - 0.28) / 0.4) * Math.PI) : 0;
+
+        if (t >= 0.33 && this.koSlamStage < 1) {
+          this.koSlamStage = 1;
+          this.onGroundSlam?.(this.root.position.x - dir * 0.2, 1.15);
+        } else if (t >= 0.64 && this.koSlamStage < 2) {
+          this.koSlamStage = 2;
+          this.onGroundSlam?.(this.root.position.x + dir * 0.22, 0.55);
+        }
+
+        targetHipY = THREE.MathUtils.lerp(this.restHipsPos.y, 0.16, dropEase);
+        targetHipZ = this.restHipsPos.z - 0.48 * dropEase;
+        hipsRx = -1.5 * dropEase;
+        hipsRy = 0.12 * (1 - dropEase);
+        spineRx = -0.18 * (1 - dropEase);
+        headRx = -0.55 * (1 - dropEase);
+
+        uaL = [0.58, 0.16 * (1 - dropEase), -0.8];
+        faL = [0.42, 0.06, -0.9];
+        uaR = [-0.58, 0.16 * (1 - dropEase), -0.8];
+        faR = [-0.42, 0.06, -0.9];
+        thL = [0.16, 0.08 + legWhip * 0.72, 0.96 - legWhip * 0.28];
+        shL = [0.14, 0.02 + legWhip * 0.58, 0.98 - legWhip * 0.22];
+        thR = [-0.2, 0.1 + legWhip * 0.8, 0.95 - legWhip * 0.32];
+        shR = [-0.16, 0.02 + legWhip * 0.68, 0.98 - legWhip * 0.26];
+
+        this.contactShadow.scale.set(1.62, 0.92, 1);
+        this.contactShadow.position.x = -dir * 0.38 * dropEase;
+        break;
+      }
+
+      case 'ko': {
+        const fall = Math.min(1, t * 1.45);
+        const ease = easeOutCubic(fall);
+        if (fall >= 0.78 && this.koSlamStage < 1) {
+          this.koSlamStage = 1;
+          this.onGroundSlam?.(this.root.position.x - dir * 0.34, 1.0);
+        }
+        targetHipY = THREE.MathUtils.lerp(this.restHipsPos.y, 0.17, ease);
+        targetHipZ = this.restHipsPos.z - 0.36 * ease;
+        hipsRx = -1.48 * ease;
+        hipsRy = 0.18 * (1 - ease);
+        hipsRz = 0.14 * ease;
+        uaL = [0.85, 0.1, -0.45];
+        faL = [0.7, 0.0, -0.65];
+        uaR = [-0.85, 0.1, -0.45];
+        faR = [-0.7, 0.0, -0.65];
+        thL = [0.18, 0.08, 0.96];
+        shL = [0.14, 0.0, 0.98];
+        thR = [-0.22, 0.12, 0.95];
+        shR = [-0.18, 0.0, 0.98];
+        this.contactShadow.scale.set(1.55, 0.92, 1);
+        this.contactShadow.position.x = -dir * 0.34;
+        break;
+      }
+
+      case 'victory': {
+        const lift = Math.min(1, t * 2.5);
+        targetHipY = this.restHipsPos.y + Math.sin(this.idleClock * 2.5) * 0.015;
+        spineRx = -0.08 * lift;
+        uaR = [-0.35, 0.9, 0.2];
+        faR = [-0.15, 0.98, 0.12];
+        uaL = [0.35, -0.88, 0.25];
+        faL = [0.22, -0.92, 0.3];
+        break;
+      }
+
+      case 'victory_roar': {
+        const lift = Math.min(1, t * 2.4);
+        const pulse = Math.sin(this.idleClock * 4.5) * 0.04;
+        targetHipY = this.restHipsPos.y + 0.03 * lift + pulse * 0.35;
+        spineRx = -0.18 * lift;
+        chestRx = -0.12 * lift;
+        headRx = -0.32 * lift;
+        uaR = [-0.62, 0.78 + pulse, 0.12];
+        faR = [-0.34, 0.94, 0.18];
+        uaL = [0.62, 0.78 + pulse, 0.12];
+        faL = [0.34, 0.94, 0.18];
+        thL = [0.22, -0.88, 0.38];
+        thR = [-0.22, -0.88, -0.38];
+        break;
+      }
+
+      case 'victory_brush': {
+        const settle = Math.min(1, t * 2.2);
+        const flick = Math.sin(this.idleClock * 4.2) * 0.16;
+        targetHipY = this.restHipsPos.y + Math.sin(this.idleClock * 2.0) * 0.01;
+        hipsRy = 0.58 * settle;
+        spineRx = -0.1 * settle;
+        spineRy = -0.25 * settle;
+        headRy = -0.32 * settle;
+        headRx = -0.08 * settle;
+        uaL = [0.38, -0.88, 0.14];
+        faL = [-0.12, -0.78, 0.56];
+        uaR = [-0.32, -0.34, 0.86];
+        faR = [0.68 + flick, 0.62, 0.38];
+        break;
+      }
+    }
+
+    // Disable grounded IK during KO falls where legs fly airborne/sprawl on asphalt
+    if (isKo) {
+      useLeftLegIK = false;
+      useRightLegIK = false;
+    }
+
+    // Solve exact 2-bone grounded leg IK so planted feet stay 100% locked onto the asphalt!
+    if (useLeftLegIK) {
+      this.solveGroundedLegIK(1, targetHipY, targetHipZ, hipsRy, footLX, footLZ, footLYaw, footLLift, thL, shL);
+    }
+    if (useRightLegIK) {
+      this.solveGroundedLegIK(-1, targetHipY, targetHipZ, hipsRy, footRX, footRZ, footRYaw, footRLift, thR, shR);
+    }
+
+    const boneSpeed =
+      this.animState === 'spin_kick' || this.animState === 'ko_spin'
+        ? 26.0
+        : isStrike
+          ? 24.0
+          : isKo
+            ? 13.0
+            : this.animState === 'idle'
+              ? 10.5
+              : 16.0;
+    const boneAlpha = 1 - Math.exp(-boneSpeed * dt);
+
+    if (hipsBone) {
+      hipsBone.position.y = THREE.MathUtils.lerp(hipsBone.position.y, targetHipY, boneAlpha);
+      hipsBone.position.z = THREE.MathUtils.lerp(hipsBone.position.z, targetHipZ, boneAlpha);
+    }
+
+    const idQ = tmpTargetQ.identity();
+    this.setRelativeBone('Hips', idQ, hipsRx, hipsRy, hipsRz, boneAlpha, qHips);
+    this.setRelativeBone('Spine', qHips, spineRx, spineRy, spineRz, boneAlpha, qSpine);
+    this.setRelativeBone('Chest', qSpine, chestRx, chestRy, chestRz, boneAlpha, qChest);
+    this.setRelativeBone('Head', qChest, headRx, headRy, headRz, boneAlpha, tmpQuat);
+
+    // Subtle natural clavicle follow so shoulders round smoothly with forward/upward arm movement
+    const shLFwd = Math.max(0, uaL[2]) * 0.14;
+    const shLUp = Math.max(0, uaL[1] + 0.45) * 0.12;
+    const shRFwd = Math.max(0, uaR[2]) * 0.14;
+    const shRUp = Math.max(0, uaR[1] + 0.45) * 0.12;
+    this.setRelativeBone('Shoulder_L', qChest, shLUp, 0, -shLFwd, boneAlpha, qShL);
+    this.setRelativeBone('Shoulder_R', qChest, shRUp, 0, shRFwd, boneAlpha, qShR);
+
+    // Zero-twist chained limb solver: 0.0° axial twist at shoulders, elbows, hips & knees!
+    tmpDir.set(uaL[0], uaL[1], uaL[2]).normalize();
+    this.aimChainBone('UpperArm_L', qShL, tmpDir, boneAlpha, qUaL);
+    tmpDir.set(faL[0], faL[1], faL[2]).normalize();
+    this.aimChainBone('Forearm_L', qUaL, tmpDir, boneAlpha);
+
+    tmpDir.set(uaR[0], uaR[1], uaR[2]).normalize();
+    this.aimChainBone('UpperArm_R', qShR, tmpDir, boneAlpha, qUaR);
+    tmpDir.set(faR[0], faR[1], faR[2]).normalize();
+    this.aimChainBone('Forearm_R', qUaR, tmpDir, boneAlpha);
+
+    tmpDir.set(thL[0], thL[1], thL[2]).normalize();
+    this.aimChainBone('Thigh_L', qHips, tmpDir, boneAlpha, qThL);
+    tmpDir.set(shL[0], shL[1], shL[2]).normalize();
+    this.aimChainBone('Shin_L', qThL, tmpDir, boneAlpha, qShLOut);
+    if (useLeftLegIK) {
+      this.levelFootBone('Foot_L', qShLOut, footLYaw, footLPitch, boneAlpha);
+    } else {
+      const fL = this.bones.get('Foot_L');
+      const fLR = this.restQuats.get('Foot_L');
+      if (fL && fLR) fL.quaternion.slerp(fLR, boneAlpha);
+    }
+
+    tmpDir.set(thR[0], thR[1], thR[2]).normalize();
+    this.aimChainBone('Thigh_R', qHips, tmpDir, boneAlpha, qThR);
+    tmpDir.set(shR[0], shR[1], shR[2]).normalize();
+    this.aimChainBone('Shin_R', qThR, tmpDir, boneAlpha, qShROut);
+    if (useRightLegIK) {
+      this.levelFootBone('Foot_R', qShROut, footRYaw, footRPitch, boneAlpha);
+    } else {
+      const fR = this.bones.get('Foot_R');
+      const fRR = this.restQuats.get('Foot_R');
+      if (fR && fRR) fR.quaternion.slerp(fRR, boneAlpha);
+    }
+
+    // Fire true-contact impact callback RIGHT WHEN the posed limb physically reaches opponent!
+    if (isStrike && !this.impactFired && t >= this.activeImpactT) {
+      this.impactFired = true;
+      const cb = this.pendingImpactCallback;
+      this.pendingImpactCallback = null;
+      if (cb) {
+        cb(this.getStrikeEndEffectorWorld());
+      }
+    }
+
+    // Smoothly return to idle after non-looping action completes
+    if (
+      this.animState !== 'idle' &&
+      !isKo &&
+      !isTelegraph &&
+      !isVictory &&
+      this.animTime >= this.animDuration
+    ) {
+      this.animState = 'idle';
+      this.animTime = 0;
+      this.targetLunge = 0;
+    }
+  }
+}

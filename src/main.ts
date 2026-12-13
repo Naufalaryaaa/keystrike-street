@@ -1,0 +1,1250 @@
+import * as THREE from 'three';
+import './styles.css';
+import {
+  CustomCostumeData,
+  customDataToCostume,
+  getCostumeById,
+  sanitizeCustomCostume,
+} from './data/costumes';
+import {
+  createPvpOpponentStage,
+  GameMode,
+  OpponentStage,
+  STREET_LADDER,
+  TimeOfDay,
+  WeatherMode,
+} from './data/stages';
+import { WordLang } from './data/words';
+import { HitFxTheme, verifyRedeemCode } from './data/monetization';
+import {
+  applyRedeemReward,
+  AudioMode,
+  CameraStyle,
+  evaluateMilestones,
+  FontTheme,
+  GraphicsQuality,
+  loadProfile,
+  saveProfile,
+} from './core/persistence';
+import {
+  profileToLeaderboardEntry,
+  upsertFriendLeaderboardEntry,
+} from './core/leaderboard';
+import { StreetStage } from './world/StreetStage';
+import { StreetParticles } from './world/Particles';
+import { FighterAnimState, FighterRig, isKoAnimState } from './fighters/FighterRig';
+import { TypingCombatEngine } from './combat/TypingCombatEngine';
+import { StreetAudio } from './audio/StreetAudio';
+import { CameraRig } from './core/CameraRig';
+import { GameUI } from './ui/GameUI';
+import { OnlinePvpManager, PvpFighterPayload } from './net/OnlinePvpManager';
+
+const canvas = document.getElementById('scene-canvas') as HTMLCanvasElement;
+const uiRoot = document.getElementById('ui-root') as HTMLElement;
+const hitVignette = document.getElementById('hit-vignette') as HTMLElement;
+
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: false,
+  powerPreference: 'high-performance',
+  stencil: false,
+});
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.BasicShadowMap;
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+const cameraRig = new CameraRig(canvas);
+const stage = new StreetStage(scene, renderer);
+const particles = new StreetParticles(scene);
+const audio = new StreetAudio();
+const combat = new TypingCombatEngine();
+const pvp = new OnlinePvpManager();
+
+const profile = loadProfile();
+
+function applyGraphicsQuality(quality: GraphicsQuality): void {
+  const nativeDpr = window.devicePixelRatio || 1;
+  if (quality === 'fast') {
+    renderer.setPixelRatio(Math.min(nativeDpr, 0.78));
+    renderer.shadowMap.enabled = false;
+    stage.setShadowSettings(false, 512);
+    stage.setCrowdDensity('medium');
+    particles.setDensity(0.35);
+  } else if (quality === 'balanced') {
+    renderer.setPixelRatio(Math.min(nativeDpr, 1.0));
+    renderer.shadowMap.enabled = true;
+    stage.setShadowSettings(true, 512);
+    stage.setCrowdDensity('full');
+    particles.setDensity(0.7);
+  } else {
+    renderer.setPixelRatio(Math.min(nativeDpr, 1.35));
+    renderer.shadowMap.enabled = true;
+    stage.setShadowSettings(true, 1024);
+    stage.setCrowdDensity('full');
+    particles.setDensity(1.0);
+  }
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+function applyWeather(weather: WeatherMode): void {
+  stage.setWeather(weather);
+  particles.setWeather(weather);
+  audio.setWeather(weather);
+}
+
+function applyFontTheme(font: FontTheme): void {
+  document.documentElement.dataset.font = font;
+}
+
+stage.onLightningFlash = () => {
+  audio.playDistantThunder();
+};
+
+applyGraphicsQuality(profile.graphicsQuality);
+applyFontTheme(profile.fontTheme);
+cameraRig.setStyle(profile.cameraStyle);
+stage.setTimeOfDay(profile.preferredTime);
+particles.setTimeOfDay(profile.preferredTime);
+particles.setShowBlood(profile.showBlood);
+particles.setHitFxTheme(profile.hitFxTheme);
+audio.setTimeOfDay(profile.preferredTime);
+applyWeather(profile.weather);
+audio.setAudioMode(profile.audioMode);
+audio.setVolumes(profile.masterVolume, profile.sfxVolume, profile.ambienceVolume);
+combat.setLanguage(profile.lang);
+combat.setPreferredTime(profile.preferredTime);
+
+function getEquippedCostume() {
+  return getCostumeById(profile.equippedCostume, profile.customCostumes);
+}
+
+function buildLocalPvpPayload(): PvpFighterPayload {
+  const outfit = getEquippedCostume();
+  return {
+    name: profile.playerName,
+    skinTone: profile.skinTone,
+    hairStyle: profile.hairStyle,
+    hairColor: profile.hairColor,
+    stance: profile.stance,
+    costume: outfit,
+    leaderboard: profileToLeaderboardEntry(profile, outfit.name),
+  };
+}
+
+const playerFighter = new FighterRig({
+  side: 'left',
+  costume: getEquippedCostume(),
+  skinTone: profile.skinTone,
+  hairStyle: profile.hairStyle,
+  hairColor: profile.hairColor,
+  stance: profile.stance,
+});
+playerFighter.setBaseX(-0.78);
+scene.add(playerFighter.root);
+
+function handleFighterGroundSlam(worldX: number, intensity: number): void {
+  particles.emitKoGroundSlam(worldX, 0, intensity);
+  audio.playGroundSlam(intensity);
+  stage.addPuddleRipple(worldX, 0, Math.min(1.2, intensity));
+  cameraRig.addTrauma(0.42 * intensity);
+  stage.exciteCrowd(1.0);
+  if (intensity >= 1.0) {
+    stage.triggerShutterRattle(worldX, 0.9);
+  }
+}
+
+playerFighter.onGroundSlam = handleFighterGroundSlam;
+
+let enemyFighter = createEnemyFighter(STREET_LADDER[0]);
+scene.add(enemyFighter.root);
+
+function createEnemyFighter(op: OpponentStage, customPvpPayload?: PvpFighterPayload): FighterRig {
+  const stance =
+    customPvpPayload?.stance ??
+    op.stance ??
+    (op.gimmick === 'silat' ? 'silat' : op.gimmick === 'brawler' ? 'brawler' : 'boxer');
+  const rig = new FighterRig({
+    side: 'right',
+    costume: customPvpPayload?.costume ?? getCostumeById(op.costumeId),
+    skinTone: customPvpPayload?.skinTone ?? op.skinTone,
+    hairStyle: customPvpPayload?.hairStyle ?? op.hairStyle,
+    hairColor: customPvpPayload?.hairColor ?? op.hairColor,
+    heightScale: op.heightScale,
+    buildScale: op.buildScale,
+    stance,
+  });
+  rig.setBaseX(0.78);
+  rig.onGroundSlam = handleFighterGroundSlam;
+  return rig;
+}
+
+function swapEnemyFighter(op: OpponentStage, customPvpPayload?: PvpFighterPayload): void {
+  scene.remove(enemyFighter.root);
+  enemyFighter = createEnemyFighter(op, customPvpPayload);
+  scene.add(enemyFighter.root);
+}
+
+let hitStopTimer = 0;
+let slowMoTimer = 0;
+let slowMoDuration = 1.0;
+let slowMoMinScale = 1.0;
+let breathTimer = 0;
+let currentMode: GameMode = 'ladder';
+let currentStageIndex = 0;
+let lastResultSnapshot = combat.getSnapshot();
+let hitFlashTimeout = 0;
+let victoryDelayTimeout = 0;
+let resultModalTimeout = 0;
+let activePvpOpponent: PvpFighterPayload | null = null;
+let pendingKoEvent: {
+  playerWonRound: boolean;
+  matchOver: boolean;
+  playerWonMatch: boolean;
+} | null = null;
+
+const lightStrikes: FighterAnimState[] = [
+  'jab',
+  'cross',
+  'elbow',
+  'lowkick',
+  'uppercut',
+  'body_hook',
+  'front_kick',
+  'backfist',
+];
+const heavyStrikes: FighterAnimState[] = [
+  'hook',
+  'roundhouse',
+  'overhand',
+  'knee_strike',
+  'spin_kick',
+  'uppercut',
+];
+const finisherStrikes: FighterAnimState[] = [
+  'dragon_upper',
+  'spin_kick',
+  'overhand',
+  'knee_strike',
+  'roundhouse',
+];
+const parryMoves: FighterAnimState[] = ['parry', 'parry_low'];
+const koAnims: FighterAnimState[] = ['ko_launch', 'ko_spin', 'ko_crumple', 'ko_skid'];
+const victoryPoses: FighterAnimState[] = ['victory', 'victory_roar', 'victory_brush'];
+
+let lastPlayerStrike: FighterAnimState = 'jab';
+let lastEnemyStrike: FighterAnimState = 'hook';
+let lastParryMove: FighterAnimState = 'parry';
+let lastKoAnim: FighterAnimState = 'ko';
+let lastVictoryPose: FighterAnimState = 'victory';
+let lastKillingBlow: FighterAnimState = 'cross';
+
+function pickVariedAnim(pool: FighterAnimState[], avoid: FighterAnimState): FighterAnimState {
+  if (pool.length <= 1) return pool[0];
+  const candidates = pool.filter((a) => a !== avoid);
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+function getMatchedReaction(attack: FighterAnimState, heavy: boolean): FighterAnimState {
+  if (heavy) {
+    if (
+      attack === 'hook' ||
+      attack === 'backfist' ||
+      attack === 'roundhouse' ||
+      attack === 'spin_kick' ||
+      attack === 'overhand'
+    ) {
+      return 'stagger_spin';
+    }
+    return 'stagger';
+  }
+  if (
+    attack === 'body_hook' ||
+    attack === 'front_kick' ||
+    attack === 'knee_strike' ||
+    attack === 'lowkick'
+  ) {
+    return 'hit_gut';
+  }
+  if (attack === 'hook' || attack === 'backfist' || attack === 'roundhouse' || attack === 'spin_kick') {
+    return 'hit_side';
+  }
+  return 'hit';
+}
+
+function pickDramaticKoAnim(killingBlow: FighterAnimState): FighterAnimState {
+  let preferred: FighterAnimState;
+  if (
+    killingBlow === 'dragon_upper' ||
+    killingBlow === 'uppercut' ||
+    killingBlow === 'overhand'
+  ) {
+    preferred = 'ko_launch';
+  } else if (
+    killingBlow === 'spin_kick' ||
+    killingBlow === 'roundhouse' ||
+    killingBlow === 'hook' ||
+    killingBlow === 'backfist'
+  ) {
+    preferred = 'ko_spin';
+  } else if (
+    killingBlow === 'knee_strike' ||
+    killingBlow === 'body_hook' ||
+    killingBlow === 'front_kick' ||
+    killingBlow === 'lowkick'
+  ) {
+    preferred = 'ko_crumple';
+  } else {
+    preferred = 'ko_skid';
+  }
+  const chosen = preferred !== lastKoAnim ? preferred : pickVariedAnim(koAnims, lastKoAnim);
+  lastKoAnim = chosen;
+  return chosen;
+}
+
+function clearKoTimeouts(): void {
+  window.clearTimeout(victoryDelayTimeout);
+  window.clearTimeout(resultModalTimeout);
+  pendingKoEvent = null;
+}
+
+function executeKoSequence(
+  ev: { playerWonRound: boolean; matchOver: boolean; playerWonMatch: boolean },
+  contactPos?: THREE.Vector3
+): void {
+  clearKoTimeouts();
+  enemyFighter.setTelegraph(0);
+  audio.playImpact('ko');
+  audio.playShutterRattle();
+  flashHitVignette(true);
+  stage.triggerShutterRattle(ev.playerWonRound ? 2.5 : -2.5, 1.45);
+  stage.exciteCrowd(1.0);
+
+  hitStopTimer = 0.155;
+  startSlowMo(ev.matchOver ? 2.15 : 1.55, ev.matchOver ? 0.19 : 0.24);
+  cameraRig.addTrauma(0.98);
+  cameraRig.triggerFocusPush(1.2);
+  cameraRig.triggerActionBeat('ko_impact');
+
+  const koAnim = pickDramaticKoAnim(lastKillingBlow);
+  const vPose = pickVariedAnim(victoryPoses, lastVictoryPose);
+  lastVictoryPose = vPose;
+
+  if (ev.playerWonRound) {
+    enemyFighter.triggerAnim(koAnim);
+    victoryDelayTimeout = window.setTimeout(() => {
+      if (ui.getView() === 'fight') playerFighter.triggerAnim(vPose, 2.5);
+    }, 1050);
+    particles.emitImpactSpray(contactPos ?? enemyFighter.getImpactPointWorld(), 1, 34, 1.7, 'finisher');
+    particles.emitFootScuff(enemyFighter.root.position.x, 0, 14);
+  } else {
+    playerFighter.triggerAnim(koAnim);
+    victoryDelayTimeout = window.setTimeout(() => {
+      if (ui.getView() === 'fight') enemyFighter.triggerAnim(vPose, 2.5);
+    }, 1050);
+    particles.emitImpactSpray(contactPos ?? playerFighter.getImpactPointWorld(), -1, 28, 1.55, 'player_hit');
+    particles.emitFootScuff(playerFighter.root.position.x, 0, 14);
+  }
+
+  if (ev.matchOver) {
+    const snap = combat.getSnapshot();
+    lastResultSnapshot = snap;
+    const unlocked = evaluateMilestones(profile, {
+      won: ev.playerWonMatch,
+      stageIndex: snap.stage.stageIndex,
+      timeOfDay: snap.stage.timeOfDay,
+      wpm: snap.wpm,
+      accuracy: snap.accuracy,
+      maxCombo: snap.maxCombo,
+      perfectParries: snap.perfectParries,
+      lostARound: snap.lostARound,
+      endlessWave: snap.mode === 'endless' ? snap.endlessWave : undefined,
+      isPvp: snap.mode === 'pvp',
+    });
+    if (snap.mode === 'pvp' && pvp.isConnected()) {
+      pvp.setLocalFighter(buildLocalPvpPayload());
+      pvp.setInMatch(false);
+    }
+    ui.setLastMatchUnlocks(unlocked);
+    for (const id of unlocked) {
+      ui.showToast('COSTUME UNLOCKED', getCostumeById(id).name);
+    }
+
+    cameraRig.setMode('ko_replay', ev.playerWonMatch ? 0.95 : -0.95);
+    resultModalTimeout = window.setTimeout(() => {
+      if (ui.getView() === 'fight') ui.showMatchResult(lastResultSnapshot);
+    }, 1850);
+  }
+}
+
+function startSlowMo(duration: number, minScale: number): void {
+  slowMoDuration = Math.max(0.05, duration);
+  slowMoTimer = slowMoDuration;
+  slowMoMinScale = minScale;
+}
+
+function flashHitVignette(isKo = false): void {
+  hitVignette.classList.remove('flash', 'ko-flash');
+  hitVignette.classList.add(isKo ? 'ko-flash' : 'flash');
+  window.clearTimeout(hitFlashTimeout);
+  hitFlashTimeout = window.setTimeout(
+    () => hitVignette.classList.remove('flash', 'ko-flash'),
+    isKo ? 135 : 160
+  );
+}
+
+function applyStageEnvironment(time: TimeOfDay, weather: WeatherMode = profile.weather): void {
+  stage.setTimeOfDay(time);
+  particles.setTimeOfDay(time);
+  audio.setTimeOfDay(time);
+  applyWeather(weather);
+}
+
+function syncPvpHpToPeer(): void {
+  if (currentMode !== 'pvp' || !pvp.isConnected()) return;
+  const s = combat.getSnapshot();
+  pvp.send({
+    type: 'hp_sync',
+    hp: s.playerHp,
+    maxHp: s.playerMaxHp,
+    wpm: s.wpm,
+    combo: s.comboWords,
+    roundsWon: s.playerRoundsWon,
+  });
+}
+
+function launchPvpMatch(lang: WordLang, timeOfDay: TimeOfDay, weather: WeatherMode = profile.weather): void {
+  const opp = pvp.getStatus().opponent;
+  if (!opp) return;
+  activePvpOpponent = opp;
+  ui.closeSettings();
+  ui.closeLeaderboard();
+  ui.closeSupport();
+  audio.unlock();
+  (document.activeElement as HTMLElement | null)?.blur?.();
+
+  currentMode = 'pvp';
+  pvp.setInMatch(true);
+  ui.setLastMatchUnlocks([]);
+  playerFighter.applyCostume(getEquippedCostume());
+  playerFighter.setAppearance({
+    skinTone: profile.skinTone,
+    hairStyle: profile.hairStyle,
+    hairColor: profile.hairColor,
+    stance: profile.stance,
+  });
+  enemyFighter.root.visible = true;
+
+  const oppStage = createPvpOpponentStage(
+    opp.name,
+    timeOfDay,
+    opp.costume.id,
+    opp.skinTone,
+    opp.hairStyle,
+    opp.hairColor
+  );
+  combat.startPvpMatch(oppStage, lang);
+  const snap = combat.getSnapshot();
+  applyStageEnvironment(timeOfDay, weather);
+  swapEnemyFighter(oppStage, opp);
+  cameraRig.setMode('fight');
+  ui.mountFightHud(snap, profile, audio.isMuted());
+  syncPvpHpToPeer();
+}
+
+const ui = new GameUI(uiRoot, {
+  onStartMatch: (mode, stageIdx) => {
+    if (mode === 'ladder' && stageIdx > 0 && !profile.defeatedStages.includes(stageIdx - 1)) {
+      ui.showToast('STAGE LOCKED', `Kalahkan Stage ${stageIdx} terlebih dahulu!`);
+      return;
+    }
+    ui.closeSettings();
+    ui.closeLeaderboard();
+    ui.closeSupport();
+    audio.unlock();
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    currentMode = mode;
+    currentStageIndex = stageIdx;
+    activePvpOpponent = null;
+    ui.setLastMatchUnlocks([]);
+    playerFighter.applyCostume(getEquippedCostume());
+    enemyFighter.root.visible = true;
+    combat.startMatch(mode, stageIdx, mode === 'ladder' ? undefined : profile.preferredTime);
+    const snap = combat.getSnapshot();
+    applyStageEnvironment(snap.stage.timeOfDay);
+    swapEnemyFighter(snap.stage);
+    cameraRig.setMode('fight');
+    ui.mountFightHud(snap, profile, audio.isMuted());
+  },
+  onPreviewStage: (stageIdx) => {
+    const st = STREET_LADDER[Math.max(0, Math.min(STREET_LADDER.length - 1, stageIdx))];
+    if (!st) return;
+    applyStageEnvironment(st.timeOfDay);
+    swapEnemyFighter(st);
+  },
+  onOpenLocker: () => {
+    ui.closeSettings();
+    ui.closeLeaderboard();
+    ui.closeSupport();
+    audio.unlock();
+    combat.stop();
+    enemyFighter.root.visible = false;
+    playerFighter.triggerAnim('idle');
+    const rainWet = profile.weather === 'storm' ? 0.9 : profile.weather === 'rain' ? 0.55 : 0;
+    playerFighter.setWear(0.05, rainWet, 0);
+    applyStageEnvironment(profile.preferredTime, profile.weather);
+    cameraRig.setMode('locker');
+    ui.renderLocker(profile);
+  },
+  onCloseLocker: () => {
+    playerFighter.applyCostume(getEquippedCostume());
+    enemyFighter.root.visible = true;
+    cameraRig.setMode('menu');
+    ui.renderMenu(profile, audio.isMuted());
+    if (pvp.isConnected()) pvp.setLocalFighter(buildLocalPvpPayload());
+  },
+  onPreviewCostume: (costumeId) => {
+    playerFighter.applyCostume(getCostumeById(costumeId, profile.customCostumes));
+  },
+  onPreviewCustomDraft: (draft: CustomCostumeData) => {
+    const clean = sanitizeCustomCostume(draft, profile.unlockedCostumes);
+    playerFighter.applyCostume(customDataToCostume(clean));
+  },
+  onSaveCustomCostume: (draft: CustomCostumeData, equipNow: boolean) => {
+    const clean = sanitizeCustomCostume(draft, profile.unlockedCostumes);
+    const idx = profile.customCostumes.findIndex((c) => c.id === clean.id);
+    if (idx >= 0) profile.customCostumes[idx] = clean;
+    else profile.customCostumes.push(clean);
+    if (equipNow) profile.equippedCostume = clean.id;
+    saveProfile(profile);
+    playerFighter.applyCostume(customDataToCostume(clean));
+    ui.showToast('CUSTOM FIT SAVED', clean.name || 'Custom Street Fit');
+    if (pvp.isConnected()) pvp.setLocalFighter(buildLocalPvpPayload());
+  },
+  onEquipCostume: (costumeId) => {
+    const isCustom = profile.customCostumes.some((c) => c.id === costumeId);
+    if (!isCustom && !profile.unlockedCostumes.includes(costumeId)) return;
+    profile.equippedCostume = costumeId;
+    saveProfile(profile);
+    const c = getEquippedCostume();
+    playerFighter.applyCostume(c);
+    ui.showToast('OUTFIT EQUIPPED', c.name);
+    ui.renderLocker(profile);
+    if (pvp.isConnected()) pvp.setLocalFighter(buildLocalPvpPayload());
+  },
+  onUpdateAppearance: (patch) => {
+    if (patch.playerName !== undefined) profile.playerName = patch.playerName;
+    if (patch.skinTone !== undefined) profile.skinTone = patch.skinTone;
+    if (patch.hairStyle !== undefined) profile.hairStyle = patch.hairStyle;
+    if (patch.hairColor !== undefined) profile.hairColor = patch.hairColor;
+    if (patch.stance !== undefined) profile.stance = patch.stance;
+    saveProfile(profile);
+    playerFighter.setAppearance({
+      skinTone: profile.skinTone,
+      hairStyle: profile.hairStyle,
+      hairColor: profile.hairColor,
+      stance: profile.stance,
+    });
+    if (ui.getView() === 'menu') ui.renderMenu(profile, audio.isMuted());
+    if (pvp.isConnected()) pvp.setLocalFighter(buildLocalPvpPayload());
+  },
+  onChangeTimeOfDay: (time) => {
+    profile.preferredTime = time;
+    saveProfile(profile);
+    combat.setPreferredTime(time);
+    applyStageEnvironment(time, profile.weather);
+    if (ui.getView() === 'locker') ui.renderLocker(profile);
+    else if (ui.getView() === 'menu') ui.renderMenu(profile, audio.isMuted());
+    ui.syncSettings(profile, audio.isMuted());
+  },
+  onChangeWeather: (weather: WeatherMode) => {
+    profile.weather = weather;
+    saveProfile(profile);
+    applyWeather(weather);
+    if (ui.getView() === 'locker') {
+      const rainWet = weather === 'storm' ? 0.9 : weather === 'rain' ? 0.55 : 0;
+      playerFighter.setWear(0.05, rainWet, 0);
+      ui.renderLocker(profile);
+    } else if (ui.getView() === 'menu') {
+      ui.renderMenu(profile, audio.isMuted());
+    }
+    ui.syncSettings(profile, audio.isMuted());
+  },
+  onChangeFontTheme: (font: FontTheme) => {
+    profile.fontTheme = font;
+    saveProfile(profile);
+    applyFontTheme(font);
+    ui.syncSettings(profile, audio.isMuted());
+  },
+  onChangeHitFxTheme: (theme: HitFxTheme) => {
+    if (theme !== 'classic' && !profile.isSupporter) return;
+    profile.hitFxTheme = theme;
+    saveProfile(profile);
+    particles.setHitFxTheme(theme);
+    ui.syncSettings(profile, audio.isMuted());
+  },
+  onRedeemCode: async (code: string) => {
+    const res = await verifyRedeemCode(code, profile.redeemedCodes);
+    if (!res.ok || !res.reward) {
+      return { ok: false, message: res.message };
+    }
+    const newlyUnlocked = applyRedeemReward(profile, res.reward);
+    if (res.reward.grantsSupporter && profile.hitFxTheme === 'classic') {
+      profile.hitFxTheme = 'gold';
+      saveProfile(profile);
+      particles.setHitFxTheme('gold');
+    }
+    ui.showToast(res.reward.title, res.reward.description);
+    for (const id of newlyUnlocked) {
+      ui.showToast('OUTFIT UNLOCKED', getCostumeById(id).name);
+    }
+    if (ui.getView() === 'locker') ui.renderLocker(profile);
+    else if (ui.getView() === 'menu') ui.renderMenu(profile, audio.isMuted());
+    ui.syncSettings(profile, audio.isMuted());
+    if (pvp.isConnected()) pvp.setLocalFighter(buildLocalPvpPayload());
+    return { ok: true, message: res.message };
+  },
+  onChangeLang: (lang: WordLang) => {
+    profile.lang = lang;
+    saveProfile(profile);
+    combat.setLanguage(lang);
+    if (ui.getView() === 'menu') ui.renderMenu(profile, audio.isMuted());
+    else if (ui.getView() === 'fight') ui.updateFightHud(combat.getSnapshot(), audio.isMuted());
+    ui.syncSettings(profile, audio.isMuted());
+  },
+  onChangeAudioMode: (mode: AudioMode) => {
+    profile.audioMode = mode;
+    saveProfile(profile);
+    audio.setAudioMode(mode);
+    if (ui.getView() === 'menu') ui.renderMenu(profile, audio.isMuted());
+    ui.syncSettings(profile, audio.isMuted());
+  },
+  onChangeVolume: (channel, value) => {
+    audio.unlock();
+    if (channel === 'master') profile.masterVolume = value;
+    else if (channel === 'sfx') profile.sfxVolume = value;
+    else profile.ambienceVolume = value;
+    saveProfile(profile);
+    audio.setVolumes(profile.masterVolume, profile.sfxVolume, profile.ambienceVolume);
+  },
+  onChangeQuality: (quality: GraphicsQuality) => {
+    profile.graphicsQuality = quality;
+    saveProfile(profile);
+    applyGraphicsQuality(quality);
+    if (ui.getView() === 'menu') ui.renderMenu(profile, audio.isMuted());
+    ui.syncSettings(profile, audio.isMuted());
+  },
+  onChangeCameraStyle: (style: CameraStyle) => {
+    profile.cameraStyle = style;
+    saveProfile(profile);
+    cameraRig.setStyle(style);
+    if (ui.getView() === 'menu') ui.renderMenu(profile, audio.isMuted());
+    ui.syncSettings(profile, audio.isMuted());
+  },
+  onChangeShowFps: (show: boolean) => {
+    profile.showFps = show;
+    saveProfile(profile);
+    ui.setShowFps(show);
+    ui.syncSettings(profile, audio.isMuted());
+  },
+  onChangeShowBlood: (show: boolean) => {
+    profile.showBlood = show;
+    saveProfile(profile);
+    particles.setShowBlood(show);
+    ui.syncSettings(profile, audio.isMuted());
+  },
+  onToggleMute: () => {
+    audio.unlock();
+    audio.setMuted(!audio.isMuted());
+    if (ui.getView() === 'fight') ui.updateFightHud(combat.getSnapshot(), audio.isMuted());
+    ui.syncSettings(profile, audio.isMuted());
+  },
+  onTogglePause: () => {
+    togglePause();
+  },
+  onReturnMenu: () => {
+    ui.closeSettings();
+    clearKoTimeouts();
+    particles.clearBloodDecals();
+    combat.stop();
+    pvp.setInMatch(false);
+    slowMoTimer = 0;
+    slowMoMinScale = 1;
+    enemyFighter.root.visible = true;
+    playerFighter.triggerAnim('idle');
+    enemyFighter.triggerAnim('idle');
+    playerFighter.applyCostume(getEquippedCostume());
+    applyStageEnvironment(profile.preferredTime);
+    cameraRig.setMode('menu');
+    ui.renderMenu(profile, audio.isMuted());
+  },
+  onNextStage: () => {
+    clearKoTimeouts();
+    const nextIdx = Math.min(STREET_LADDER.length - 1, currentStageIndex + 1);
+    currentStageIndex = nextIdx;
+    ui.setLastMatchUnlocks([]);
+    combat.startMatch('ladder', nextIdx);
+    const snap = combat.getSnapshot();
+    applyStageEnvironment(snap.stage.timeOfDay);
+    swapEnemyFighter(snap.stage);
+    cameraRig.setMode('fight');
+    ui.mountFightHud(snap, profile, audio.isMuted());
+  },
+  onRematch: () => {
+    clearKoTimeouts();
+    if (currentMode === 'pvp') {
+      if (pvp.isConnected()) {
+        pvp.send({ type: 'rematch_request' });
+        if (pvp.getStatus().role === 'host') {
+          pvp.send({
+            type: 'start_match',
+            lang: profile.lang,
+            timeOfDay: profile.preferredTime,
+            weather: profile.weather,
+          });
+          launchPvpMatch(profile.lang, profile.preferredTime, profile.weather);
+        } else {
+          ui.showToast('REMATCH SENT', 'Waiting for host to restart duel...');
+        }
+      }
+      return;
+    }
+    ui.setLastMatchUnlocks([]);
+    combat.startMatch(
+      currentMode,
+      currentStageIndex,
+      currentMode === 'ladder' ? undefined : profile.preferredTime
+    );
+    const snap = combat.getSnapshot();
+    applyStageEnvironment(snap.stage.timeOfDay);
+    swapEnemyFighter(snap.stage);
+    cameraRig.setMode('fight');
+    ui.mountFightHud(snap, profile, audio.isMuted());
+  },
+  onEnterPhotoMode: () => {
+    cameraRig.setMode('photo_mode', lastResultSnapshot.playerWonMatch ? 0.65 : -0.65);
+    ui.renderPhotoModeHud(lastResultSnapshot, profile);
+  },
+  onExitPhotoMode: () => {
+    cameraRig.setMode('ko_replay', lastResultSnapshot.playerWonMatch ? 0.65 : -0.65);
+    ui.mountFightHud(lastResultSnapshot, profile, audio.isMuted());
+    ui.showMatchResult(lastResultSnapshot);
+  },
+  onPvpCreateRoom: () => {
+    audio.unlock();
+    pvp.createRoom(buildLocalPvpPayload());
+  },
+  onPvpJoinRoom: (code: string) => {
+    audio.unlock();
+    pvp.joinRoom(code, buildLocalPvpPayload());
+  },
+  onPvpStartMatch: () => {
+    if (!pvp.isConnected()) return;
+    pvp.send({
+      type: 'start_match',
+      lang: profile.lang,
+      timeOfDay: profile.preferredTime,
+      weather: profile.weather,
+    });
+    launchPvpMatch(profile.lang, profile.preferredTime, profile.weather);
+  },
+  onPvpDisconnect: () => {
+    pvp.disconnect(true);
+    activePvpOpponent = null;
+    if (ui.getView() === 'menu') ui.renderMenu(profile, audio.isMuted());
+  },
+});
+
+// Check URL for ?room=XXXXX invite link!
+const urlRoom = new URLSearchParams(window.location.search).get('room');
+if (urlRoom && urlRoom.trim().length >= 4) {
+  ui.setInitialPvpCode(urlRoom);
+}
+
+pvp.onStatusChange((st) => {
+  ui.updatePvpStatus(st);
+  if (st.opponent) {
+    upsertFriendLeaderboardEntry(st.opponent.leaderboard);
+    // Live preview your friend right across from you in the Menu arena!
+    if (ui.getView() === 'menu') {
+      const previewStage = createPvpOpponentStage(
+        st.opponent.name,
+        profile.preferredTime,
+        st.opponent.costume.id,
+        st.opponent.skinTone,
+        st.opponent.hairStyle,
+        st.opponent.hairColor
+      );
+      swapEnemyFighter(previewStage, st.opponent);
+    }
+  }
+});
+
+pvp.onPacket((pkt) => {
+  if (pkt.type === 'hello') {
+    upsertFriendLeaderboardEntry(pkt.fighter.leaderboard);
+    ui.showToast('FRIEND CONNECTED', `${pkt.fighter.name} joined your street arena!`);
+    return;
+  }
+
+  if (pkt.type === 'start_match') {
+    launchPvpMatch(pkt.lang, pkt.timeOfDay, pkt.weather ?? profile.weather);
+    return;
+  }
+
+  if (pkt.type === 'rematch_request') {
+    if (pvp.getStatus().role === 'host') {
+      pvp.send({
+        type: 'start_match',
+        lang: profile.lang,
+        timeOfDay: profile.preferredTime,
+        weather: profile.weather,
+      });
+      launchPvpMatch(profile.lang, profile.preferredTime, profile.weather);
+    } else {
+      ui.showToast('REMATCH', 'Host is starting a rematch!');
+    }
+    return;
+  }
+
+  if (currentMode !== 'pvp' || !combat.getSnapshot().active) return;
+
+  if (pkt.type === 'hp_sync') {
+    combat.syncPvpEnemyHp(pkt.hp);
+    return;
+  }
+
+  if (pkt.type === 'typo') {
+    enemyFighter.triggerAnim('whiff', 0.34);
+    particles.emitFootScuff(enemyFighter.root.position.x, 0, 5);
+    return;
+  }
+
+  if (pkt.type === 'attack') {
+    lastEnemyStrike = pkt.anim;
+    lastKillingBlow = pkt.anim;
+    const res = combat.receivePvpIncomingAttack(pkt.kind, pkt.damage);
+    if (!res.triggeredParry) {
+      // Immediate true-contact strike from friend!
+      enemyFighter.triggerStrike(pkt.anim, playerFighter.getWorldX(), (contactPos) => {
+        if (!isKoAnimState(playerFighter.getAnimState())) {
+          playerFighter.triggerAnim(getMatchedReaction(pkt.anim, pkt.kind !== 'light'), 0.44);
+        }
+        audio.triggerMuffledPlayerHit();
+        hitStopTimer = pkt.kind === 'light' ? 0.036 : 0.068;
+        cameraRig.addTrauma(pkt.kind === 'light' ? 0.34 : 0.72);
+        cameraRig.triggerActionBeat('player_hit');
+        flashHitVignette(false);
+        particles.emitImpactSpray(contactPos, -1, pkt.kind === 'light' ? 10 : 18, 1.15, 'player_hit');
+        particles.emitFootScuff(playerFighter.root.position.x, 0, 6);
+        stage.addPuddleRipple(playerFighter.root.position.x, 0, 0.85);
+      });
+      syncPvpHpToPeer();
+      if (res.localKo) {
+        pvp.send({ type: 'round_lost', killingBlow: pkt.anim });
+      }
+    }
+    return;
+  }
+
+  if (pkt.type === 'parry_counter') {
+    lastEnemyStrike = pkt.anim;
+    lastKillingBlow = pkt.anim;
+    const localKo = combat.receivePvpParryCounter(pkt.damage);
+    enemyFighter.triggerStrike(pkt.anim, playerFighter.getWorldX(), (contactPos) => {
+      if (!isKoAnimState(playerFighter.getAnimState())) {
+        playerFighter.triggerAnim('stagger_spin', 0.65);
+      }
+      audio.playParryDeflect();
+      hitStopTimer = 0.075;
+      cameraRig.addTrauma(0.68);
+      flashHitVignette(false);
+      particles.emitImpactSpray(contactPos, -1, 20, 1.25, 'parry');
+    });
+    syncPvpHpToPeer();
+    if (localKo) {
+      pvp.send({ type: 'round_lost', killingBlow: pkt.anim });
+    }
+    return;
+  }
+
+  if (pkt.type === 'round_lost') {
+    lastKillingBlow = pkt.killingBlow;
+    combat.receivePvpEnemyRoundLost();
+  }
+});
+
+combat.onEvent((ev) => {
+  switch (ev.type) {
+    case 'stage_ready':
+      clearKoTimeouts();
+      particles.clearBloodDecals();
+      applyStageEnvironment(ev.stage.timeOfDay);
+      swapEnemyFighter(ev.stage, currentMode === 'pvp' ? activePvpOpponent ?? undefined : undefined);
+      playerFighter.triggerAnim('idle');
+      enemyFighter.triggerAnim('idle');
+      enemyFighter.setTelegraph(0);
+      slowMoTimer = 0;
+      slowMoMinScale = 1.0;
+      cameraRig.setMode('fight');
+      audio.playRoundBell();
+      stage.exciteCrowd(0.65);
+      if (currentMode === 'pvp') syncPvpHpToPeer();
+      break;
+
+    case 'keystroke':
+      audio.playKeystroke(ev.combo, ev.isParry);
+      break;
+
+    case 'typo':
+      audio.playTypoWhiff();
+      playerFighter.triggerAnim('whiff', 0.36);
+      cameraRig.addTrauma(0.24);
+      ui.triggerTypoShake();
+      particles.emitFootScuff(playerFighter.root.position.x, 0, 5);
+      if (currentMode === 'pvp') pvp.send({ type: 'typo' });
+      break;
+
+    case 'player_strike': {
+      const anim =
+        ev.kind === 'finisher'
+          ? pickVariedAnim(finisherStrikes, lastPlayerStrike)
+          : ev.kind === 'heavy'
+            ? pickVariedAnim(heavyStrikes, lastPlayerStrike)
+            : pickVariedAnim(lightStrikes, lastPlayerStrike);
+      lastPlayerStrike = anim;
+      lastKillingBlow = anim;
+
+      audio.playFootScuff();
+
+      if (currentMode === 'pvp') {
+        const snap = combat.getSnapshot();
+        pvp.send({
+          type: 'attack',
+          kind: ev.kind,
+          damage: ev.damage,
+          anim,
+          combo: ev.combo,
+          wpm: snap.wpm,
+        });
+      }
+
+      // TRUE PHYSICAL CONTACT: Attacker steps in & connects at exact impact frame!
+      playerFighter.triggerStrike(anim, enemyFighter.getWorldX(), (contactPos) => {
+        if (pendingKoEvent && pendingKoEvent.playerWonRound) {
+          const koEv = pendingKoEvent;
+          pendingKoEvent = null;
+          executeKoSequence(koEv, contactPos);
+          return;
+        }
+        if (!isKoAnimState(enemyFighter.getAnimState())) {
+          enemyFighter.triggerAnim(getMatchedReaction(anim, ev.kind !== 'light'));
+        }
+        audio.playImpact(ev.kind);
+
+        particles.emitImpactSpray(
+          contactPos,
+          1,
+          ev.kind === 'light' ? 10 : 19,
+          ev.kind === 'finisher' ? 1.48 : ev.kind === 'heavy' ? 1.18 : 0.92,
+          ev.kind
+        );
+        particles.emitFootScuff(enemyFighter.root.position.x, 0, ev.kind === 'light' ? 4 : 9);
+        stage.addPuddleRipple(enemyFighter.root.position.x, 0, ev.kind === 'light' ? 0.5 : 1.0);
+
+        if (ev.kind === 'heavy' || ev.kind === 'finisher') {
+          hitStopTimer = ev.kind === 'finisher' ? 0.095 : 0.056;
+          cameraRig.addTrauma(ev.kind === 'finisher' ? 0.78 : 0.48);
+          cameraRig.triggerFocusPush(ev.kind === 'finisher' ? 1.0 : 0.54);
+          cameraRig.triggerActionBeat(ev.kind);
+          stage.triggerShutterRattle(enemyFighter.root.position.x, ev.kind === 'finisher' ? 1.15 : 0.78);
+          audio.playShutterRattle();
+        } else {
+          hitStopTimer = 0.034;
+          cameraRig.addTrauma(0.24);
+          cameraRig.triggerActionBeat('light');
+          stage.exciteCrowd(0.38);
+        }
+      });
+      break;
+    }
+
+    case 'enemy_telegraph': {
+      const teleAnim: FighterAnimState = Math.random() < 0.45 ? 'telegraph_low' : 'telegraph';
+      enemyFighter.triggerAnim(teleAnim, 3.4);
+      enemyFighter.setTelegraph(ev.urgency);
+      cameraRig.triggerActionBeat('parry_warn');
+      audio.playFootScuff();
+      audio.playTelegraphWarn();
+      break;
+    }
+
+    case 'parry_success': {
+      enemyFighter.setTelegraph(0);
+      const pMove = pickVariedAnim(parryMoves, lastParryMove);
+      lastParryMove = pMove;
+      lastKillingBlow = pMove;
+
+      if (currentMode === 'pvp') {
+        pvp.send({
+          type: 'parry_counter',
+          damage: ev.damage,
+          anim: pMove,
+          wpm: combat.getSnapshot().wpm,
+        });
+      }
+
+      playerFighter.triggerStrike(pMove, enemyFighter.getWorldX(), (contactPos) => {
+        if (pendingKoEvent && pendingKoEvent.playerWonRound) {
+          const koEv = pendingKoEvent;
+          pendingKoEvent = null;
+          executeKoSequence(koEv, contactPos);
+          return;
+        }
+        if (!isKoAnimState(enemyFighter.getAnimState())) {
+          enemyFighter.triggerAnim(pMove === 'parry_low' ? 'stagger_spin' : 'stagger', 0.72);
+        }
+        audio.playParryDeflect();
+        hitStopTimer = 0.08;
+        startSlowMo(0.36, 0.34);
+        cameraRig.addTrauma(0.58);
+        cameraRig.triggerFocusPush(0.95);
+        cameraRig.triggerActionBeat('parry_ok');
+        stage.exciteCrowd(1.0);
+        particles.emitImpactSpray(contactPos, 1, 22, 1.32, 'parry');
+        stage.addPuddleRipple(contactPos.x, 0, 1.0);
+      });
+      break;
+    }
+
+    case 'player_hit': {
+      enemyFighter.setTelegraph(0);
+      const gimmick = combat.getSnapshot().stage.gimmick;
+      const enemyPool: FighterAnimState[] =
+        gimmick === 'silat'
+          ? ['elbow', 'spin_kick', 'front_kick', 'backfist', 'roundhouse']
+          : gimmick === 'brawler'
+            ? ['overhand', 'hook', 'knee_strike', 'uppercut', 'cross']
+            : ['hook', 'cross', 'uppercut', 'body_hook', 'overhand'];
+      const eStrike = pickVariedAnim(enemyPool, lastEnemyStrike);
+      lastEnemyStrike = eStrike;
+      lastKillingBlow = eStrike;
+
+      if (currentMode === 'pvp') {
+        syncPvpHpToPeer();
+        if (combat.getSnapshot().playerHp <= 0) {
+          pvp.send({ type: 'round_lost', killingBlow: eStrike });
+        }
+      }
+
+      enemyFighter.triggerStrike(eStrike, playerFighter.getWorldX(), (contactPos) => {
+        if (pendingKoEvent && !pendingKoEvent.playerWonRound) {
+          const koEv = pendingKoEvent;
+          pendingKoEvent = null;
+          executeKoSequence(koEv, contactPos);
+          return;
+        }
+        if (!isKoAnimState(playerFighter.getAnimState())) {
+          playerFighter.triggerAnim(getMatchedReaction(eStrike, true), 0.56);
+        }
+        audio.triggerMuffledPlayerHit();
+        hitStopTimer = 0.068;
+        cameraRig.addTrauma(0.75);
+        cameraRig.triggerActionBeat('player_hit');
+        flashHitVignette(false);
+        particles.emitImpactSpray(contactPos, -1, 18, 1.18, 'player_hit');
+        particles.emitFootScuff(playerFighter.root.position.x, 0, 7);
+        stage.addPuddleRipple(playerFighter.root.position.x, 0, 0.95);
+        stage.triggerShutterRattle(playerFighter.root.position.x, 0.8);
+      });
+      break;
+    }
+
+    case 'round_ko': {
+      const attackerHasPending = ev.playerWonRound
+        ? playerFighter.hasPendingImpact()
+        : enemyFighter.hasPendingImpact();
+      if (attackerHasPending) {
+        // Wait ~0.12s for the killing blow fist/foot to physically land, then launch KO right on contact!
+        pendingKoEvent = {
+          playerWonRound: ev.playerWonRound,
+          matchOver: ev.matchOver,
+          playerWonMatch: ev.playerWonMatch,
+        };
+      } else {
+        executeKoSequence(ev);
+      }
+      break;
+    }
+  }
+});
+
+function togglePause(): void {
+  const snap = combat.getSnapshot();
+  if (!snap.active || snap.ended) return;
+  combat.setPaused(!snap.paused);
+  (document.activeElement as HTMLElement | null)?.blur?.();
+  if (ui.getView() === 'fight') {
+    ui.updateFightHud(combat.getSnapshot(), audio.isMuted());
+  }
+}
+
+window.addEventListener(
+  'keydown',
+  (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const activeTag = (document.activeElement?.tagName ?? '').toUpperCase();
+    const isTypingInInput = activeTag === 'INPUT' || activeTag === 'TEXTAREA';
+
+    if (e.key === 'Escape' || e.code === 'Escape') {
+      e.preventDefault();
+      if (ui.isSupportOpen()) {
+        ui.closeSupport();
+        return;
+      }
+      if (ui.isSettingsOpen()) {
+        ui.closeSettings();
+        return;
+      }
+      if (ui.isLeaderboardOpen()) {
+        ui.closeLeaderboard();
+        return;
+      }
+      if (ui.isMenuSubpageOpen()) {
+        ui.backToMenuHome();
+        return;
+      }
+      if (ui.getView() === 'photo') {
+        cameraRig.setMode('ko_replay', lastResultSnapshot.playerWonMatch ? 0.65 : -0.65);
+        ui.mountFightHud(lastResultSnapshot, profile, audio.isMuted());
+        ui.showMatchResult(lastResultSnapshot);
+      } else if (ui.getView() === 'fight') {
+        togglePause();
+      }
+      return;
+    }
+
+    if (isTypingInInput || ui.isModalOpen()) return;
+    if (ui.getView() === 'fight') {
+      if (combat.getSnapshot().paused) return;
+      audio.unlock();
+      if (e.key === ' ') e.preventDefault();
+      combat.handleKeyDown(e.key);
+    }
+  },
+  { capture: true }
+);
+
+window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
+
+window.addEventListener('resize', () => {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  renderer.setSize(w, h);
+  cameraRig.resize(w, h);
+});
+
+ui.setShowFps(profile.showFps);
+ui.renderMenu(profile, audio.isMuted());
+
+let lastNow = performance.now();
+let fpsFrames = 0;
+let fpsClock = 0;
+let lowFpsStreak = 0;
+
+function animate(now: number): void {
+  requestAnimationFrame(animate);
+  const rawDt = Math.min(0.05, (now - lastNow) / 1000);
+  lastNow = now;
+
+  fpsFrames++;
+  fpsClock += rawDt;
+  if (fpsClock >= 0.5) {
+    const fps = Math.round(fpsFrames / fpsClock);
+    const drawCalls = renderer.info.render.calls;
+    ui.updateFps(fps, drawCalls, profile.graphicsQuality);
+
+    if (fps < 26 && profile.graphicsQuality !== 'fast') {
+      lowFpsStreak++;
+      if (lowFpsStreak >= 4) {
+        lowFpsStreak = 0;
+        profile.graphicsQuality = 'fast';
+        saveProfile(profile);
+        applyGraphicsQuality('fast');
+        ui.showToast('AUTO FPS BOOST', 'Switched to FAST mode for smoother framerate');
+        if (ui.getView() === 'menu') ui.renderMenu(profile, audio.isMuted());
+        ui.syncSettings(profile, audio.isMuted());
+      }
+    } else {
+      lowFpsStreak = 0;
+    }
+
+    fpsFrames = 0;
+    fpsClock = 0;
+  }
+
+  if (hitStopTimer > 0) {
+    hitStopTimer = Math.max(0, hitStopTimer - rawDt);
+    cameraRig.update(rawDt, (playerFighter.root.position.x + enemyFighter.root.position.x) * 0.5);
+    renderer.render(scene, cameraRig.camera);
+    return;
+  }
+
+  let simDt = rawDt;
+  if (slowMoTimer > 0) {
+    slowMoTimer = Math.max(0, slowMoTimer - rawDt);
+    const progress = 1 - slowMoTimer / Math.max(0.05, slowMoDuration);
+    const ramp = progress < 0.45 ? 0 : Math.pow((progress - 0.45) / 0.55, 1.6);
+    const scale = THREE.MathUtils.lerp(slowMoMinScale, 0.92, ramp);
+    simDt = rawDt * scale;
+  }
+
+  const inPhotoMode = ui.getView() === 'photo';
+  const snap = combat.getSnapshot();
+  const isPaused = ui.getView() === 'fight' && snap.paused && !snap.ended;
+
+  const midX = (playerFighter.root.position.x + enemyFighter.root.position.x) * 0.5;
+
+  if (!inPhotoMode && !isPaused) {
+    combat.update(rawDt);
+    stage.update(simDt, midX);
+    particles.update(simDt);
+    playerFighter.update(simDt);
+    enemyFighter.update(simDt);
+
+    if (snap.active) {
+      const pFatigue = 1 - snap.playerHp / Math.max(1, snap.playerMaxHp);
+      const eFatigue = 1 - snap.enemyHp / Math.max(1, snap.enemyMaxHp);
+      const rainWet =
+        stage.getWeather() === 'storm' ? 1.0 : stage.getWeather() === 'rain' ? 0.8 : 0;
+      const boutHeat = Math.min(1, 0.15 + (snap.roundNumber - 1) * 0.35 + pFatigue * 0.55);
+      playerFighter.setWear(boutHeat, rainWet, pFatigue);
+      enemyFighter.setWear(
+        Math.min(1, 0.15 + (snap.roundNumber - 1) * 0.35 + eFatigue * 0.55),
+        rainWet,
+        eFatigue
+      );
+
+      breathTimer += simDt;
+      if (breathTimer > 1.35 - pFatigue * 0.6) {
+        breathTimer = 0;
+        if (pFatigue > 0.35) particles.emitBreathVapor(playerFighter.getMouthWorldPos(), 1);
+        if (eFatigue > 0.35) particles.emitBreathVapor(enemyFighter.getMouthWorldPos(), -1);
+      }
+    }
+
+    audio.update(rawDt, snap.active && !snap.paused && !snap.ended, snap.wpm);
+    if (ui.getView() === 'fight') {
+      ui.updateFightHud(combat.getSnapshot(), audio.isMuted());
+    }
+    cameraRig.update(rawDt, midX);
+  } else if (inPhotoMode) {
+    cameraRig.update(rawDt, midX);
+  }
+
+  renderer.render(scene, cameraRig.camera);
+}
+
+requestAnimationFrame(animate);

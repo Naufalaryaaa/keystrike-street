@@ -1,0 +1,1668 @@
+import * as THREE from 'three';
+import { CostumeDefinition } from '../data/costumes';
+
+function createCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('2D canvas unavailable');
+  return [canvas, ctx];
+}
+
+function hash2d(x: number, y: number): number {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+
+function shadeHex(hex: string, factor: number): string {
+  const c = new THREE.Color(hex);
+  c.multiplyScalar(factor);
+  return `#${c.getHexString()}`;
+}
+
+/**
+ * Stylized Street Generals / manga-inked urban asphalt texture.
+ */
+export function createAsphaltTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const [canvas, ctx] = createCanvas(size, size);
+
+  ctx.fillStyle = '#5c5a55';
+  ctx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 24; i++) {
+    const x = hash2d(i, 1) * size;
+    const y = hash2d(i, 2) * size;
+    const w = 26 + hash2d(i, 3) * 60;
+    const h = 18 + hash2d(i, 4) * 48;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 250, 240, 0.045)' : 'rgba(20, 22, 26, 0.075)';
+    ctx.fillRect(x, y, w, h);
+  }
+
+  for (let i = 0; i < 320; i++) {
+    const x = hash2d(i, 11) * size;
+    const y = hash2d(i, 17) * size;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(18, 19, 22, 0.22)' : 'rgba(235, 228, 215, 0.08)';
+    ctx.fillRect(x, y, 2, 2);
+  }
+
+  ctx.strokeStyle = 'rgba(22, 23, 27, 0.42)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 128);
+  ctx.lineTo(size, 128);
+  ctx.moveTo(128, 0);
+  ctx.lineTo(128, size);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(16, 17, 20, 0.72)';
+  for (let i = 0; i < 4; i++) {
+    let cx = hash2d(i * 13, 4) * size;
+    let cy = hash2d(i * 9, 19) * size;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    for (let s = 0; s < 6; s++) {
+      cx += (hash2d(i * 29 + s, 3) - 0.5) * 42;
+      cy += (hash2d(i * 19 + s, 7) - 0.5) * 42;
+      ctx.lineTo(cx, cy);
+    }
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(9, 4);
+  tex.anisotropy = 4;
+  return tex;
+}
+
+export function createSidewalkTexture(): THREE.CanvasTexture {
+  const size = 192;
+  const [canvas, ctx] = createCanvas(size, size);
+
+  ctx.fillStyle = '#928c81';
+  ctx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 16; i++) {
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(20,20,24,0.08)';
+    ctx.fillRect(hash2d(i, 5) * size, hash2d(i, 8) * size, 42, 34);
+  }
+
+  ctx.strokeStyle = '#202126';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(1, 1, size - 2, size - 2);
+  ctx.beginPath();
+  ctx.moveTo(0, size / 2);
+  ctx.lineTo(size, size / 2);
+  ctx.moveTo(size / 2, 0);
+  ctx.lineTo(size / 2, size);
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(14, 2);
+  return tex;
+}
+
+export function createShopSignTexture(
+  title: string,
+  subtitle: string,
+  bgHex: string,
+  textHex: string,
+  accentHex: string
+): THREE.CanvasTexture {
+  const [canvas, ctx] = createCanvas(512, 144);
+  ctx.fillStyle = bgHex;
+  ctx.fillRect(0, 0, 512, 144);
+
+  ctx.strokeStyle = accentHex;
+  ctx.lineWidth = 8;
+  ctx.strokeRect(12, 12, 488, 120);
+
+  ctx.strokeStyle = '#0e0f13';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(3, 3, 506, 138);
+
+  ctx.fillStyle = textHex;
+  ctx.font = '700 44px "Chakra Petch", Impact, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(title, 256, 62);
+
+  ctx.fillStyle = accentHex;
+  ctx.font = '700 22px "Space Grotesk", sans-serif';
+  ctx.fillText(subtitle, 256, 110);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createContactShadowTexture(): THREE.CanvasTexture {
+  const size = 96;
+  const [canvas, ctx] = createCanvas(size, size);
+  const grad = ctx.createRadialGradient(size / 2, size / 2, 8, size / 2, size / 2, size / 2);
+  grad.addColorStop(0, 'rgba(10, 11, 15, 0.72)');
+  grad.addColorStop(0.62, 'rgba(10, 11, 15, 0.42)');
+  grad.addColorStop(1, 'rgba(10, 11, 15, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export interface GarmentTextureSet {
+  torsoMap: THREE.CanvasTexture;
+  sleeveMap: THREE.CanvasTexture;
+  pantsMap: THREE.CanvasTexture;
+  shoeMap: THREE.CanvasTexture;
+}
+
+const garmentCache = new Map<string, GarmentTextureSet>();
+
+/**
+ * Exact UV-aligned 512x512 Front/Back Garment Texture System for fighter_base.glb!
+ * Driven dynamically by `costume.pattern`, `pantsStyle`, `shoeStyle`, `skinTone` & custom palette colors
+ * so BOTH all 18 presets AND any player-created Custom Studio outfits render with authentic detail.
+ */
+export function getCostumeGarmentTextures(
+  costume: CostumeDefinition,
+  skinTone = '#c89570'
+): GarmentTextureSet {
+  const pantsStyle = costume.pantsStyle ?? 'cargo';
+  const shoeStyle = costume.shoeStyle ?? 'sneakers';
+  const soleCol = costume.soleColor ?? '#eee9df';
+  const cacheKey = `${costume.pattern}|${pantsStyle}|${shoeStyle}|${costume.torsoColor}|${costume.accentColor}|${costume.undershirtColor ?? ''}|${costume.pantsColor}|${costume.shoeColor}|${soleCol}|${skinTone}`;
+  const cached = garmentCache.get(cacheKey);
+  if (cached) return cached;
+
+  if (garmentCache.size > 48) {
+    const firstKey = garmentCache.keys().next().value;
+    if (firstKey) {
+      const old = garmentCache.get(firstKey);
+      old?.torsoMap.dispose();
+      old?.sleeveMap.dispose();
+      old?.pantsMap.dispose();
+      old?.shoeMap.dispose();
+      garmentCache.delete(firstKey);
+    }
+  }
+
+  const W = 512;
+  const H = 512;
+  const FX = 384; // Front chest center X
+  const BX = 128; // Back center X
+
+  const [cT, ctx] = createCanvas(W, H);
+  const [cS, ctxS] = createCanvas(256, 256);
+  const [cP, ctxP] = createCanvas(256, 256);
+  const [cSh, ctxSh] = createCanvas(256, 256);
+
+  const mainCol = costume.torsoColor;
+  const darkCol = shadeHex(mainCol, 0.76);
+  const lightCol = shadeHex(mainCol, 1.2);
+  const accCol = costume.accentColor;
+  const underCol = costume.undershirtColor ?? '#1b1d22';
+
+  // Base fills
+  ctx.fillStyle = mainCol;
+  ctx.fillRect(0, 0, W, H);
+  ctxS.fillStyle = mainCol;
+  ctxS.fillRect(0, 0, 256, 256);
+  ctxP.fillStyle = costume.pantsColor;
+  ctxP.fillRect(0, 0, 256, 256);
+
+  const drawMangaSeams = (alpha = 0.32) => {
+    ctx.strokeStyle = `rgba(12, 13, 18, ${alpha})`;
+    ctx.lineWidth = 3;
+    for (const sx of [2, 256, 510]) {
+      ctx.beginPath();
+      ctx.moveTo(sx, 0);
+      ctx.lineTo(sx, H);
+      ctx.stroke();
+    }
+    for (const cy of [290, 365, 435]) {
+      ctx.beginPath();
+      ctx.moveTo(FX - 78, cy);
+      ctx.quadraticCurveTo(FX, cy + 16, FX + 78, cy + 3);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(BX - 74, cy + 8);
+      ctx.quadraticCurveTo(BX, cy - 10, BX + 74, cy + 6);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(12, 13, 18, 0.55)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, H - 14);
+    ctx.lineTo(W, H - 14);
+    ctx.stroke();
+  };
+
+  switch (costume.pattern) {
+    case 'ojol': {
+      const jetBlack = underCol || '#15181c';
+      ctx.fillStyle = mainCol;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = jetBlack;
+      ctx.fillRect(0, 0, W, 118);
+      ctx.fillRect(0, 290, 68, 222);
+      ctx.fillRect(444, 290, 68, 222);
+      ctx.fillRect(190, 290, 132, 222);
+      ctx.fillRect(0, 442, W, 70);
+
+      ctx.fillStyle = darkCol;
+      ctx.fillRect(FX - 92, 118, 184, 52);
+      ctx.fillRect(BX - 92, 118, 184, 52);
+
+      ctx.fillStyle = '#0b0c10';
+      ctx.fillRect(0, 115, W, 7);
+      ctx.fillRect(0, 439, W, 6);
+
+      ctx.fillStyle = accCol;
+      ctx.fillRect(0, 124, W, 15);
+      ctx.fillStyle = '#0b0c10';
+      ctx.fillRect(0, 139, W, 4);
+
+      ctx.fillStyle = '#111317';
+      ctx.fillRect(FX - 7, 30, 14, 482);
+      ctx.fillStyle = '#d2dbe0';
+      ctx.fillRect(FX - 2, 30, 4, 482);
+      ctx.fillStyle = '#eef4f7';
+      ctx.fillRect(FX - 6, 86, 12, 24);
+      ctx.strokeStyle = '#0b0c10';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(FX - 6, 86, 12, 24);
+
+      // Front circular rider emblem
+      ctx.beginPath();
+      ctx.arc(FX + 48, 188, 22, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#0b0c10';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(FX + 48, 188, 12, 0.35, Math.PI * 2 - 0.35);
+      ctx.strokeStyle = mainCol;
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(FX + 48, 188, 5, 0, Math.PI * 2);
+      ctx.fillStyle = mainCol;
+      ctx.fill();
+
+      for (const sgn of [-1, 1]) {
+        ctx.strokeStyle = '#0e1014';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(FX + sgn * 34, 330);
+        ctx.lineTo(FX + sgn * 76, 412);
+        ctx.stroke();
+        ctx.strokeStyle = accCol;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Back emblem
+      ctx.beginPath();
+      ctx.arc(BX, 225, 48, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#0b0c10';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(BX, 225, 29, 0.45, Math.PI * 2 - 0.45);
+      ctx.strokeStyle = mainCol;
+      ctx.lineWidth = 13;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(BX, 225, 11, 0, Math.PI * 2);
+      ctx.fillStyle = mainCol;
+      ctx.fill();
+
+      ctx.fillStyle = accCol;
+      ctx.fillRect(BX - 72, 304, 144, 16);
+      ctx.strokeStyle = '#0b0c10';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(BX - 72, 304, 144, 16);
+
+      // Sleeve
+      ctxS.fillStyle = mainCol;
+      ctxS.fillRect(0, 0, 256, 256);
+      ctxS.fillStyle = jetBlack;
+      ctxS.fillRect(0, 0, 256, 62);
+      ctxS.fillRect(0, 198, 256, 58);
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 178, 256, 18);
+      ctxS.fillStyle = '#0b0c10';
+      ctxS.fillRect(0, 60, 256, 5);
+      ctxS.fillRect(0, 174, 256, 5);
+      ctxS.fillRect(0, 196, 256, 5);
+      drawMangaSeams(0.28);
+      break;
+    }
+
+    case 'batik': {
+      const drawBatikPattern = (c: CanvasRenderingContext2D, w: number, h: number) => {
+        c.fillStyle = mainCol;
+        c.fillRect(0, 0, w, h);
+        for (let off = -h; off < w + h; off += 46) {
+          c.strokeStyle = accCol;
+          c.lineWidth = 8;
+          c.beginPath();
+          for (let t = 0; t <= h; t += 10) {
+            const x = off + t * 0.85 + Math.sin(t * 0.14) * 9;
+            if (t === 0) c.moveTo(x, t);
+            else c.lineTo(x, t);
+          }
+          c.stroke();
+          c.strokeStyle = shadeHex(accCol, 1.18);
+          c.lineWidth = 2.5;
+          c.stroke();
+          c.fillStyle = accCol;
+          for (let t = 14; t < h; t += 34) {
+            const mx = off + t * 0.85 + 22;
+            c.beginPath();
+            c.arc(mx, t, 4.2, 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+      };
+      drawBatikPattern(ctx, W, H);
+      drawBatikPattern(ctxS, 256, 256);
+
+      ctxS.fillStyle = darkCol;
+      ctxS.fillRect(0, 206, 256, 50);
+      ctxS.strokeStyle = '#0e0f13';
+      ctxS.lineWidth = 5;
+      ctxS.strokeRect(0, 206, 256, 50);
+
+      ctx.fillStyle = underCol;
+      ctx.fillRect(FX - 34, 48, 68, H - 48);
+      ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+      ctx.lineWidth = 2;
+      for (let rx = FX - 26; rx <= FX + 26; rx += 8) {
+        ctx.beginPath();
+        ctx.moveTo(rx, 50);
+        ctx.lineTo(rx, H);
+        ctx.stroke();
+      }
+      ctx.fillStyle = darkCol;
+      ctx.fillRect(FX - 48, 40, 15, H - 40);
+      ctx.fillRect(FX + 33, 40, 15, H - 40);
+      ctx.strokeStyle = '#0d0e12';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(FX - 48, 40, 15, H - 40);
+      ctx.strokeRect(FX + 33, 40, 15, H - 40);
+      ctx.fillStyle = accCol;
+      for (let by = 110; by <= 440; by += 72) {
+        ctx.beginPath();
+        ctx.arc(FX + 40, by, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      drawMangaSeams(0.32);
+      break;
+    }
+
+    case 'denim': {
+      const drawDenim = (c: CanvasRenderingContext2D, w: number, h: number) => {
+        c.fillStyle = mainCol;
+        c.fillRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(210, 230, 250, 0.08)';
+        c.lineWidth = 2;
+        for (let i = -h; i < w + h; i += 10) {
+          c.beginPath();
+          c.moveTo(i, 0);
+          c.lineTo(i + h, h);
+          c.stroke();
+        }
+        const fade = c.createRadialGradient(w * 0.75, h * 0.45, 20, w * 0.75, h * 0.45, 190);
+        fade.addColorStop(0, 'rgba(180, 210, 240, 0.2)');
+        fade.addColorStop(1, 'rgba(10, 18, 30, 0.16)');
+        c.fillStyle = fade;
+        c.fillRect(0, 0, w, h);
+      };
+      drawDenim(ctx, W, H);
+      drawDenim(ctxS, 256, 256);
+
+      ctxS.fillStyle = lightCol;
+      ctxS.fillRect(0, 206, 256, 50);
+      ctxS.strokeStyle = accCol;
+      ctxS.setLineDash([7, 5]);
+      ctxS.lineWidth = 3;
+      ctxS.strokeRect(4, 210, 248, 42);
+      ctxS.setLineDash([]);
+
+      ctx.fillStyle = underCol;
+      ctx.fillRect(FX - 30, 44, 60, H - 44);
+      ctx.strokeStyle = '#111216';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(FX - 30, 44, 60, H - 44);
+
+      for (const sgn of [-1, 1]) {
+        const px = FX + sgn * 56;
+        ctx.fillStyle = darkCol;
+        ctx.fillRect(px - 24, 148, 48, 56);
+        ctx.strokeStyle = '#0e1014';
+        ctx.setLineDash([]);
+        ctx.lineWidth = 3.5;
+        ctx.strokeRect(px - 24, 148, 48, 56);
+        ctx.beginPath();
+        ctx.moveTo(px - 24, 148);
+        ctx.lineTo(px, 174);
+        ctx.lineTo(px + 24, 148);
+        ctx.closePath();
+        ctx.fillStyle = lightCol;
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(px, 165, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = accCol;
+        ctx.fill();
+        ctx.strokeStyle = accCol;
+        ctx.setLineDash([6, 4]);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(px - sgn * 16, 206);
+        ctx.lineTo(px - sgn * 8, H - 24);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.strokeStyle = accCol;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(BX - 95, 132);
+      ctx.lineTo(BX + 95, 132);
+      ctx.stroke();
+      drawMangaSeams(0.32);
+      break;
+    }
+
+    case 'pangsi': {
+      ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+      ctx.lineWidth = 1.5;
+      for (let y = 0; y < H; y += 8) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+      ctx.strokeStyle = '#2d3038';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(FX, 40); ctx.lineTo(FX, 390); ctx.stroke();
+      for (let by = 105; by <= 345; by += 60) {
+        ctx.strokeStyle = '#3b3f4a';
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(FX - 24, by); ctx.lineTo(FX + 24, by); ctx.stroke();
+        ctx.fillStyle = '#535866';
+        ctx.beginPath(); ctx.arc(FX, by, 6, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = accCol;
+      ctx.fillRect(0, 412, W, 100);
+      ctx.fillStyle = '#e5b856';
+      for (let sx = 16; sx < W; sx += 32) {
+        ctx.beginPath();
+        ctx.moveTo(sx, 434);
+        ctx.lineTo(sx + 12, 460);
+        ctx.lineTo(sx, 486);
+        ctx.lineTo(sx - 12, 460);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = '#0b0c10';
+      ctx.fillRect(0, 410, W, 6);
+      drawMangaSeams(0.35);
+      break;
+    }
+
+    case 'fleece': {
+      ctx.fillStyle = darkCol;
+      ctx.fillRect(0, 452, W, 60);
+      ctxS.fillStyle = darkCol;
+      ctxS.fillRect(0, 206, 256, 50);
+
+      for (const sgn of [-1, 1]) {
+        const dx = FX + sgn * 18;
+        ctx.strokeStyle = accCol;
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(dx, 52);
+        ctx.quadraticCurveTo(dx + sgn * 5, 130, dx - sgn * 3, 212);
+        ctx.stroke();
+        ctx.fillStyle = '#b9c0cc';
+        ctx.fillRect(dx - sgn * 3 - 4, 210, 8, 16);
+      }
+
+      ctx.fillStyle = darkCol;
+      ctx.beginPath();
+      ctx.moveTo(FX - 78, 336);
+      ctx.lineTo(FX + 78, 336);
+      ctx.lineTo(FX + 96, 446);
+      ctx.lineTo(FX - 96, 446);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#0c0d11';
+      ctx.lineWidth = 4.5;
+      ctx.stroke();
+
+      ctx.strokeStyle = accCol;
+      ctx.globalAlpha = 0.28;
+      ctx.lineWidth = 5;
+      ctx.strokeRect(BX - 48, 168, 96, 112);
+      ctx.fillStyle = accCol;
+      ctx.fillRect(BX - 32, 204, 64, 14);
+      ctx.fillRect(BX - 20, 230, 40, 10);
+      ctx.globalAlpha = 1;
+      drawMangaSeams(0.38);
+      break;
+    }
+
+    case 'leather': {
+      ctx.fillStyle = 'rgba(205, 218, 235, 0.14)';
+      ctx.fillRect(FX - 92, 92, 184, 34);
+      ctx.fillRect(BX - 88, 98, 176, 30);
+      ctxS.fillStyle = 'rgba(205, 218, 235, 0.14)';
+      ctxS.fillRect(28, 32, 46, 190);
+
+      ctx.fillStyle = underCol;
+      ctx.beginPath();
+      ctx.moveTo(FX - 34, 42);
+      ctx.lineTo(FX + 34, 42);
+      ctx.lineTo(FX + 8, 178);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = lightCol;
+      ctx.strokeStyle = '#090a0d';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(FX - 34, 46);
+      ctx.lineTo(FX - 78, 118);
+      ctx.lineTo(FX - 52, 186);
+      ctx.lineTo(FX + 6, 182);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(FX + 34, 46);
+      ctx.lineTo(FX + 68, 118);
+      ctx.lineTo(FX + 28, 182);
+      ctx.lineTo(FX + 6, 182);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      ctx.strokeStyle = accCol;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(FX + 24, 152);
+      ctx.lineTo(FX - 18, 468);
+      ctx.stroke();
+
+      ctx.fillStyle = accCol;
+      for (const [sx, sy] of [[FX - 62, 120], [FX + 54, 120], [FX - 46, 172]]) {
+        ctx.beginPath(); ctx.arc(sx, sy, 5.5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = accCol;
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(FX + 24, 212); ctx.lineTo(FX + 74, 242); ctx.stroke();
+      ctx.fillStyle = '#0e1014';
+      ctx.fillRect(0, 444, W, 42);
+      ctx.strokeStyle = accCol;
+      ctx.lineWidth = 5;
+      ctx.strokeRect(FX - 18, 450, 36, 30);
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(118, 172, 10, 72);
+      drawMangaSeams(0.4);
+      break;
+    }
+
+    case 'techwear': {
+      ctx.strokeStyle = 'rgba(255,255,255,0.045)';
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < W; i += 24) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, H); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(W, i); ctx.stroke();
+      }
+      ctx.fillStyle = darkCol;
+      ctx.fillRect(0, 0, W, 96);
+      ctx.fillRect(FX - 24, 48, 48, H - 48);
+
+      ctx.fillStyle = '#0e1014';
+      ctx.fillRect(FX - 96, 178, 192, 22);
+      ctx.fillRect(FX - 96, 242, 192, 22);
+      ctx.fillStyle = accCol;
+      ctx.fillRect(FX - 16, 173, 32, 32);
+      ctx.fillRect(FX - 16, 237, 32, 32);
+      ctx.fillRect(FX + 42, 126, 40, 8);
+      ctx.fillRect(FX + 42, 140, 24, 5);
+      ctx.fillRect(BX - 68, 168, 136, 10);
+      ctx.fillRect(BX - 42, 188, 84, 6);
+
+      ctxS.fillStyle = darkCol;
+      ctxS.fillRect(88, 72, 80, 76);
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(96, 80, 64, 6);
+      ctxS.fillStyle = darkCol;
+      ctxS.fillRect(0, 210, 256, 46);
+      drawMangaSeams(0.36);
+      break;
+    }
+
+    case 'canvas': {
+      ctx.fillStyle = accCol;
+      ctx.fillRect(0, 0, 38, H);
+      ctx.fillRect(474, 0, 38, H);
+      ctx.fillRect(218, 0, 76, H);
+      ctx.fillStyle = '#f0eadb';
+      ctx.fillRect(38, 0, 8, H);
+      ctx.fillRect(466, 0, 8, H);
+      ctx.fillRect(210, 0, 8, H);
+      ctx.fillRect(294, 0, 8, H);
+
+      ctx.strokeStyle = '#f0eadb';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(FX - 56, 148, 112, 82);
+      ctx.fillStyle = accCol;
+      ctx.fillRect(FX - 46, 158, 92, 24);
+      ctx.fillStyle = '#f0eadb';
+      ctx.font = '900 32px Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('KO 09', FX, 218);
+      ctx.font = '900 84px Impact, sans-serif';
+      ctx.fillText('09', BX, 265);
+      drawMangaSeams(0.35);
+      break;
+    }
+
+    case 'wool': {
+      ctx.fillStyle = '#e8e2d5';
+      ctx.beginPath();
+      ctx.moveTo(FX - 28, 36);
+      ctx.lineTo(FX + 28, 36);
+      ctx.lineTo(FX, 165);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = underCol;
+      ctx.beginPath();
+      ctx.moveTo(FX - 8, 52);
+      ctx.lineTo(FX + 8, 52);
+      ctx.lineTo(FX + 12, 148);
+      ctx.lineTo(FX, 168);
+      ctx.lineTo(FX - 12, 148);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = lightCol;
+      ctx.strokeStyle = '#090a0d';
+      ctx.lineWidth = 4;
+      for (const sgn of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(FX + sgn * 28, 42);
+        ctx.lineTo(FX + sgn * 62, 128);
+        ctx.lineTo(FX + sgn * 22, 200);
+        ctx.lineTo(FX, 175);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+      ctx.fillStyle = accCol;
+      ctx.beginPath(); ctx.arc(FX + 42, 124, 7, 0, Math.PI * 2); ctx.fill();
+      for (const by of [235, 310, 385]) {
+        for (const sgn of [-1, 1]) {
+          ctx.beginPath();
+          ctx.arc(FX + sgn * 26, by, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#0b0c10';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+      }
+      ctxS.fillStyle = accCol;
+      for (const cx of [100, 128, 156]) {
+        ctxS.beginPath(); ctxS.arc(cx, 224, 6, 0, Math.PI * 2); ctxS.fill();
+      }
+      drawMangaSeams(0.38);
+      break;
+    }
+
+    case 'varsity': {
+      // Letterman varsity jacket: wool body + contrast leather sleeves + snap placket + striped rib!
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 0, 256, 256);
+      // Striped varsity sleeve cuff
+      ctxS.fillStyle = mainCol;
+      ctxS.fillRect(0, 198, 256, 58);
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 214, 256, 10);
+      ctxS.fillRect(0, 232, 256, 10);
+
+      // Striped collar & bottom rib waistband
+      ctx.fillStyle = underCol;
+      ctx.fillRect(0, 0, W, 62);
+      ctx.fillRect(0, 444, W, 68);
+      ctx.fillStyle = accCol;
+      ctx.fillRect(0, 460, W, 11);
+      ctx.fillRect(0, 480, W, 11);
+
+      // Center snap button placket
+      ctx.fillStyle = darkCol;
+      ctx.fillRect(FX - 12, 56, 24, 392);
+      ctx.fillStyle = accCol;
+      for (let by = 92; by <= 410; by += 64) {
+        ctx.beginPath(); ctx.arc(FX, by, 6.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#0d0e12'; ctx.lineWidth = 2; ctx.stroke();
+      }
+
+      // Iconic varsity chenille "K" chest letter patch!
+      ctx.fillStyle = accCol;
+      ctx.font = '900 72px Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('K', FX + 54, 206);
+      ctx.strokeStyle = '#0d0e12';
+      ctx.lineWidth = 3;
+      ctx.strokeText('K', FX + 54, 206);
+
+      // Back street gang varsity arc text!
+      ctx.fillStyle = accCol;
+      ctx.font = '900 42px Impact, sans-serif';
+      ctx.fillText('KEYSTRIKE', BX, 196);
+      ctx.font = '900 68px Impact, sans-serif';
+      ctx.fillText('88', BX, 276);
+      drawMangaSeams(0.32);
+      break;
+    }
+
+    case 'tracksuit': {
+      // Tri-stripe retro athletic track jacket + bold chest chevron + sleeve stripes!
+      ctx.fillStyle = darkCol;
+      ctx.fillRect(0, 0, W, 74);
+      ctx.fillRect(0, 452, W, 60);
+
+      // Chest horizontal twin racing bars
+      ctx.fillStyle = accCol;
+      ctx.fillRect(0, 154, W, 18);
+      ctx.fillRect(0, 182, W, 9);
+      ctx.fillStyle = '#0d0e12';
+      ctx.fillRect(0, 152, W, 3);
+      ctx.fillRect(0, 172, W, 3);
+
+      // Front zip
+      ctx.fillStyle = '#12141a';
+      ctx.fillRect(FX - 5, 42, 10, 470);
+      ctx.fillStyle = accCol;
+      ctx.fillRect(FX - 2, 42, 4, 470);
+
+      // Tri-stripes running down sleeves!
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(102, 0, 12, 256);
+      ctxS.fillRect(122, 0, 12, 256);
+      ctxS.fillRect(142, 0, 12, 256);
+      ctxS.fillStyle = darkCol;
+      ctxS.fillRect(0, 210, 256, 46);
+      drawMangaSeams(0.3);
+      break;
+    }
+
+    case 'jersey': {
+      // Vibrant Indonesian street futsal/football jersey #10!
+      ctx.fillStyle = darkCol;
+      for (let x = 0; x < W; x += 64) {
+        ctx.fillRect(x, 0, 32, H);
+      }
+      // Contrast V-neck collar & sleeve bands
+      ctx.fillStyle = accCol;
+      ctx.beginPath();
+      ctx.moveTo(FX - 46, 20);
+      ctx.lineTo(FX + 46, 20);
+      ctx.lineTo(FX, 118);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = underCol;
+      ctx.beginPath();
+      ctx.moveTo(FX - 34, 20);
+      ctx.lineTo(FX + 34, 20);
+      ctx.lineTo(FX, 96);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sponsor stripe & chest crest + number 10
+      ctx.fillStyle = accCol;
+      ctx.fillRect(FX - 78, 222, 156, 38);
+      ctx.strokeStyle = '#0d0e12';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(FX - 78, 222, 156, 38);
+      ctx.fillStyle = '#0d0e12';
+      ctx.font = '900 26px Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('BLOK FC', FX, 251);
+
+      ctx.fillStyle = accCol;
+      ctx.font = '900 112px Impact, sans-serif';
+      ctx.fillText('10', BX, 286);
+      ctx.strokeStyle = '#0d0e12';
+      ctx.lineWidth = 5;
+      ctx.strokeText('10', BX, 286);
+
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 194, 256, 36);
+      drawMangaSeams(0.28);
+      break;
+    }
+
+    case 'suit': {
+      // Tailored Yakuza / Underworld Suit with crisp open-collar contrast dress shirt!
+      ctx.fillStyle = underCol;
+      ctx.beginPath();
+      ctx.moveTo(FX - 38, 36);
+      ctx.lineTo(FX + 38, 36);
+      ctx.lineTo(FX + 14, 240);
+      ctx.lineTo(FX - 14, 240);
+      ctx.closePath();
+      ctx.fill();
+
+      // Open dress shirt flared collars
+      ctx.fillStyle = shadeHex(underCol, 1.15);
+      ctx.strokeStyle = '#0d0e12';
+      ctx.lineWidth = 3.5;
+      for (const sgn of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(FX + sgn * 34, 40);
+        ctx.lineTo(FX + sgn * 74, 108);
+        ctx.lineTo(FX + sgn * 36, 152);
+        ctx.lineTo(FX + sgn * 18, 92);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+
+      // Tailored blazer lapels + pocket square!
+      ctx.fillStyle = lightCol;
+      for (const sgn of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(FX + sgn * 42, 68);
+        ctx.lineTo(FX + sgn * 66, 158);
+        ctx.lineTo(FX + sgn * 12, 248);
+        ctx.lineTo(FX + sgn * 12, 168);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+      // Pocket square
+      ctx.fillStyle = accCol;
+      ctx.fillRect(FX + 42, 178, 32, 12);
+      ctx.strokeRect(FX + 42, 178, 32, 12);
+      // Blazer buttons
+      ctx.fillStyle = '#181a1f';
+      ctx.beginPath(); ctx.arc(FX, 290, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(FX, 355, 7, 0, Math.PI * 2); ctx.fill();
+      drawMangaSeams(0.32);
+      break;
+    }
+
+    case 'punk': {
+      // Studded street punk vest over distressed graphic tee!
+      ctx.fillStyle = underCol;
+      ctx.fillRect(FX - 44, 40, 88, H - 40);
+      // Torn crimson band graphic on chest tee
+      ctx.fillStyle = accCol;
+      ctx.beginPath();
+      ctx.moveTo(FX, 146);
+      ctx.lineTo(FX + 32, 232);
+      ctx.lineTo(FX - 32, 232);
+      ctx.closePath();
+      ctx.fill();
+      // Silver pyramid studs down leather vest lapels!
+      ctx.fillStyle = '#dfe6ef';
+      for (let sy = 96; sy <= 420; sy += 36) {
+        ctx.fillRect(FX - 62, sy, 10, 10);
+        ctx.fillRect(FX + 52, sy, 10, 10);
+      }
+      // Back punk stencil cross-lightning emblem
+      ctx.strokeStyle = accCol;
+      ctx.lineWidth = 9;
+      ctx.strokeRect(BX - 56, 154, 112, 144);
+      ctx.fillStyle = '#ece7dc';
+      ctx.font = '900 44px Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('RIOT', BX, 240);
+      drawMangaSeams(0.38);
+      break;
+    }
+
+    case 'mechanic': {
+      // Oil-weathered garage workwear shirt with chest stripe & name patch!
+      ctx.fillStyle = accCol;
+      ctx.fillRect(0, 142, W, 24);
+      ctx.fillStyle = '#0d0e12';
+      ctx.fillRect(0, 140, W, 4);
+      ctx.fillRect(0, 166, W, 4);
+      // Center button strip
+      ctx.fillStyle = darkCol;
+      ctx.fillRect(FX - 10, 40, 20, H - 40);
+      // White oval mechanic name patch on left chest!
+      ctx.fillStyle = '#f2ede0';
+      ctx.beginPath();
+      ctx.ellipse(FX + 50, 118, 30, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = accCol;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      // Subtle grease smudges
+      ctx.fillStyle = 'rgba(12, 12, 14, 0.28)';
+      ctx.beginPath(); ctx.arc(FX - 48, 320, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(FX + 38, 380, 18, 0, Math.PI * 2); ctx.fill();
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 184, 256, 16);
+      drawMangaSeams(0.35);
+      break;
+    }
+
+    case 'cyber': {
+      // Neo Jakarta stealth shell with glowing cyan/accent geometric chevrons!
+      ctx.fillStyle = darkCol;
+      ctx.fillRect(0, 0, W, 108);
+      // Glowing accent V-chevrons across chest & back
+      ctx.strokeStyle = accCol;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(FX - 88, 148);
+      ctx.lineTo(FX, 212);
+      ctx.lineTo(FX + 88, 148);
+      ctx.stroke();
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(FX - 64, 208);
+      ctx.lineTo(FX, 252);
+      ctx.lineTo(FX + 64, 208);
+      ctx.stroke();
+      // Back cyber spine line
+      ctx.fillStyle = accCol;
+      ctx.fillRect(BX - 7, 116, 14, 270);
+      ctx.strokeRect(BX - 52, 152, 104, 104);
+      // Sleeve neon tech cuff
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 176, 256, 14);
+      ctxS.fillRect(120, 0, 16, 176);
+      drawMangaSeams(0.35);
+      break;
+    }
+
+    case 'barongsai': {
+      // Traditional Imperial Barongsai Dragon-Scale Silk Tunic + 24K Gold Brocade & White Fur Cuffs!
+      ctx.fillStyle = mainCol;
+      ctx.fillRect(0, 0, W, H);
+      // Shimmering overlapping dragon scales across torso
+      ctx.strokeStyle = accCol;
+      ctx.lineWidth = 3;
+      for (let row = 0; row < 12; row++) {
+        const y = 76 + row * 36;
+        const xOff = (row % 2) * 24;
+        for (let x = -24; x < W + 48; x += 48) {
+          ctx.beginPath();
+          ctx.arc(x + xOff, y, 22, 0.1 * Math.PI, 0.9 * Math.PI);
+          ctx.stroke();
+        }
+      }
+      // Imperial golden cloud collar yoke & vertical placket frog buttons
+      ctx.fillStyle = accCol;
+      ctx.fillRect(0, 0, W, 62);
+      ctx.fillRect(FX - 12, 62, 24, H - 62);
+      ctx.fillStyle = '#0d0e12';
+      ctx.fillRect(0, 62, W, 6);
+      ctx.fillRect(FX - 15, 62, 4, H - 62);
+      ctx.fillRect(FX + 11, 62, 4, H - 62);
+      // Traditional Chinese gold frog clasps down chest
+      ctx.fillStyle = '#fff4c2';
+      for (let fy = 128; fy <= 368; fy += 60) {
+        ctx.fillRect(FX - 34, fy, 68, 10);
+        ctx.strokeStyle = '#0d0e12';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(FX - 34, fy, 68, 10);
+      }
+      // Imperial medallion on back
+      ctx.beginPath();
+      ctx.arc(BX, 232, 62, 0, Math.PI * 2);
+      ctx.fillStyle = accCol;
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#0d0e12';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(BX, 232, 40, 0, Math.PI * 2);
+      ctx.fillStyle = mainCol;
+      ctx.fill();
+      ctx.stroke();
+      // Sleeve with gold bands + fluffy cream-white Barongsai fur cuff
+      ctxS.fillStyle = mainCol;
+      ctxS.fillRect(0, 0, 256, 256);
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 0, 256, 36);
+      ctxS.fillRect(0, 174, 256, 22);
+      ctxS.fillStyle = '#f7f2e6';
+      ctxS.fillRect(0, 198, 256, 58);
+      ctxS.fillStyle = '#0d0e12';
+      ctxS.fillRect(0, 36, 256, 5);
+      ctxS.fillRect(0, 172, 256, 5);
+      ctxS.fillRect(0, 196, 256, 5);
+      drawMangaSeams(0.32);
+      break;
+    }
+
+    case 'wayang': {
+      // Gatotkaca Besi: Obsidian-Iron Muscle Armor + 24K Javanese Ukiran Gold Filigree!
+      ctx.fillStyle = mainCol;
+      ctx.fillRect(0, 0, W, H);
+      // Sculpted armored pec & ab plate bevels
+      ctx.fillStyle = shadeHex(mainCol, 1.32);
+      ctx.fillRect(FX - 96, 98, 88, 104);
+      ctx.fillRect(FX + 8, 98, 88, 104);
+      ctx.strokeStyle = accCol;
+      ctx.lineWidth = 5;
+      ctx.strokeRect(FX - 96, 98, 88, 104);
+      ctx.strokeRect(FX + 8, 98, 88, 104);
+      // Armored abdominal segments with golden Javanese trim
+      for (let ay = 224; ay <= 356; ay += 46) {
+        ctx.fillStyle = shadeHex(mainCol, 1.2);
+        ctx.fillRect(FX - 62, ay, 124, 34);
+        ctx.strokeStyle = accCol;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(FX - 62, ay, 124, 34);
+      }
+      // Golden Wayang shoulder collar & royal crimson-gold Dodot hem border
+      ctx.fillStyle = accCol;
+      ctx.fillRect(0, 0, W, 54);
+      ctx.fillStyle = '#9e1c24';
+      ctx.fillRect(0, H - 72, W, 72);
+      ctx.strokeStyle = accCol;
+      ctx.lineWidth = 6;
+      for (let gx = 0; gx < W; gx += 42) {
+        ctx.beginPath();
+        ctx.moveTo(gx, H - 72);
+        ctx.lineTo(gx + 21, H - 36);
+        ctx.lineTo(gx + 42, H - 72);
+        ctx.stroke();
+      }
+      // Back spine armor plates
+      ctx.fillStyle = accCol;
+      ctx.fillRect(BX - 18, 96, 36, 260);
+      ctx.strokeStyle = '#0d0e12';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(BX - 18, 96, 36, 260);
+      // Sleeve with golden Wayang bracer gauntlets!
+      ctxS.fillStyle = mainCol;
+      ctxS.fillRect(0, 0, 256, 256);
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 152, 256, 104);
+      ctxS.strokeStyle = '#0d0e12';
+      ctxS.lineWidth = 5;
+      ctxS.strokeRect(0, 152, 256, 104);
+      ctxS.fillStyle = '#4ef2ff';
+      ctxS.fillRect(96, 184, 64, 18);
+      drawMangaSeams(0.35);
+      break;
+    }
+
+    case 'samurai': {
+      // Cyber Oni Shogun: Layered Obsidian Lamellar Samurai Armor (Oyoroi) + Crimson Lacing & Neon Cyan!
+      ctx.fillStyle = mainCol;
+      ctx.fillRect(0, 0, W, H);
+      // Horizontal overlapping samurai armor lames (Kozane)
+      for (let ly = 72; ly < H - 36; ly += 44) {
+        ctx.fillStyle = ly % 88 === 0 ? shadeHex(mainCol, 1.24) : mainCol;
+        ctx.fillRect(0, ly, W, 38);
+        ctx.fillStyle = '#0b0c10';
+        ctx.fillRect(0, ly + 36, W, 5);
+        // Crimson silk armor lacing (Odoshi) vertical cords!
+        ctx.fillStyle = '#c41c28';
+        for (let lx = 20; lx < W; lx += 38) {
+          ctx.fillRect(lx, ly + 4, 10, 30);
+        }
+      }
+      // Glowing electric-cyan cyber chest chevron & Oni crest on back
+      ctx.strokeStyle = accCol;
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.moveTo(FX - 88, 118);
+      ctx.lineTo(FX, 188);
+      ctx.lineTo(FX + 88, 118);
+      ctx.stroke();
+      // Back Samurai Mon (Clan Crest) in gold + cyan ring
+      ctx.beginPath();
+      ctx.arc(BX, 212, 54, 0, Math.PI * 2);
+      ctx.strokeStyle = '#f4c438';
+      ctx.lineWidth = 10;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(BX, 212, 28, 0, Math.PI * 2);
+      ctx.fillStyle = '#c41c28';
+      ctx.fill();
+      // Sleeve with armored kote forearm plates + neon cyan cuff
+      ctxS.fillStyle = mainCol;
+      ctxS.fillRect(0, 0, 256, 256);
+      ctxS.fillStyle = '#c41c28';
+      ctxS.fillRect(0, 86, 256, 18);
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 178, 256, 14);
+      ctxS.fillStyle = '#f4c438';
+      ctxS.fillRect(0, 216, 256, 40);
+      drawMangaSeams(0.36);
+      break;
+    }
+
+    case 'gold24k': {
+      // Sovereign 24K: Pure Solid Gold Bullion Armor with Gleaming Diagonal Light Sheen!
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#ffe885');
+      grad.addColorStop(0.28, '#f5c230');
+      grad.addColorStop(0.55, '#d49412');
+      grad.addColorStop(0.78, '#ffe27a');
+      grad.addColorStop(1, '#e8ad20');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Gleaming specular metallic light bands across torso
+      ctx.fillStyle = 'rgba(255, 252, 224, 0.55)';
+      ctx.beginPath();
+      ctx.moveTo(0, 120); ctx.lineTo(W, 18); ctx.lineTo(W, 64); ctx.lineTo(0, 166);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(0, 340); ctx.lineTo(W, 238); ctx.lineTo(W, 276); ctx.lineTo(0, 378);
+      ctx.closePath(); ctx.fill();
+
+      // Engraved golden sovereign armor plates & double-breasted royal lapel lines
+      ctx.strokeStyle = '#7a4f04';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(FX - 88, 96, 176, 128);
+      ctx.strokeRect(FX - 62, 238, 124, 150);
+      ctx.strokeStyle = '#fff9d6';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(FX - 82, 102, 164, 116);
+
+      // Imperial 24K sunburst emblem on back
+      ctx.beginPath();
+      ctx.arc(BX, 224, 58, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff3b0';
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#7a4f04';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(BX, 224, 30, 0, Math.PI * 2);
+      ctx.fillStyle = '#e3a318';
+      ctx.fill();
+
+      // Gleaming 24K solid gold sleeves with white-gold cuffs
+      const sGrad = ctxS.createLinearGradient(0, 0, 256, 256);
+      sGrad.addColorStop(0, '#ffe885');
+      sGrad.addColorStop(0.5, '#f2bc2c');
+      sGrad.addColorStop(1, '#d69712');
+      ctxS.fillStyle = sGrad;
+      ctxS.fillRect(0, 0, 256, 256);
+      ctxS.fillStyle = '#fff7cc';
+      ctxS.fillRect(0, 198, 256, 58);
+      ctxS.fillStyle = '#7a4f04';
+      ctxS.fillRect(0, 194, 256, 5);
+      drawMangaSeams(0.24);
+      break;
+    }
+
+    default: {
+      // Clean heavyweight street tee + chest pocket
+      ctx.fillStyle = darkCol;
+      ctx.fillRect(0, 0, W, 56);
+      ctx.strokeStyle = '#0e1014';
+      ctx.lineWidth = 4;
+      ctx.fillStyle = lightCol;
+      ctx.fillRect(FX + 26, 150, 44, 48);
+      ctx.strokeRect(FX + 26, 150, 44, 48);
+      ctxS.strokeStyle = 'rgba(12,13,18,0.55)';
+      ctxS.lineWidth = 5;
+      ctxS.beginPath(); ctxS.moveTo(0, 232); ctxS.lineTo(256, 232); ctxS.stroke();
+      drawMangaSeams(0.32);
+      break;
+    }
+  }
+
+  // ============================================================================
+  // PANTS / SHORTS / BOXER TRUNKS TEXTURE (Height-normalized UV: y=0 waist -> y=256 ankle!)
+  // ============================================================================
+  const pantsDark = shadeHex(costume.pantsColor, 0.74);
+  const pantsLight = shadeHex(costume.pantsColor, 1.18);
+  const skinShadow = shadeHex(skinTone, 0.84);
+
+  if (pantsStyle === 'boxer' || pantsStyle === 'muaythai' || pantsStyle === 'shorts') {
+    const hemY = pantsStyle === 'muaythai' ? 104 : pantsStyle === 'boxer' ? 122 : 134;
+
+    // 1. Bare skin below shorts hem (exact live fighter skinTone!)
+    ctxP.fillStyle = skinTone;
+    ctxP.fillRect(0, hemY, 256, 256 - hemY);
+    // Subtle knee & shin ink contour lines on bare skin
+    ctxP.strokeStyle = skinShadow;
+    ctxP.lineWidth = 3;
+    ctxP.beginPath();
+    ctxP.moveTo(42, hemY + 20);
+    ctxP.quadraticCurveTo(128, hemY + 29, 214, hemY + 20);
+    ctxP.stroke();
+    ctxP.strokeStyle = 'rgba(12, 13, 18, 0.25)';
+    ctxP.lineWidth = 2;
+    ctxP.beginPath();
+    ctxP.moveTo(86, hemY + 38);
+    ctxP.lineTo(86, 224);
+    ctxP.moveTo(170, hemY + 38);
+    ctxP.lineTo(170, 224);
+    ctxP.stroke();
+
+    // 2. Shorts fabric body (y = 0 .. hemY)
+    ctxP.fillStyle = costume.pantsColor;
+    ctxP.fillRect(0, 0, 256, hemY);
+
+    if (pantsStyle === 'boxer') {
+      // Classic Satin Championship Boxing Trunks!
+      // Wide ribbed elastic waistband (y = 0..38) + center satin label
+      ctxP.fillStyle = accCol;
+      ctxP.fillRect(0, 0, 256, 36);
+      ctxP.strokeStyle = 'rgba(12, 13, 18, 0.42)';
+      ctxP.lineWidth = 2;
+      for (const wy of [9, 18, 27]) {
+        ctxP.beginPath(); ctxP.moveTo(0, wy); ctxP.lineTo(256, wy); ctxP.stroke();
+      }
+      ctxP.fillStyle = '#0d0e12';
+      ctxP.fillRect(0, 35, 256, 4);
+      // Center satin fight patch on waist
+      ctxP.fillStyle = '#14161c';
+      ctxP.fillRect(92, 6, 72, 24);
+      ctxP.strokeStyle = '#f2ede0';
+      ctxP.lineWidth = 2;
+      ctxP.strokeRect(92, 6, 72, 24);
+      ctxP.fillStyle = '#f2ede0';
+      ctxP.font = '900 14px Impact, sans-serif';
+      ctxP.textAlign = 'center';
+      ctxP.fillText('CHAMP', 128, 23);
+
+      // Bold vertical satin side stripes + hem border trim
+      ctxP.fillStyle = accCol;
+      ctxP.fillRect(0, 38, 24, hemY - 38);
+      ctxP.fillRect(232, 38, 24, hemY - 38);
+      ctxP.fillRect(116, 38, 24, hemY - 38);
+      ctxP.fillStyle = '#f4efe2';
+      ctxP.fillRect(24, 38, 5, hemY - 38);
+      ctxP.fillRect(227, 38, 5, hemY - 38);
+      ctxP.fillRect(0, hemY - 12, 256, 10);
+    } else if (pantsStyle === 'muaythai') {
+      // Authentic Muay Thai Satin Fight Shorts!
+      ctxP.fillStyle = accCol;
+      ctxP.fillRect(0, 0, 256, 34);
+      ctxP.strokeStyle = '#0d0e12';
+      ctxP.lineWidth = 2;
+      for (const wy of [8, 16, 24]) {
+        ctxP.beginPath(); ctxP.moveTo(0, wy); ctxP.lineTo(256, wy); ctxP.stroke();
+      }
+      // Gold geometric Thai border along bottom hem + athletic side V-slit notches
+      ctxP.fillStyle = accCol;
+      ctxP.fillRect(0, hemY - 14, 256, 12);
+      ctxP.fillStyle = '#0d0e12';
+      ctxP.fillRect(0, hemY - 16, 256, 3);
+      // Side V-slits showing bare outer thigh!
+      ctxP.fillStyle = skinTone;
+      for (const sx of [0, 128, 256]) {
+        ctxP.beginPath();
+        ctxP.moveTo(sx - 18, hemY);
+        ctxP.lineTo(sx, hemY - 26);
+        ctxP.lineTo(sx + 18, hemY);
+        ctxP.closePath();
+        ctxP.fill();
+        ctxP.strokeStyle = accCol;
+        ctxP.lineWidth = 4;
+        ctxP.stroke();
+      }
+    } else {
+      // Street Cargo / Futsal Shorts
+      ctxP.fillStyle = pantsDark;
+      ctxP.fillRect(0, 0, 256, 22);
+      // Side stripe & pocket flap
+      ctxP.fillStyle = accCol;
+      ctxP.fillRect(118, 0, 20, hemY);
+      ctxP.fillStyle = 'rgba(0,0,0,0.22)';
+      ctxP.fillRect(20, 48, 62, 54);
+      ctxP.strokeStyle = '#0d0e12';
+      ctxP.lineWidth = 3;
+      ctxP.strokeRect(20, 48, 62, 54);
+      ctxP.fillRect(174, 48, 62, 54);
+      ctxP.strokeRect(174, 48, 62, 54);
+    }
+
+    // Crisp comic ink shadow line under shorts hem!
+    ctxP.fillStyle = '#0d0e12';
+    ctxP.fillRect(0, hemY - 3, 256, 5);
+    ctxP.fillStyle = 'rgba(10, 12, 16, 0.22)';
+    ctxP.fillRect(0, hemY + 2, 256, 8);
+
+    // 3. Lower calf footwear continuation (High-top Boxing Boots / Muay Thai Ankle Wraps / Crew Socks!)
+    if (shoeStyle === 'boxing_boots') {
+      // High-top laced boxing boot shaft extending up lower calf (y = 186..256)!
+      ctxP.fillStyle = costume.shoeColor;
+      ctxP.fillRect(0, 186, 256, 70);
+      ctxP.fillStyle = accCol;
+      ctxP.fillRect(0, 186, 256, 12);
+      ctxP.fillStyle = '#0d0e12';
+      ctxP.fillRect(0, 184, 256, 4);
+      // Criss-cross white boxing boot laces on front!
+      ctxP.strokeStyle = '#f3eee2';
+      ctxP.lineWidth = 3;
+      for (let ly = 204; ly <= 246; ly += 12) {
+        ctxP.beginPath();
+        ctxP.moveTo(106, ly);
+        ctxP.lineTo(150, ly + 6);
+        ctxP.moveTo(150, ly);
+        ctxP.lineTo(106, ly + 6);
+        ctxP.stroke();
+      }
+    } else if (shoeStyle === 'barefoot') {
+      // Muay Thai athletic ankle wrap support band!
+      ctxP.fillStyle = costume.extras.handWraps ?? '#ece7dc';
+      ctxP.fillRect(0, 214, 256, 42);
+      ctxP.fillStyle = accCol;
+      ctxP.fillRect(0, 214, 256, 7);
+      ctxP.fillStyle = '#0d0e12';
+      ctxP.fillRect(0, 212, 256, 3);
+    } else if (shoeStyle === 'sneakers' || shoeStyle === 'runners') {
+      // Crisp athletic street crew socks with twin varsity stripes!
+      ctxP.fillStyle = '#f1ede4';
+      ctxP.fillRect(0, 216, 256, 40);
+      ctxP.fillStyle = accCol;
+      ctxP.fillRect(0, 224, 256, 5);
+      ctxP.fillRect(0, 234, 256, 5);
+      ctxP.fillStyle = '#0d0e12';
+      ctxP.fillRect(0, 214, 256, 3);
+    }
+  } else {
+    // Full-length trousers (cargo / long / jeans / track)
+    ctxP.strokeStyle = 'rgba(12, 13, 18, 0.45)';
+    ctxP.lineWidth = 4;
+    ctxP.beginPath(); ctxP.moveTo(128, 0); ctxP.lineTo(128, 256); ctxP.stroke();
+    ctxP.beginPath(); ctxP.moveTo(2, 0); ctxP.lineTo(2, 256); ctxP.stroke();
+
+    if (pantsStyle === 'cargo') {
+      ctxP.fillStyle = 'rgba(0, 0, 0, 0.22)';
+      ctxP.fillRect(18, 86, 68, 72);
+      ctxP.strokeRect(18, 86, 68, 72);
+      ctxP.fillRect(170, 86, 68, 72);
+      ctxP.strokeRect(170, 86, 68, 72);
+      // Ankle cuff strap
+      ctxP.fillStyle = pantsDark;
+      ctxP.fillRect(0, 232, 256, 24);
+    } else if (pantsStyle === 'jeans') {
+      // Denim diagonal twill + amber selvedge contrast stitching + cuffed hem!
+      ctxP.strokeStyle = 'rgba(210, 230, 255, 0.08)';
+      ctxP.lineWidth = 2;
+      for (let i = -256; i < 512; i += 10) {
+        ctxP.beginPath(); ctxP.moveTo(i, 0); ctxP.lineTo(i + 256, 256); ctxP.stroke();
+      }
+      ctxP.strokeStyle = '#d69f4c';
+      ctxP.setLineDash([6, 4]);
+      ctxP.lineWidth = 2.5;
+      ctxP.beginPath(); ctxP.moveTo(124, 0); ctxP.lineTo(124, 234); ctxP.stroke();
+      ctxP.setLineDash([]);
+      ctxP.fillStyle = pantsLight;
+      ctxP.fillRect(0, 232, 256, 24);
+      ctxP.fillStyle = '#0d0e12';
+      ctxP.fillRect(0, 230, 256, 3);
+    } else if (pantsStyle === 'track') {
+      // Tri-stripe athletic joggers!
+      ctxP.fillStyle = accCol;
+      ctxP.fillRect(112, 0, 9, 256);
+      ctxP.fillRect(126, 0, 9, 256);
+      ctxP.fillRect(140, 0, 9, 256);
+      ctxP.fillStyle = pantsDark;
+      ctxP.fillRect(0, 234, 256, 22);
+    } else if (costume.pattern === 'ojol') {
+      ctxP.fillStyle = '#14171c';
+      ctxP.fillRect(42, 112, 68, 48);
+      ctxP.strokeRect(42, 112, 68, 48);
+    } else if (costume.pattern === 'gold24k') {
+      // Shimmering 24K solid gold trouser sheen & white-gold royal stripes!
+      ctxP.fillStyle = 'rgba(255, 250, 210, 0.5)';
+      ctxP.fillRect(114, 0, 28, 256);
+      ctxP.fillStyle = 'rgba(255, 255, 232, 0.45)';
+      ctxP.beginPath();
+      ctxP.moveTo(0, 62); ctxP.lineTo(256, 12); ctxP.lineTo(256, 42); ctxP.lineTo(0, 92);
+      ctxP.closePath(); ctxP.fill();
+      ctxP.fillStyle = '#fff5bd';
+      ctxP.fillRect(0, 224, 256, 32);
+      ctxP.fillStyle = '#7a4f04';
+      ctxP.fillRect(0, 222, 256, 4);
+    }
+
+    // Natural knee fold creases
+    ctxP.strokeStyle = 'rgba(12, 13, 18, 0.32)';
+    ctxP.lineWidth = 3;
+    for (const ky of [120, 142, 218]) {
+      ctxP.beginPath();
+      ctxP.moveTo(16, ky);
+      ctxP.quadraticCurveTo(128, ky + 10, 240, ky);
+      ctxP.stroke();
+    }
+  }
+
+  // ============================================================================
+  // FOOTWEAR TEXTURE (Mat_Shoe: y=0 ankle collar -> y=256 sole line)
+  // ============================================================================
+  const shoeDark = shadeHex(costume.shoeColor, 0.72);
+  const shoeLight = shadeHex(costume.shoeColor, 1.22);
+
+  if (shoeStyle === 'barefoot') {
+    // Bare foot in exact fighter skinTone + athletic ankle/instep tape!
+    ctxSh.fillStyle = skinTone;
+    ctxSh.fillRect(0, 0, 256, 256);
+    ctxSh.fillStyle = costume.extras.handWraps ?? '#ece7dc';
+    ctxSh.fillRect(0, 0, 256, 98);
+    ctxSh.fillStyle = accCol;
+    ctxSh.fillRect(0, 0, 256, 16);
+    ctxSh.strokeStyle = '#0d0e12';
+    ctxSh.lineWidth = 4;
+    ctxSh.beginPath(); ctxSh.moveTo(0, 98); ctxSh.lineTo(256, 98); ctxSh.stroke();
+  } else if (shoeStyle === 'sandals') {
+    // Street Slides / Sendal Jalanan: bare foot skin + bold colored slide strap across midfoot!
+    ctxSh.fillStyle = skinTone;
+    ctxSh.fillRect(0, 0, 256, 256);
+    // Bold cushioned street slide strap across middle instep
+    ctxSh.fillStyle = costume.shoeColor;
+    ctxSh.fillRect(0, 96, 256, 92);
+    ctxSh.fillStyle = accCol;
+    ctxSh.fillRect(0, 128, 256, 24);
+    ctxSh.strokeStyle = '#0d0e12';
+    ctxSh.lineWidth = 5;
+    ctxSh.strokeRect(0, 96, 256, 92);
+  } else if (shoeStyle === 'combat_boots') {
+    // Heavy leather biker / work boots with toe-cap, ankle buckle & metal eyelets
+    ctxSh.fillStyle = costume.shoeColor;
+    ctxSh.fillRect(0, 0, 256, 256);
+    ctxSh.fillStyle = shoeDark;
+    ctxSh.fillRect(0, 186, 256, 70);
+    ctxSh.fillRect(0, 0, 256, 40);
+    // Ankle leather buckle strap + chrome buckle
+    ctxSh.fillStyle = shoeLight;
+    ctxSh.fillRect(0, 54, 256, 30);
+    ctxSh.strokeStyle = '#0b0c10';
+    ctxSh.lineWidth = 4;
+    ctxSh.strokeRect(0, 54, 256, 30);
+    ctxSh.strokeStyle = '#d4dce6';
+    ctxSh.lineWidth = 4;
+    ctxSh.strokeRect(112, 58, 32, 22);
+    // Boot lace eyelets
+    ctxSh.fillStyle = '#c8d0da';
+    for (let y = 104; y <= 172; y += 22) {
+      ctxSh.beginPath(); ctxSh.arc(154, y, 4.5, 0, Math.PI * 2); ctxSh.fill();
+      ctxSh.beginPath(); ctxSh.arc(194, y, 4.5, 0, Math.PI * 2); ctxSh.fill();
+    }
+  } else if (shoeStyle === 'boxing_boots') {
+    // Sleek laced championship boxing boots with contrast side racing trim!
+    ctxSh.fillStyle = costume.shoeColor;
+    ctxSh.fillRect(0, 0, 256, 256);
+    ctxSh.fillStyle = accCol;
+    ctxSh.fillRect(0, 0, 256, 28);
+    ctxSh.fillRect(0, 206, 256, 26);
+    // Crisp white criss-cross laces
+    ctxSh.strokeStyle = '#f4efe2';
+    ctxSh.lineWidth = 4;
+    for (let y = 44; y <= 184; y += 24) {
+      ctxSh.beginPath();
+      ctxSh.moveTo(148, y); ctxSh.lineTo(206, y + 14);
+      ctxSh.moveTo(206, y); ctxSh.lineTo(148, y + 14);
+      ctxSh.stroke();
+    }
+    ctxSh.strokeStyle = '#0d0e12';
+    ctxSh.lineWidth = 4;
+    ctxSh.beginPath(); ctxSh.moveTo(0, 204); ctxSh.lineTo(256, 204); ctxSh.stroke();
+  } else if (shoeStyle === 'runners') {
+    // Modern Sport Running Shoes with dynamic speed chevron & bright heel counter!
+    ctxSh.fillStyle = costume.shoeColor;
+    ctxSh.fillRect(0, 0, 256, 256);
+    ctxSh.fillStyle = shoeDark;
+    ctxSh.fillRect(0, 0, 96, 172);
+    // Dynamic diagonal speed swoosh along side
+    ctxSh.fillStyle = accCol;
+    ctxSh.beginPath();
+    ctxSh.moveTo(18, 178);
+    ctxSh.lineTo(220, 108);
+    ctxSh.lineTo(234, 146);
+    ctxSh.lineTo(28, 210);
+    ctxSh.closePath();
+    ctxSh.fill();
+    ctxSh.strokeStyle = '#0d0e12';
+    ctxSh.lineWidth = 4;
+    ctxSh.stroke();
+    // White laces on tongue
+    ctxSh.strokeStyle = '#f5f2eb';
+    ctxSh.lineWidth = 5;
+    for (let y = 46; y <= 136; y += 28) {
+      ctxSh.beginPath(); ctxSh.moveTo(150, y); ctxSh.lineTo(204, y); ctxSh.stroke();
+    }
+  } else {
+    // Classic Street Canvas / High-Top Sneakers with white toe-cap, foxing & laces!
+    ctxSh.fillStyle = costume.shoeColor;
+    ctxSh.fillRect(0, 0, 256, 256);
+    ctxSh.fillStyle = shoeLight;
+    ctxSh.fillRect(0, 0, 256, 34);
+    // Side sneaker panel stripe
+    ctxSh.fillStyle = accCol;
+    ctxSh.fillRect(0, 134, 256, 26);
+    ctxSh.fillStyle = '#0d0e12';
+    ctxSh.fillRect(0, 132, 256, 4);
+    ctxSh.fillRect(0, 160, 256, 4);
+    // Classic white laces
+    ctxSh.strokeStyle = '#f2ede2';
+    ctxSh.lineWidth = 5;
+    for (let y = 44; y <= 122; y += 24) {
+      ctxSh.beginPath(); ctxSh.moveTo(150, y); ctxSh.lineTo(206, y); ctxSh.stroke();
+    }
+    // Clean toe bumper rim
+    ctxSh.fillStyle = soleCol;
+    ctxSh.fillRect(0, 216, 256, 40);
+    ctxSh.fillStyle = '#0d0e12';
+    ctxSh.fillRect(0, 214, 256, 5);
+  }
+
+  const makeTex = (canvas: HTMLCanvasElement, flipY = true) => {
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.flipY = flipY;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.repeat.set(1, 1);
+    tex.anisotropy = 4;
+    return tex;
+  };
+
+  const out: GarmentTextureSet = {
+    torsoMap: makeTex(cT, false),
+    sleeveMap: makeTex(cS),
+    pantsMap: makeTex(cP),
+    shoeMap: makeTex(cSh, false),
+  };
+  garmentCache.set(cacheKey, out);
+  return out;
+}
+
+let songketSashTex: THREE.CanvasTexture | null = null;
+
+/** Crimson songket weave with gold borders + diamonds for the silat waist sash. */
+export function getSongketSashTexture(): THREE.CanvasTexture {
+  if (songketSashTex) return songketSashTex;
+  const [c, ctx] = createCanvas(256, 64);
+  ctx.fillStyle = '#8f1d1d';
+  ctx.fillRect(0, 0, 256, 64);
+  ctx.fillStyle = '#e5b856';
+  ctx.fillRect(0, 5, 256, 5);
+  ctx.fillRect(0, 54, 256, 5);
+  for (let x = 16; x < 256; x += 32) {
+    ctx.fillStyle = '#e5b856';
+    ctx.beginPath();
+    ctx.moveTo(x, 18);
+    ctx.lineTo(x + 11, 32);
+    ctx.lineTo(x, 46);
+    ctx.lineTo(x - 11, 32);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#5e1212';
+    ctx.beginPath();
+    ctx.arc(x, 32, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(10, 11, 15, 0.45)';
+  ctx.lineWidth = 2;
+  for (let x = 0; x < 256; x += 32) {
+    ctx.beginPath();
+    ctx.moveTo(x, 12);
+    ctx.lineTo(x, 52);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.repeat.set(4, 1);
+  songketSashTex = tex;
+  return tex;
+}
+
+export function getToonFabricTexture(
+  pattern: CostumeDefinition['pattern'],
+  baseHex: string,
+  accentHex: string
+): THREE.CanvasTexture {
+  const key = `crowd_${pattern}_${baseHex}_${accentHex}`;
+  const existing = garmentCache.get(key);
+  if (existing) return existing.torsoMap;
+
+  const [c, ctx] = createCanvas(256, 256);
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 256, 256);
+  if (pattern === 'batik') {
+    ctx.strokeStyle = accentHex;
+    ctx.lineWidth = 5;
+    for (let off = -256; off < 512; off += 38) {
+      ctx.beginPath();
+      for (let t = 0; t <= 256; t += 12) {
+        const x = off + t * 0.85 + Math.sin(t * 0.16) * 6;
+        if (t === 0) ctx.moveTo(x, t);
+        else ctx.lineTo(x, t);
+      }
+      ctx.stroke();
+    }
+  }
+  ctx.strokeStyle = 'rgba(12,13,18,0.35)';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(128, 0); ctx.lineTo(128, 256); ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  garmentCache.set(key, { torsoMap: tex, sleeveMap: tex, pantsMap: tex, shoeMap: tex });
+  return tex;
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Bold comic-inked rounded emblem -->
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="#f2b329" stroke="#111216" stroke-width="6"/>
+  <!-- Dynamic crimson diagonal speed slash -->
+  <path d="M12 48 L36 12 L52 12 L28 48 Z" fill="#d9302c"/>
+  <!-- Sharp stylized K-strike fist / keycap lightning glyph -->
+  <path d="M17 15 H27 V29 L39 15 H50 L36 31 L50 49 H38 L27 34 V49 H17 Z" fill="#111216" stroke="#fffdf7" stroke-width="2.2" stroke-linejoin="round"/>
+</svg>
