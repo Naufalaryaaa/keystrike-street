@@ -1136,13 +1136,21 @@ export class FighterRig {
     const snap = Math.sin(t * Math.PI);
 
     // =========================================================================
-    // 6 REALISTIC GROUNDED FIGHTING-GAME IDLE ANIMATIONS (2-Bone Leg IK + Phase Lag!)
+    // 6 ACTIVE, REALISTIC FIGHTING-GAME IDLE ANIMATIONS (2-Bone Leg IK + Feints!)
     // =========================================================================
     const tClk = this.idleClock;
     const breath = Math.sin(tClk * breathRate);
-    // Subtle periodic natural micro-flair every ~6.5s (quick glove-check / exhale / shoulder loosen)
-    const flairCycle = tClk % 6.8;
-    const microFlair = flairCycle > 5.4 && flairCycle < 6.4 ? Math.sin(((flairCycle - 5.4) / 1.0) * Math.PI) : 0;
+    // Periodic active combat micro-feint every ~3.8s (jab feint / glove tap / neck roll / kick chamber)
+    const flairCycle = tClk % 3.8;
+    const microFlair =
+      flairCycle > 2.75 && flairCycle < 3.45
+        ? Math.sin(((flairCycle - 2.75) / 0.7) * Math.PI)
+        : 0;
+    // Secondary double-pulse for glove taps / quick double-feints
+    const doubleTap =
+      flairCycle > 2.75 && flairCycle < 3.55
+        ? Math.abs(Math.sin(((flairCycle - 2.75) / 0.4) * Math.PI))
+        : 0;
 
     const hipsBone = this.bones.get('Hips');
     let targetHipY = this.restHipsPos.y - 0.042;
@@ -1152,10 +1160,10 @@ export class FighterRig {
     let hipsRx = 0.04;
     let hipsRy = -0.24;
     let hipsRz = 0;
-    let spineRx = 0.08 + breath * (0.015 + this.fatigueLevel * 0.022);
+    let spineRx = 0.08 + breath * (0.022 + this.fatigueLevel * 0.028);
     let spineRy = 0.08;
     let spineRz = 0;
-    let chestRx = 0.04 + breath * 0.012;
+    let chestRx = 0.04 + breath * 0.018;
     let chestRy = 0.05;
     let chestRz = 0;
     let headRx = -0.04;
@@ -1188,118 +1196,213 @@ export class FighterRig {
     let shR: [number, number, number] = [-0.02, -0.98, -0.18];
 
     if (this.stance === 'boxer') {
-      // PRO BOXER: grounded weight transfer front-to-back, subtle rhythmic knee dip, high tight guard & head slip!
-      const w = Math.sin(tClk * (2.6 + this.fatigueLevel * 0.6));
-      const wLag = Math.sin(tClk * (2.6 + this.fatigueLevel * 0.6) - 0.35);
-      const kneePulse = Math.pow(0.5 + 0.5 * Math.sin(tClk * 5.2), 1.6);
-      targetHipY = this.restHipsPos.y - 0.048 + kneePulse * 0.016;
-      targetHipZ = this.restHipsPos.z - 0.03 + w * 0.038;
-      hipsRy = -0.26 - w * 0.04;
-      spineRx = 0.11 + breath * 0.018 + microFlair * 0.03;
-      spineRy = 0.1 + wLag * 0.06;
-      spineRz = wLag * 0.048;
-      headRx = 0.04; // chin tucked cleanly behind lead shoulder!
-      headRy = -(hipsRy + spineRy + chestRy) * 0.9;
-      headRz = -wLag * 0.04;
-      uaL = [0.18 + wLag * 0.04 - microFlair * 0.04, -0.56 + kneePulse * 0.04, 0.8 + microFlair * 0.04];
-      faL = [-0.3 - microFlair * 0.14, 0.86, 0.4];
-      uaR = [-0.2 + wLag * 0.04 + microFlair * 0.04, -0.62 - kneePulse * 0.03, 0.75];
-      faR = [0.34 + microFlair * 0.14, 0.88, 0.32];
-      footLX = 0.15; footLZ = 0.18; footLYaw = -0.04;
-      footRX = -0.16; footRZ = -0.14; footRYaw = -0.34;
-      footRLift = Math.max(0, w) * 0.016;
-      footRPitch = footRLift * 7;
+      // PRO BOXER: energetic pendulum bounce, peek-a-boo head slip & weave, active footwork & jab-feint/glove-tap!
+      const spd = 3.4 + this.fatigueLevel * 0.7;
+      const w = Math.sin(tClk * spd);
+      const wLag = Math.sin(tClk * spd - 0.38);
+      const weave = Math.cos(tClk * (spd * 0.5));
+      const bob = Math.abs(Math.sin(tClk * spd));
+      targetHipY = this.restHipsPos.y - 0.068 + bob * 0.036;
+      targetHipZ = this.restHipsPos.z - 0.025 + w * 0.072;
+      hipsRy = -0.28 - w * 0.11;
+      hipsRz = weave * 0.055;
+      spineRx = 0.13 + (1 - bob) * 0.06 + microFlair * 0.05;
+      spineRy = 0.12 + wLag * 0.14 - microFlair * 0.16;
+      spineRz = weave * 0.13;
+      chestRy = 0.06 + wLag * 0.09 - microFlair * 0.12;
+      chestRz = weave * 0.06;
+      headRx = 0.07 - (1 - bob) * 0.04; // chin tucked cleanly behind lead shoulder!
+      headRy = -(hipsRy + spineRy + chestRy) * 0.92;
+      headRz = -weave * 0.11;
+      // High tight peek-a-boo gloves bobbing + quick sharp lead jab-feint!
+      uaL = [
+        0.16 + weave * 0.09 - microFlair * 0.12,
+        -0.5 + bob * 0.09 + microFlair * 0.38,
+        0.82 + microFlair * 0.16,
+      ];
+      faL = [-0.32 + microFlair * 0.28, 0.86 - microFlair * 0.56, 0.38 + microFlair * 0.55];
+      uaR = [-0.2 + weave * 0.09, -0.58 - bob * 0.06 + doubleTap * 0.08, 0.76];
+      faR = [0.36 + doubleTap * 0.08, 0.88, 0.3];
+      footLX = 0.15;
+      footLZ = 0.18 + Math.max(0, -w) * 0.025;
+      footLYaw = -0.06;
+      footRX = -0.16;
+      footRZ = -0.15 - Math.max(0, w) * 0.02;
+      footRYaw = -0.34;
+      footLLift = Math.max(0, -w) * 0.024;
+      footLPitch = -footLLift * 5.0;
+      footRLift = Math.max(0, w) * 0.036;
+      footRPitch = footRLift * 6.5;
     } else if (this.stance === 'silat') {
-      // PENCAK SILAT: balanced athletic kuda-kuda with calm measured breathing & controlled forearm flow!
-      const flow = Math.sin(tClk * 1.45);
-      const flowLag = Math.sin(tClk * 1.45 - 0.45);
-      targetHipY = this.restHipsPos.y - 0.072 + breath * 0.01;
-      targetHipZ = this.restHipsPos.z - 0.035 + flow * 0.03;
-      hipsRy = -0.32 - flow * 0.04;
-      spineRx = 0.13 + breath * 0.016;
-      spineRy = 0.14 + flowLag * 0.05;
-      spineRz = -flowLag * 0.03;
-      headRx = -0.04;
-      headRy = -(hipsRy + spineRy + chestRy) * 0.92;
-      uaL = [0.22 + flowLag * 0.04, -0.44 + flow * 0.05, 0.87];
-      faL = [-0.2 + flow * 0.08, 0.62 + flowLag * 0.08, 0.75];
-      uaR = [-0.32, -0.74, 0.58];
-      faR = [0.54, 0.34 + flow * 0.05, 0.76];
-      footLX = 0.18; footLZ = 0.2; footLYaw = 0.1;
-      footRX = -0.19; footRZ = -0.16; footRYaw = -0.42;
+      // PENCAK SILAT: deep athletic kuda-kuda, fluid figure-8 "bunga silat" hand choreography & agile weight-glide!
+      const flow = Math.sin(tClk * 2.15);
+      const flow2 = Math.cos(tClk * 2.15);
+      const flowLag = Math.sin(tClk * 2.15 - 0.48);
+      const wristFlick = Math.sin(tClk * 4.3);
+      targetHipY = this.restHipsPos.y - 0.095 + Math.abs(flow) * 0.028;
+      targetHipZ = this.restHipsPos.z - 0.03 + flow * 0.078;
+      hipsRy = -0.36 - flow * 0.13;
+      hipsRz = flow2 * 0.045;
+      spineRx = 0.15 + breath * 0.024 + microFlair * 0.04;
+      spineRy = 0.16 + flowLag * 0.16 + microFlair * 0.14;
+      spineRz = -flowLag * 0.09;
+      chestRy = 0.08 + flow2 * 0.1;
+      headRx = -0.05;
+      headRy = -(hipsRy + spineRy + chestRy) * 0.94;
+      headRz = flowLag * 0.06;
+      // Hypnotic figure-8 Bunga Silat lead hand + coiled solar-plexus rear parry hand!
+      uaL = [
+        0.2 + flow2 * 0.18,
+        -0.36 + flow * 0.16 + microFlair * 0.14,
+        0.86 + Math.abs(flow) * 0.08,
+      ];
+      faL = [
+        -0.18 + flow2 * 0.24 + wristFlick * 0.08,
+        0.58 + flow * 0.22 + microFlair * 0.16,
+        0.74 - Math.abs(flow2) * 0.12,
+      ];
+      uaR = [-0.34 - flow * 0.08, -0.7 + flow2 * 0.1, 0.6 + microFlair * 0.14];
+      faR = [0.56 - flow * 0.14, 0.36 + flow2 * 0.18 + microFlair * 0.2, 0.74];
+      footLX = 0.19;
+      footLZ = 0.21 + Math.max(0, flow) * 0.04;
+      footLYaw = 0.12 + flow * 0.08;
+      footLLift = Math.max(0, flow) * 0.022;
+      footRX = -0.2;
+      footRZ = -0.17;
+      footRYaw = -0.44;
+      footRLift = Math.max(0, -flow) * 0.028;
+      footRPitch = footRLift * 6.0;
     } else if (this.stance === 'brawler') {
-      // STREET BRAWLER: heavy grounded stance, subtle arrogant weight shift, loose power-ready fists!
-      const rock = Math.sin(tClk * 1.35);
-      const rockLag = Math.sin(tClk * 1.35 - 0.4);
-      targetHipY = this.restHipsPos.y - 0.036 + breath * 0.01;
-      targetHipZ = this.restHipsPos.z - 0.025 + rock * 0.035;
-      hipsRy = -0.2 - rock * 0.04;
-      spineRx = 0.05 + breath * 0.022;
-      spineRy = 0.08 + rockLag * 0.06;
-      spineRz = rockLag * 0.04 + microFlair * 0.06;
-      chestRx = -0.03;
-      headRx = -0.06;
-      headRy = -(hipsRy + spineRy + chestRy) * 0.88 - microFlair * 0.12;
-      headRz = -rockLag * 0.04 + microFlair * 0.09;
-      uaL = [0.3, -0.72 + rockLag * 0.04, 0.62];
-      faL = [-0.22, 0.52 + rockLag * 0.05, 0.82];
-      uaR = [-0.36, -0.78 - rockLag * 0.04, 0.48];
-      faR = [0.24, 0.42 - rockLag * 0.04, 0.88];
-      footLX = 0.16; footLZ = 0.16; footLYaw = 0.08;
-      footRX = -0.17; footRZ = -0.13; footRYaw = -0.28;
+      // STREET BRAWLER: swaggering Crows Zero / Tekken preman — bold shoulder roll, weight rock, neck crack & fist pump!
+      const rock = Math.sin(tClk * 2.25);
+      const rockLag = Math.sin(tClk * 2.25 - 0.42);
+      const roll = Math.cos(tClk * 2.25);
+      targetHipY = this.restHipsPos.y - 0.05 + Math.abs(rock) * 0.026;
+      targetHipZ = this.restHipsPos.z - 0.02 + rock * 0.075;
+      hipsRy = -0.22 - rock * 0.12;
+      hipsRz = rock * 0.05;
+      spineRx = 0.05 + breath * 0.028 - microFlair * 0.06;
+      spineRy = 0.1 + rockLag * 0.18;
+      spineRz = rockLag * 0.11 + microFlair * 0.08;
+      chestRx = -0.04 - microFlair * 0.05;
+      chestRy = roll * 0.12;
+      headRx = -0.06 - microFlair * 0.08;
+      headRy = -(hipsRy + spineRy + chestRy) * 0.9 - microFlair * 0.18;
+      headRz = -rockLag * 0.08 + microFlair * 0.18; // swaggering head-tilt taunt!
+      // Heavy loose fists swinging in counter-rhythm + cocky glove-clack / beckon!
+      uaL = [0.28 + roll * 0.08, -0.66 + rockLag * 0.12 + microFlair * 0.18, 0.66 + microFlair * 0.14];
+      faL = [-0.22 + doubleTap * 0.12, 0.5 + rockLag * 0.14 + microFlair * 0.24, 0.8];
+      uaR = [-0.36 + roll * 0.08, -0.74 - rockLag * 0.1 + doubleTap * 0.14, 0.52 + doubleTap * 0.14];
+      faR = [0.26 - doubleTap * 0.14, 0.42 - rockLag * 0.12 + doubleTap * 0.24, 0.86];
+      footLX = 0.16;
+      footLZ = 0.17;
+      footLYaw = 0.1;
+      footLLift = Math.max(0, -rock) * 0.022;
+      footRX = -0.18;
+      footRZ = -0.14;
+      footRYaw = -0.3;
+      footRLift = Math.max(0, rock) * 0.026;
+      footRPitch = footRLift * 6.0;
     } else if (this.stance === 'muaythai') {
-      // MUAY THAI (Nak Muay): calm tall proud balance, high forearm guard, subtle rhythmic lead foot tap!
-      const sway = Math.sin(tClk * 1.85);
-      const tapPhase = (tClk * 1.15) % 2.0;
-      const tap = tapPhase < 0.45 ? Math.sin((tapPhase / 0.45) * Math.PI) : 0;
-      targetHipY = this.restHipsPos.y - 0.032 + breath * 0.008;
-      targetHipZ = this.restHipsPos.z - 0.03 + sway * 0.025;
-      hipsRy = -0.16 - sway * 0.04;
-      spineRx = 0.04 + breath * 0.018;
-      spineRy = 0.06 + sway * 0.04;
-      headRy = -(hipsRy + spineRy + chestRy) * 0.88;
-      uaL = [0.22, -0.34 + sway * 0.05, 0.91];
-      faL = [-0.16, 0.78 - sway * 0.04, 0.6];
-      uaR = [-0.22, -0.42 - sway * 0.05, 0.88];
-      faR = [0.18, 0.82 + sway * 0.04, 0.54];
-      footLX = 0.14; footLZ = 0.17; footLYaw = 0.04;
-      footLLift = tap * 0.06;
-      footLPitch = -tap * 0.22;
-      footRX = -0.15; footRZ = -0.13; footRYaw = -0.28;
+      // MUAY THAI (Nak Muay): authentic rhythmic Muay Thai march — crisp lead knee check & pumping high guard!
+      const marchRate = 2.65;
+      const sway = Math.sin(tClk * marchRate);
+      const swayLag = Math.sin(tClk * marchRate - 0.35);
+      const tapPhase = (tClk * 1.45) % 1.4;
+      const tap = tapPhase < 0.52 ? Math.sin((tapPhase / 0.52) * Math.PI) : 0;
+      const bounce = Math.abs(Math.cos(tClk * marchRate));
+      targetHipY = this.restHipsPos.y - 0.044 + bounce * 0.028;
+      targetHipZ = this.restHipsPos.z - 0.025 + sway * 0.052;
+      hipsRy = -0.18 - sway * 0.09;
+      hipsRz = -tap * 0.055;
+      spineRx = 0.04 + breath * 0.022 - tap * 0.04;
+      spineRy = 0.08 + swayLag * 0.11;
+      spineRz = swayLag * 0.085 + tap * 0.05;
+      chestRy = swayLag * 0.08;
+      headRy = -(hipsRy + spineRy + chestRy) * 0.9;
+      headRz = -swayLag * 0.06;
+      // High Nak Muay long-guard pumping rhythmically in sync with the march!
+      uaL = [0.2 + sway * 0.07, -0.26 + sway * 0.13 + tap * 0.08, 0.92];
+      faL = [-0.14 + microFlair * 0.1, 0.76 - swayLag * 0.12 + microFlair * 0.1, 0.62];
+      uaR = [-0.2 + sway * 0.07, -0.34 - sway * 0.13, 0.9];
+      faR = [0.16 - microFlair * 0.1, 0.8 + swayLag * 0.12, 0.56];
+      footLX = 0.15;
+      footLZ = 0.18 + tap * 0.03;
+      footLYaw = 0.04;
+      footLLift = tap * 0.135; // real Muay Thai rhythm knee-check lift!
+      footLPitch = -tap * 0.36;
+      footRX = -0.16;
+      footRZ = -0.14;
+      footRYaw = -0.28;
+      footRLift = (1 - tap) * Math.max(0, sway) * 0.028;
+      footRPitch = footRLift * 6.5;
     } else if (this.stance === 'karate') {
-      // KARATE MASTER: calm rock-solid grounded stance, razor-sharp focus, minimal wasted movement!
-      const pulse = Math.sin(tClk * 1.9);
-      targetHipY = this.restHipsPos.y - 0.064 + breath * 0.009;
-      targetHipZ = this.restHipsPos.z - 0.035 + pulse * 0.014;
-      hipsRy = -0.28;
-      spineRx = 0.09 + breath * 0.014;
-      spineRy = 0.12;
-      headRy = -(hipsRy + spineRy + chestRy) * 0.92;
-      uaL = [0.16, -0.44 + pulse * 0.025, 0.88];
-      faL = [-0.14, 0.62 + pulse * 0.03, 0.77];
-      uaR = [-0.32, -0.74, 0.24];
-      faR = [0.24, 0.28 + pulse * 0.02, 0.92];
-      footLX = 0.17; footLZ = 0.19; footLYaw = 0.06;
-      footRX = -0.18; footRZ = -0.15; footRYaw = -0.38;
+      // KARATE MASTER (Ryu / Jin): explosive coiled bounce, sharp breathing & crisp probing karate feint!
+      const spd = 3.1;
+      const pulse = Math.sin(tClk * spd);
+      const pulseLag = Math.sin(tClk * spd - 0.32);
+      const bounce = Math.pow(0.5 + 0.5 * Math.sin(tClk * (spd * 2)), 1.5);
+      targetHipY = this.restHipsPos.y - 0.08 + bounce * 0.032;
+      targetHipZ = this.restHipsPos.z - 0.03 + pulse * 0.056 + microFlair * 0.04;
+      hipsRy = -0.32 - pulse * 0.08 - microFlair * 0.12;
+      spineRx = 0.1 + breath * 0.02 + microFlair * 0.06;
+      spineRy = 0.14 + pulseLag * 0.1 - microFlair * 0.18;
+      spineRz = pulseLag * 0.055;
+      chestRy = 0.06 - microFlair * 0.12;
+      headRy = -(hipsRy + spineRy + chestRy) * 0.94;
+      // Disciplined probing lead fist that snaps out in a crisp karate feint, rear fist coiled tight at ribs!
+      uaL = [
+        0.15 - microFlair * 0.08,
+        -0.4 + bounce * 0.08 + microFlair * 0.34,
+        0.88 + microFlair * 0.11,
+      ];
+      faL = [-0.14 + microFlair * 0.14, 0.62 - microFlair * 0.44, 0.76 + microFlair * 0.22];
+      uaR = [-0.34 - microFlair * 0.06, -0.74 + bounce * 0.04, 0.24 - microFlair * 0.12];
+      faR = [0.24, 0.26 + pulse * 0.08 + microFlair * 0.12, 0.92];
+      footLX = 0.18;
+      footLZ = 0.2 + microFlair * 0.035;
+      footLYaw = 0.06;
+      footRX = -0.19;
+      footRZ = -0.16;
+      footRYaw = -0.4;
+      footRLift = Math.max(0, pulse) * 0.024 + microFlair * 0.02;
+      footRPitch = footRLift * 6.0;
     } else if (this.stance === 'kickboxer') {
-      // KICKBOXER / TAEKWONDO: bladed athletic stance, crisp grounded weight-shift bounce!
-      const shift = Math.sin(tClk * 2.75);
-      const shiftLag = Math.sin(tClk * 2.75 - 0.32);
-      const bounce = Math.pow(0.5 + 0.5 * Math.sin(tClk * 5.5), 1.8);
-      targetHipY = this.restHipsPos.y - 0.046 + bounce * 0.02;
-      targetHipZ = this.restHipsPos.z - 0.03 + shift * 0.04;
-      hipsRy = -0.36 - shift * 0.05;
-      spineRx = 0.06 + breath * 0.016;
-      spineRy = 0.14 + shiftLag * 0.05;
-      headRy = -(hipsRy + spineRy + chestRy) * 0.92;
-      uaL = [0.22, -0.66 + bounce * 0.04, 0.72];
-      faL = [-0.2, 0.48 + shiftLag * 0.06, 0.85];
-      uaR = [-0.24, -0.54 + bounce * 0.04, 0.8];
-      faR = [0.34, 0.84, 0.42];
-      footLX = 0.16; footLZ = 0.19; footLYaw = -0.06;
-      footRX = -0.17; footRZ = -0.15; footRYaw = -0.44;
-      footLLift = Math.max(0, -shift) * 0.018;
-      footRLift = Math.max(0, shift) * 0.018;
+      // KICKBOXER / TAEKWONDO (Hwoarang): high-tempo athletic split-step bounce, bladed shuffle & lead-leg feint!
+      const spd = 3.85;
+      const shift = Math.sin(tClk * spd);
+      const shiftLag = Math.sin(tClk * spd - 0.3);
+      const bounce = Math.abs(Math.sin(tClk * spd));
+      const kickFeint =
+        flairCycle > 2.55 && flairCycle < 3.2
+          ? Math.sin(((flairCycle - 2.55) / 0.65) * Math.PI)
+          : 0;
+      targetHipY = this.restHipsPos.y - 0.066 + bounce * 0.044;
+      targetHipZ = this.restHipsPos.z - 0.025 + shift * 0.082;
+      hipsRy = -0.42 - shift * 0.11;
+      hipsRz = -kickFeint * 0.08;
+      spineRx = 0.07 + (1 - bounce) * 0.04 - kickFeint * 0.06;
+      spineRy = 0.18 + shiftLag * 0.13;
+      spineRz = shiftLag * 0.08 + kickFeint * 0.09;
+      chestRy = 0.08 + shiftLag * 0.08;
+      headRy = -(hipsRy + spineRy + chestRy) * 0.94;
+      headRz = -shiftLag * 0.06;
+      // Snappy pumping kickboxer arms counter-balancing the rapid footwork!
+      uaL = [0.22 + shiftLag * 0.08, -0.58 + bounce * 0.14, 0.74 + shift * 0.08];
+      faL = [-0.2 + shift * 0.1, 0.5 + bounce * 0.14, 0.84];
+      uaR = [-0.24 + shiftLag * 0.08, -0.48 + bounce * 0.12, 0.82 - shift * 0.06];
+      faR = [0.34 - shift * 0.08, 0.84 - bounce * 0.08, 0.42];
+      footLX = 0.16;
+      footLZ = 0.2 + shift * 0.032 + kickFeint * 0.06;
+      footLYaw = -0.08;
+      footRX = -0.17;
+      footRZ = -0.16 - shift * 0.028;
+      footRYaw = -0.46;
+      // Alternating rapid springy footwork hops + sharp lead-leg chamber feint!
+      footLLift = Math.max(Math.max(0, -shift) * 0.042, kickFeint * 0.155);
+      footLPitch = kickFeint > 0.05 ? -kickFeint * 0.35 : -footLLift * 5.0;
+      footRLift = Math.max(0, shift) * 0.044;
+      footRPitch = footRLift * 6.5;
     }
 
     // Helper: realistic punch step-in footwork via grounded 2-bone IK (lead foot steps forward, rear heel pivots!)
@@ -2405,7 +2508,7 @@ export class FighterRig {
         : isKo
           ? 13.0
           : this.animState === 'idle'
-            ? 10.5
+            ? 15.5
             : 16.0;
     const boneAlpha = 1 - Math.exp(-boneSpeed * dt);
 
