@@ -143,6 +143,7 @@ export class GameUI {
   private readonly settingsOverlay: HTMLElement;
   private readonly leaderboardOverlay: HTMLElement;
   private readonly supportOverlay: HTMLElement;
+  private readonly authGateOverlay: HTMLElement;
   private readonly actions: UIActions;
 
   private view: ScreenView = 'menu';
@@ -160,6 +161,8 @@ export class GameUI {
   private leaderboardSort: LeaderboardSort = 'power';
   private leaderboardTab: 'world' | 'local' = 'world';
   private cloudUser: CloudUser | null = null;
+  private authChecked = false;
+  private authLoggingIn = false;
   private worldRows: LeaderboardEntry[] = [];
   private worldLoading = false;
   private worldError: string | null = null;
@@ -258,6 +261,11 @@ export class GameUI {
       if (e.target === this.supportOverlay) this.closeSupport();
     });
     document.body.appendChild(this.supportOverlay);
+
+    this.authGateOverlay = document.createElement('div');
+    this.authGateOverlay.className = 'modal-backdrop auth-gate-backdrop pointer-on';
+    this.authGateOverlay.style.display = 'none';
+    document.body.appendChild(this.authGateOverlay);
   }
 
   public setInitialPvpCode(code: string): void {
@@ -308,8 +316,12 @@ export class GameUI {
     return this.view;
   }
 
+  public isAuthGateOpen(): boolean {
+    return this.authGateOverlay.style.display !== 'none';
+  }
+
   public isModalOpen(): boolean {
-    return this.settingsOpen || this.leaderboardOpen || this.supportOpen;
+    return this.isAuthGateOpen() || this.settingsOpen || this.leaderboardOpen || this.supportOpen;
   }
 
   public isSettingsOpen(): boolean {
@@ -358,9 +370,14 @@ export class GameUI {
     }
   }
 
-  public setCloudUser(user: CloudUser | null, profile?: PlayerProfile): void {
+  public setAuthState(checked: boolean, user: CloudUser | null, profile?: PlayerProfile): void {
+    this.authChecked = checked;
     this.cloudUser = user;
+    if (user) this.authLoggingIn = false;
     if (profile) this.latestProfile = profile;
+
+    this.renderAuthGate();
+
     if (this.view === 'menu' && this.latestProfile) {
       this.renderMenu(this.latestProfile, this.latestMuted);
     }
@@ -370,6 +387,76 @@ export class GameUI {
         void this.refreshWorldLeaderboard();
       }
     }
+  }
+
+  public resetAuthLoginSpinner(): void {
+    if (!this.authLoggingIn) return;
+    this.authLoggingIn = false;
+    this.renderAuthGate();
+  }
+
+  private renderAuthGate(): void {
+    if (!cloudService.isConfigured() || this.cloudUser) {
+      this.authGateOverlay.style.display = 'none';
+      return;
+    }
+
+    this.closeSettings();
+    this.closeLeaderboard();
+    this.closeSupport();
+    this.authGateOverlay.style.display = 'flex';
+
+    if (!this.authChecked) {
+      this.authGateOverlay.innerHTML = `
+        <div class="modal-card auth-gate-card checking">
+          <div class="auth-gate-kicker">STREET TYPING BRAWLER</div>
+          <div class="auth-gate-brand">KEYSTRIKE</div>
+          <div class="auth-gate-checking-text">Memeriksa sesi akun Google...</div>
+        </div>
+      `;
+      return;
+    }
+
+    this.authGateOverlay.innerHTML = `
+      <div class="modal-card auth-gate-card">
+        <div class="auth-gate-kicker">INDONESIAN STREET TYPING BRAWLER • ONLINE</div>
+        <div class="auth-gate-brand">KEYSTRIKE</div>
+        <p class="auth-gate-sub">Login dengan Google terlebih dahulu untuk mulai bertarung, masuk <strong>World Top 100</strong>, dan menyimpan progresmu otomatis.</p>
+
+        <div class="auth-gate-perks">
+          <div class="auth-perk-item">
+            <span class="auth-perk-badge">🌍</span>
+            <div><strong>World Top 100 Real Players</strong><span>Skor WPM, Combo & PvP langsung masuk ranking dunia.</span></div>
+          </div>
+          <div class="auth-perk-item">
+            <span class="auth-perk-badge">⚔️</span>
+            <div><strong>Online PvP 1v1 & 10-Stage Ladder</strong><span>Adu ketik real-time bareng teman + unlock kostum 3D.</span></div>
+          </div>
+          <div class="auth-perk-item">
+            <span class="auth-perk-badge">☁️</span>
+            <div><strong>Cloud Save Permanen</strong><span>Stage, kostum DIY, Sovereign 24K & ★ VIP aman lintas perangkat.</span></div>
+          </div>
+        </div>
+
+        <button class="btn btn-google auth-gate-cta" id="btn-auth-gate-google" ${this.authLoggingIn ? 'disabled' : ''}>
+          ${GOOGLE_G_ICON}
+          <span>${this.authLoggingIn ? 'Membuka Google Login...' : 'Continue with Google'}</span>
+        </button>
+
+        <div class="auth-gate-footnote">Gratis 100% • Tanpa password baru • Langsung masuk arena setelah login</div>
+      </div>
+    `;
+
+    this.authGateOverlay.querySelector('#btn-auth-gate-google')?.addEventListener('click', () => {
+      if (this.authLoggingIn) return;
+      this.authLoggingIn = true;
+      this.renderAuthGate();
+      void this.actions.onGoogleLogin();
+    });
+  }
+
+  public setCloudUser(user: CloudUser | null, profile?: PlayerProfile): void {
+    this.setAuthState(this.authChecked, user, profile);
   }
 
   public async refreshWorldLeaderboard(): Promise<void> {

@@ -765,18 +765,19 @@ const ui = new GameUI(uiRoot, {
   onGoogleLogin: async () => {
     const res = await cloudService.signInWithGoogle();
     if (!res.ok) {
+      ui.resetAuthLoginSpinner();
       ui.showToast('GOOGLE LOGIN', res.error ?? 'Gagal membuka login Google.');
     }
   },
   onGoogleLogout: async () => {
     await cloudService.signOut();
-    ui.setCloudUser(null, profile);
-    ui.showToast('SIGNED OUT', 'Sekarang bermain dalam mode Guest (data lokal tetap aman).');
+    ui.setAuthState(true, null, profile);
+    ui.showToast('SIGNED OUT', 'Silakan login kembali dengan Google untuk melanjutkan.');
   },
 });
 
 async function handleCloudSignedIn(user: CloudUser): Promise<void> {
-  ui.setCloudUser(user, profile);
+  ui.setAuthState(true, user, profile);
   const { merged, restoredFromCloud } = await cloudService.loadAndMergeProfile(profile);
   if (merged) {
     playerFighter.applyCostume(getEquippedCostume());
@@ -787,7 +788,7 @@ async function handleCloudSignedIn(user: CloudUser): Promise<void> {
       stance: profile.stance,
     });
     particles.setHitFxTheme(profile.hitFxTheme);
-    ui.setCloudUser(user, profile);
+    ui.setAuthState(true, user, profile);
     ui.syncSettings(profile, audio.isMuted());
     if (pvp.isConnected()) pvp.setLocalFighter(buildLocalPvpPayload());
     ui.showToast(
@@ -797,24 +798,37 @@ async function handleCloudSignedIn(user: CloudUser): Promise<void> {
   }
 }
 
+// Show auth gate immediately while verifying session so unauthenticated players sign in first
+ui.setAuthState(false, null, profile);
+
 void cloudService
   .init((user) => {
     if (user) {
       void handleCloudSignedIn(user);
     } else {
-      ui.setCloudUser(null, profile);
+      ui.setAuthState(true, null, profile);
     }
   })
   .then((initialUser) => {
     if (initialUser) {
       void handleCloudSignedIn(initialUser);
+    } else {
+      ui.setAuthState(true, null, profile);
     }
   });
 
-// Check URL for ?room=XXXXX invite link!
-const urlRoom = new URLSearchParams(window.location.search).get('room');
-if (urlRoom && urlRoom.trim().length >= 4) {
-  ui.setInitialPvpCode(urlRoom);
+// Check URL (or post-OAuth sessionStorage) for ?room=XXXXX invite link!
+let pendingRoom = new URLSearchParams(window.location.search).get('room');
+if (!pendingRoom) {
+  try {
+    pendingRoom = sessionStorage.getItem('keystrike_pending_room');
+    if (pendingRoom) sessionStorage.removeItem('keystrike_pending_room');
+  } catch {
+    pendingRoom = null;
+  }
+}
+if (pendingRoom && pendingRoom.trim().length >= 4) {
+  ui.setInitialPvpCode(pendingRoom);
 }
 
 pvp.onStatusChange((st) => {
@@ -1154,6 +1168,7 @@ window.addEventListener(
 
     if (e.key === 'Escape' || e.code === 'Escape') {
       e.preventDefault();
+      if (ui.isAuthGateOpen()) return;
       if (ui.isSupportOpen()) {
         ui.closeSupport();
         return;

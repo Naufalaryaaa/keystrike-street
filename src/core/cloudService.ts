@@ -138,6 +138,15 @@ class CloudService {
     }
 
     try {
+      const curUrl = new URL(window.location.href);
+      const roomParam = curUrl.searchParams.get('room');
+      if (roomParam) {
+        try {
+          sessionStorage.setItem('keystrike_pending_room', roomParam.trim().toUpperCase());
+        } catch {
+          // ignore storage error
+        }
+      }
       const redirectTo = `${window.location.origin}${window.location.pathname}`;
       const { error } = await client.auth.signInWithOAuth({
         provider: 'google',
