@@ -147,6 +147,7 @@ const playerFighter = new FighterRig({
 });
 playerFighter.setBaseX(-0.78);
 playerFighter.setShowAura(profile.showAura);
+particles.setActiveVipSet(getEquippedCostume().extras.vipSet ?? null);
 scene.add(playerFighter.root);
 
 function handleFighterGroundSlam(worldX: number, intensity: number): void {
@@ -469,6 +470,7 @@ function launchPvpMatch(lang: WordLang, timeOfDay: TimeOfDay, weather: WeatherMo
   pvp.setInMatch(true);
   ui.setLastMatchUnlocks([]);
   playerFighter.applyCostume(getEquippedCostume());
+  particles.setActiveVipSet(getEquippedCostume().extras.vipSet ?? null);
   playerFighter.setAppearance({
     skinTone: profile.skinTone,
     hairStyle: profile.hairStyle,
@@ -510,6 +512,7 @@ const ui = new GameUI(uiRoot, {
     activePvpOpponent = null;
     ui.setLastMatchUnlocks([]);
     playerFighter.applyCostume(getEquippedCostume());
+    particles.setActiveVipSet(getEquippedCostume().extras.vipSet ?? null);
     enemyFighter.root.visible = true;
     combat.startMatch(mode, stageIdx, mode === 'ladder' ? undefined : profile.preferredTime);
     const snap = combat.getSnapshot();
@@ -572,6 +575,7 @@ const ui = new GameUI(uiRoot, {
     cloudService.scheduleSync(profile);
     const c = getEquippedCostume();
     playerFighter.applyCostume(c);
+    particles.setActiveVipSet(c.extras.vipSet ?? null);
     ui.showToast(
       profile.uiLang === 'id' ? 'KOSTUM DIPAKAI' : 'OUTFIT EQUIPPED',
       getCostumeCopy(c, profile.uiLang).name
@@ -846,6 +850,7 @@ async function handleCloudSignedIn(user: CloudUser): Promise<void> {
   const { merged, restoredFromCloud } = await cloudService.loadAndMergeProfile(profile);
   if (merged) {
     playerFighter.applyCostume(getEquippedCostume());
+    particles.setActiveVipSet(getEquippedCostume().extras.vipSet ?? null);
     playerFighter.setAppearance({
       skinTone: profile.skinTone,
       hairStyle: profile.hairStyle,

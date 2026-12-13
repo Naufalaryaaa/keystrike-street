@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { TimeOfDay, WeatherMode } from '../data/stages';
 import { HitFxTheme } from '../data/monetization';
+import type { VipGearSetId } from '../fighters/VipGear3D';
 
 export type MangaFxKind = 'light' | 'heavy' | 'parry' | 'finisher' | 'player_hit';
+type SignatureStyle = VipGearSetId | 'cyber_neon' | null;
 
 interface BurstParticle {
   active: boolean;
@@ -231,7 +233,304 @@ function createMangaFxTextures() {
   }
   const bloodDecal = toTex(c7);
 
-  return { radialBurst, shockArc, animeStar, lightningBolt, outlinedDust, bloodSplash, bloodDecal };
+  // =========================================================================
+  // 7 UNIQUE SIGNATURE HIT IMPACT SPRITES (EACH VIP, HERO & 24K COSTUME!)
+  // =========================================================================
+
+  // 8. BARONGSAI RAJA — Roaring Crimson-Orange-Gold Dragon Fire Burst!
+  const [c8, x8] = makeCanvas(256);
+  x8.translate(128, 128);
+  const flameG = x8.createRadialGradient(0, 0, 10, 0, 0, 118);
+  flameG.addColorStop(0, '#fffce0');
+  flameG.addColorStop(0.32, '#ffd038');
+  flameG.addColorStop(0.68, '#ff4514');
+  flameG.addColorStop(1, 'rgba(180, 12, 18, 0)');
+  x8.fillStyle = flameG;
+  x8.beginPath();
+  x8.arc(0, 0, 116, 0, Math.PI * 2);
+  x8.fill();
+  // Swirling flame tongues licking outward
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    x8.save();
+    x8.rotate(a);
+    x8.beginPath();
+    x8.moveTo(0, -24);
+    x8.quadraticCurveTo(26, -68, 6, -118);
+    x8.quadraticCurveTo(-22, -74, -14, -24);
+    x8.closePath();
+    x8.fillStyle = i % 2 === 0 ? '#ff2a18' : '#ffb703';
+    x8.fill();
+    x8.strokeStyle = '#180507';
+    x8.lineWidth = 4;
+    x8.stroke();
+    x8.restore();
+  }
+  x8.beginPath();
+  x8.arc(0, 0, 32, 0, Math.PI * 2);
+  x8.fillStyle = '#fff9d4';
+  x8.fill();
+  const dragonFlameBurst = toTex(c8);
+
+  // 9. GATOTKACA BESI — Javanese Wayang 8-Point Thunder Chakra + Forked Lightning!
+  const [c9, x9] = makeCanvas(256);
+  x9.translate(128, 128);
+  const thG = x9.createRadialGradient(0, 0, 8, 0, 0, 112);
+  thG.addColorStop(0, '#ffffff');
+  thG.addColorStop(0.4, 'rgba(72, 240, 255, 0.82)');
+  thG.addColorStop(1, 'rgba(0, 160, 255, 0)');
+  x9.fillStyle = thG;
+  x9.beginPath();
+  x9.arc(0, 0, 112, 0, Math.PI * 2);
+  x9.fill();
+  // Ornate 8-point Kotang Antakusuma golden star chakra
+  x9.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const r = i % 2 === 0 ? 96 : 36;
+    if (i === 0) x9.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else x9.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  x9.closePath();
+  x9.fillStyle = '#ffd54f';
+  x9.fill();
+  x9.strokeStyle = '#0c1118';
+  x9.lineWidth = 5;
+  x9.stroke();
+  // Crackling electric cyan lightning forks radiating past star tips
+  x9.strokeStyle = '#7af8ff';
+  x9.lineWidth = 5.5;
+  x9.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.25;
+    x9.save();
+    x9.rotate(a);
+    x9.beginPath();
+    x9.moveTo(0, -18);
+    x9.lineTo(14, -54);
+    x9.lineTo(-10, -78);
+    x9.lineTo(8, -118);
+    x9.stroke();
+    x9.restore();
+  }
+  x9.beginPath();
+  x9.arc(0, 0, 24, 0, Math.PI * 2);
+  x9.fillStyle = '#e8fdff';
+  x9.fill();
+  const wayangThunder = toTex(c9);
+
+  // 10. SHOGUN ONI SIBER & BLOOD INK — Razor Anime Twin Katana X-Slash!
+  const [c10, x10] = makeCanvas(256);
+  x10.translate(128, 128);
+  const drawKatanaArc = (rot: number, outerCol: string, innerCol: string) => {
+    x10.save();
+    x10.rotate(rot);
+    x10.beginPath();
+    x10.moveTo(-120, 0);
+    x10.quadraticCurveTo(0, -28, 120, 0);
+    x10.quadraticCurveTo(0, 28, -120, 0);
+    x10.closePath();
+    x10.fillStyle = outerCol;
+    x10.fill();
+    x10.strokeStyle = '#0d0e12';
+    x10.lineWidth = 5;
+    x10.stroke();
+    x10.beginPath();
+    x10.moveTo(-104, 0);
+    x10.quadraticCurveTo(0, -10, 104, 0);
+    x10.quadraticCurveTo(0, 10, -104, 0);
+    x10.closePath();
+    x10.fillStyle = innerCol;
+    x10.fill();
+    x10.restore();
+  };
+  drawKatanaArc(Math.PI * 0.24, '#ff1744', '#ffffff');
+  drawKatanaArc(-Math.PI * 0.24, '#00f0ff', '#fff0f6');
+  // Central anime slash spark cross
+  x10.beginPath();
+  x10.arc(0, 0, 20, 0, Math.PI * 2);
+  x10.fillStyle = '#ffffff';
+  x10.fill();
+  const katanaXSlash = toTex(c10);
+
+  // 11. ARMOR CRIMSON MK-88 & REPULSOR BLAST — Arc Reactor Concentric Ring + Stark HUD Reticle!
+  const [c11, x11] = makeCanvas(256);
+  x11.translate(128, 128);
+  const repG = x11.createRadialGradient(0, 0, 8, 0, 0, 118);
+  repG.addColorStop(0, '#ffffff');
+  repG.addColorStop(0.28, '#8ef8ff');
+  repG.addColorStop(0.62, 'rgba(255, 200, 60, 0.55)');
+  repG.addColorStop(1, 'rgba(0, 210, 255, 0)');
+  x11.fillStyle = repG;
+  x11.beginPath();
+  x11.arc(0, 0, 116, 0, Math.PI * 2);
+  x11.fill();
+  // Crisp cyan plasma shockwave rings
+  x11.strokeStyle = '#7af8ff';
+  x11.lineWidth = 9;
+  x11.beginPath();
+  x11.arc(0, 0, 62, 0, Math.PI * 2);
+  x11.stroke();
+  // Segmented gold-crimson HUD lock-on reticle arcs
+  x11.strokeStyle = '#ffcf40';
+  x11.lineWidth = 7;
+  for (let i = 0; i < 4; i++) {
+    const a0 = i * (Math.PI / 2) + 0.22;
+    x11.beginPath();
+    x11.arc(0, 0, 94, a0, a0 + 0.95);
+    x11.stroke();
+  }
+  // 4 sharp plasma crosshair beams
+  x11.fillStyle = '#ffffff';
+  for (let i = 0; i < 4; i++) {
+    x11.save();
+    x11.rotate((i * Math.PI) / 2);
+    x11.fillRect(44, -4, 68, 8);
+    x11.restore();
+  }
+  x11.beginPath();
+  x11.arc(0, 0, 26, 0, Math.PI * 2);
+  x11.fillStyle = '#ffffff';
+  x11.fill();
+  const repulsorRing = toTex(c11);
+
+  // 12. LABA-LABA JALANAN & WEB ZAP — Classic Comic Spiderweb Impact Splat + Bio-Electric Sparks!
+  const [c12, x12] = makeCanvas(256);
+  x12.translate(128, 128);
+  const webG = x12.createRadialGradient(0, 0, 12, 0, 0, 115);
+  webG.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+  webG.addColorStop(0.45, 'rgba(43, 124, 255, 0.52)');
+  webG.addColorStop(0.75, 'rgba(230, 30, 48, 0.34)');
+  webG.addColorStop(1, 'rgba(20, 60, 200, 0)');
+  x12.fillStyle = webG;
+  x12.beginPath();
+  x12.arc(0, 0, 114, 0, Math.PI * 2);
+  x12.fill();
+  // Bold comic white spiderweb with crisp black outline!
+  const spokes = 10;
+  const drawWeb = (strokeStyle: string, width: number) => {
+    x12.strokeStyle = strokeStyle;
+    x12.lineWidth = width;
+    x12.lineCap = 'round';
+    for (let i = 0; i < spokes; i++) {
+      const a = (i / spokes) * Math.PI * 2;
+      x12.beginPath();
+      x12.moveTo(0, 0);
+      x12.lineTo(Math.cos(a) * 114, Math.sin(a) * 114);
+      x12.stroke();
+    }
+    for (const r of [30, 60, 92]) {
+      x12.beginPath();
+      for (let i = 0; i < spokes; i++) {
+        const a0 = (i / spokes) * Math.PI * 2;
+        const a1 = ((i + 1) / spokes) * Math.PI * 2;
+        const am = (a0 + a1) * 0.5;
+        if (i === 0) x12.moveTo(Math.cos(a0) * r, Math.sin(a0) * r);
+        x12.quadraticCurveTo(
+          Math.cos(am) * (r * 0.82),
+          Math.sin(am) * (r * 0.82),
+          Math.cos(a1) * r,
+          Math.sin(a1) * r
+        );
+      }
+      x12.closePath();
+      x12.stroke();
+    }
+  };
+  drawWeb('#0c0e14', 9);
+  drawWeb('#ffffff', 4.5);
+  const spiderWebSplat = toTex(c12);
+
+  // 13. KAPTEN SENTINEL & SHIELD CLANG — Vibranium Concentric Red-White-Blue Ring + 5-Point Star!
+  const [c13, x13] = makeCanvas(256);
+  x13.translate(128, 128);
+  const drawRing = (r: number, width: number, col: string) => {
+    x13.beginPath();
+    x13.arc(0, 0, r, 0, Math.PI * 2);
+    x13.strokeStyle = col;
+    x13.lineWidth = width;
+    x13.stroke();
+  };
+  drawRing(104, 16, '#0d0e14');
+  drawRing(104, 11, '#e62230');
+  drawRing(84, 10, '#ffffff');
+  drawRing(64, 10, '#1e64f0');
+  // Bold 5-point metallic white patriot star in center!
+  x13.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+    const r = i % 2 === 0 ? 54 : 22;
+    if (i === 0) x13.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else x13.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  x13.closePath();
+  x13.fillStyle = '#ffffff';
+  x13.fill();
+  x13.strokeStyle = '#0d0e14';
+  x13.lineWidth = 6;
+  x13.stroke();
+  const sentinelShieldStar = toTex(c13);
+
+  // 14. SOVEREIGN 24K — Imperial 12-Ray Solid-Gold Sunburst Halo + Diamond Sparkles!
+  const [c14, x14] = makeCanvas(256);
+  x14.translate(128, 128);
+  const goldG = x14.createRadialGradient(0, 0, 8, 0, 0, 120);
+  goldG.addColorStop(0, '#ffffff');
+  goldG.addColorStop(0.32, '#fff099');
+  goldG.addColorStop(0.68, '#f5b818');
+  goldG.addColorStop(1, 'rgba(212, 140, 0, 0)');
+  x14.fillStyle = goldG;
+  x14.beginPath();
+  x14.arc(0, 0, 118, 0, Math.PI * 2);
+  x14.fill();
+  // Imperial 12-ray sunburst + royal ring
+  x14.beginPath();
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    const r = i % 2 === 0 ? (i % 4 === 0 ? 116 : 86) : 28;
+    if (i === 0) x14.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else x14.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  x14.closePath();
+  x14.fillStyle = '#ffe26a';
+  x14.fill();
+  x14.strokeStyle = '#5c3900';
+  x14.lineWidth = 4;
+  x14.stroke();
+  x14.beginPath();
+  x14.arc(0, 0, 56, 0, Math.PI * 2);
+  x14.strokeStyle = '#fff9d6';
+  x14.lineWidth = 6;
+  x14.stroke();
+  // 4-point gleaming diamond star core
+  x14.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const r = i % 2 === 0 ? 44 : 12;
+    if (i === 0) x14.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else x14.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  x14.closePath();
+  x14.fillStyle = '#ffffff';
+  x14.fill();
+  const sovereignSunburst = toTex(c14);
+
+  return {
+    radialBurst,
+    shockArc,
+    animeStar,
+    lightningBolt,
+    outlinedDust,
+    bloodSplash,
+    bloodDecal,
+    dragonFlameBurst,
+    wayangThunder,
+    katanaXSlash,
+    repulsorRing,
+    spiderWebSplat,
+    sentinelShieldStar,
+    sovereignSunburst,
+  };
 }
 
 /**
@@ -272,6 +571,7 @@ export class StreetParticles {
   private timeOfDay: TimeOfDay = 'day';
   private weather: WeatherMode = 'clear';
   private hitFxTheme: HitFxTheme = 'classic';
+  private activeVipSet: VipGearSetId | null = null;
 
   constructor(scene: THREE.Scene) {
     // Lean dynamic rain streaks (supports Day/Dusk/Night Rain & Heavy Storm)
@@ -412,12 +712,39 @@ export class StreetParticles {
     }
   }
 
+  private resolveSignatureStyle(): SignatureStyle {
+    // Wearing ANY VIP, HERO, or Sovereign 24K costume automatically activates its own signature hit graphic!
+    if (this.activeVipSet) return this.activeVipSet;
+    if (this.hitFxTheme === 'gold') return 'gold_sovereign';
+    if (this.hitFxTheme === 'neon') return 'cyber_neon';
+    if (this.hitFxTheme === 'crimson') return 'oni_shogun';
+    if (this.hitFxTheme === 'repulsor') return 'iron_striker';
+    if (this.hitFxTheme === 'web_zap') return 'street_arachnid';
+    if (this.hitFxTheme === 'shield_clang') return 'captain_sentinel';
+    return null;
+  }
+
+  private syncShardColor(): void {
+    const sig = this.resolveSignatureStyle();
+    if (sig === 'gold_sovereign') this.shardMat.color.setHex(0xffd54f);
+    else if (sig === 'barongsai') this.shardMat.color.setHex(0xff5218);
+    else if (sig === 'gatotkaca') this.shardMat.color.setHex(0x4ef2ff);
+    else if (sig === 'oni_shogun') this.shardMat.color.setHex(0xff1e56);
+    else if (sig === 'iron_striker') this.shardMat.color.setHex(0x7ef6ff);
+    else if (sig === 'street_arachnid') this.shardMat.color.setHex(0x2b7cff);
+    else if (sig === 'captain_sentinel') this.shardMat.color.setHex(0x3b82f6);
+    else if (sig === 'cyber_neon') this.shardMat.color.setHex(0x38e8ff);
+    else this.shardMat.color.setHex(0x111216);
+  }
+
   public setHitFxTheme(theme: HitFxTheme): void {
     this.hitFxTheme = theme;
-    if (theme === 'gold') this.shardMat.color.setHex(0xffcf40);
-    else if (theme === 'neon') this.shardMat.color.setHex(0x38e8ff);
-    else if (theme === 'crimson') this.shardMat.color.setHex(0xd91c24);
-    else this.shardMat.color.setHex(0x111216);
+    this.syncShardColor();
+  }
+
+  public setActiveVipSet(vipSet: VipGearSetId | null): void {
+    this.activeVipSet = vipSet;
+    this.syncShardColor();
   }
 
   public clearBloodDecals(): void {
@@ -494,7 +821,8 @@ export class StreetParticles {
     tintHex = 0xffffff,
     rot = Math.random() * Math.PI * 2,
     velX = 0,
-    velY = 0
+    velY = 0,
+    spin?: number
   ): void {
     const slot = this.mangaFxPool.find((s) => !s.active) ?? this.mangaFxPool[0];
     slot.active = true;
@@ -503,7 +831,7 @@ export class StreetParticles {
     slot.startScale = startScale;
     slot.endScale = endScale;
     slot.vel.set(velX, velY, 0);
-    slot.spin = (Math.random() - 0.5) * 2.2;
+    slot.spin = spin !== undefined ? spin : (Math.random() - 0.5) * 2.2;
 
     const mat = slot.sprite.material as THREE.SpriteMaterial;
     mat.map = tex;
@@ -595,7 +923,113 @@ export class StreetParticles {
                   ? 0xff3342
                   : 0xffe27a;
 
-    if (fxKind === 'light') {
+    const sig = this.resolveSignatureStyle();
+    const sigTex =
+      sig === 'barongsai'
+        ? this.fxTex.dragonFlameBurst
+        : sig === 'gatotkaca'
+          ? this.fxTex.wayangThunder
+          : sig === 'oni_shogun'
+            ? this.fxTex.katanaXSlash
+            : sig === 'iron_striker'
+              ? this.fxTex.repulsorRing
+              : sig === 'street_arachnid'
+                ? this.fxTex.spiderWebSplat
+                : sig === 'captain_sentinel'
+                  ? this.fxTex.sentinelShieldStar
+                  : sig === 'gold_sovereign'
+                    ? this.fxTex.sovereignSunburst
+                    : sig === 'cyber_neon'
+                      ? this.fxTex.repulsorRing
+                      : null;
+
+    if (fxKind === 'player_hit') {
+      // Enemy hits YOU -> crisp crimson manga burst so incoming damage always reads clearly!
+      this.spawnMangaSprite(this.fxTex.animeStar, hitPos, 0.65, 1.55, 0.22, 0xff6b6b);
+      this.spawnMangaSprite(this.fxTex.radialBurst, hitPos, 0.55, 1.4, 0.2, 0xffd2d2);
+    } else if (sigTex) {
+      // UNIQUE SIGNATURE IMPACT GRAPHIC PER VIP / HERO / 24K COSTUME!
+      const isFin = fxKind === 'finisher';
+      const isParry = fxKind === 'parry';
+      const isHeavy = fxKind === 'heavy';
+      const spinDir = dirX > 0 ? 1 : -1;
+      const sigTint = sig === 'cyber_neon' ? 0xff4df0 : 0xffffff;
+
+      if (fxKind === 'light') {
+        this.spawnMangaSprite(
+          sigTex,
+          hitPos,
+          0.46,
+          1.18 * power,
+          0.19,
+          sigTint,
+          (Math.random() - 0.5) * 0.45,
+          dirX * 0.4,
+          0.15,
+          sig === 'oni_shogun' ? 0 : spinDir * 2.2
+        );
+      } else if (isHeavy) {
+        this.spawnMangaSprite(
+          sigTex,
+          hitPos,
+          0.66,
+          1.72 * power,
+          0.25,
+          sigTint,
+          (Math.random() - 0.5) * 0.35,
+          dirX * 0.6,
+          0.2,
+          sig === 'oni_shogun' ? 0 : spinDir * 3.4
+        );
+        const secondaryTex =
+          sig === 'gatotkaca' || sig === 'street_arachnid'
+            ? this.fxTex.lightningBolt
+            : sig === 'oni_shogun'
+              ? this.fxTex.bloodSplash
+              : this.fxTex.shockArc;
+        this.spawnMangaSprite(
+          secondaryTex,
+          hitPos.clone().add(new THREE.Vector3(dirX * 0.2, 0.08, 0.05)),
+          0.54,
+          1.52 * power,
+          0.24,
+          sig === 'street_arachnid' ? 0x3b8eff : sig === 'gatotkaca' ? 0x7af8ff : arcTint,
+          dirX > 0 ? -0.32 : 0.32,
+          dirX * 1.4,
+          0.45
+        );
+      } else if (isParry) {
+        this.spawnMangaSprite(sigTex, hitPos, 0.72, 1.82, 0.26, sigTint, 0, 0, 0, spinDir * 4.0);
+        this.spawnMangaSprite(
+          this.fxTex.lightningBolt,
+          hitPos.clone().add(new THREE.Vector3(0, 0.2, 0.06)),
+          0.75,
+          1.75,
+          0.26,
+          parryTint,
+          (Math.random() - 0.5) * 0.5
+        );
+      } else if (isFin) {
+        this.spawnMangaSprite(sigTex, hitPos, 0.96, 2.55, 0.34, sigTint, 0, dirX * 0.5, 0.15, spinDir * 4.5);
+        this.spawnMangaSprite(
+          sig === 'oni_shogun' ? this.fxTex.katanaXSlash : this.fxTex.animeStar,
+          hitPos.clone().add(new THREE.Vector3(dirX * 0.12, 0.08, 0.06)),
+          0.78,
+          2.15,
+          0.3,
+          finisherTint,
+          sig === 'oni_shogun' ? 0.5 : 0
+        );
+        this.spawnMangaSprite(
+          this.fxTex.lightningBolt,
+          hitPos.clone().add(new THREE.Vector3(0, 0.24, 0.08)),
+          0.9,
+          2.1,
+          0.32,
+          heavyTint
+        );
+      }
+    } else if (fxKind === 'light') {
       this.spawnMangaSprite(this.fxTex.radialBurst, hitPos, 0.45, 1.05 * power, 0.16, lightTint);
     } else if (fxKind === 'heavy') {
       this.spawnMangaSprite(this.fxTex.animeStar, hitPos, 0.6, 1.48 * power, 0.2, heavyTint);
@@ -632,10 +1066,6 @@ export class StreetParticles {
         0.32,
         heavyTint
       );
-    } else {
-      // player_hit -> crimson manga burst!
-      this.spawnMangaSprite(this.fxTex.animeStar, hitPos, 0.65, 1.55, 0.22, 0xff6b6b);
-      this.spawnMangaSprite(this.fxTex.radialBurst, hitPos, 0.55, 1.4, 0.2, 0xffd2d2);
     }
 
     // Flying black-ink action shards
