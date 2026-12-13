@@ -1415,7 +1415,7 @@ export class FighterRig {
       footRLift = (1 - kf) * Math.max(0, shift) * 0.105;
       footRPitch = footRLift * 5.2;
     } else if (this.stance === 'wingchun') {
-      // WING CHUN (Ip Man): upright rooted centerline stance (Man Sau + Wu Sau), Chi Sau flow & 3-hit Chain Punch warmup!
+      // WING CHUN (Ip Man): tall, ramrod-straight upright spine, tucked pelvis, centerline Man Sau + Wu Sau & 3-hit Chain Punch!
       const flow = Math.sin(tClk * 2.5);
       const flow2 = Math.cos(tClk * 2.5);
       // Lightning 3-beat alternating Ip Man Chain Punch (Yat Ji Kuen) burst every 3.8s!
@@ -1426,44 +1426,47 @@ export class FighterRig {
       const chainL = chainActive && (beatIdx === 0 || beatIdx === 2) ? beatPulse : 0;
       const chainR = chainActive && beatIdx === 1 ? beatPulse : 0;
 
-      targetHipY = this.restHipsPos.y - 0.074 + Math.abs(flow) * 0.014;
-      targetHipZ = this.restHipsPos.z - 0.025 + flow * 0.026 + (chainL + chainR) * 0.03;
-      hipsRy = -0.14 - flow * 0.04 - chainL * 0.1 + chainR * 0.1;
-      spineRx = 0.03 + breath * 0.014 + (chainL + chainR) * 0.04;
-      spineRy = 0.05 + flow2 * 0.05 - chainL * 0.12 + chainR * 0.12;
-      chestRy = 0.04 - chainL * 0.1 + chainR * 0.1;
-      headRx = -0.02;
+      // Tall poised stance (only slight rooted knee bend — body stays vertically stacked & upright!)
+      targetHipY = this.restHipsPos.y - 0.024 + Math.abs(flow) * 0.008;
+      targetHipZ = this.restHipsPos.z - 0.005 + flow * 0.014 + (chainL + chainR) * 0.012;
+      hipsRx = -0.025; // tucked pelvis (flat lower back, never hunched!)
+      hipsRy = -0.1 - flow * 0.03 - chainL * 0.06 + chainR * 0.06;
+      spineRx = -0.03 + breath * 0.008; // straight vertical spine, calm like Ip Man even during chain punches
+      spineRy = 0.04 + flow2 * 0.035 - chainL * 0.08 + chainR * 0.08;
+      chestRx = -0.03 + breath * 0.008; // proud open upright chest, shoulders relaxed
+      chestRy = 0.03 - chainL * 0.06 + chainR * 0.06;
+      headRx = 0.04; // level, composed gaze straight ahead
       headRy = -(hipsRy + spineRy + chestRy) * 0.94;
 
-      // Classic Ip Man Man Sau (lead left centerline) & Wu Sau (guarding right at chest centerline) + Chain Punch bursts!
+      // Classic Ip Man Man Sau (lead left high centerline) & Wu Sau (guarding right at chest centerline) + Chain Punch bursts!
       uaL = [
-        THREE.MathUtils.lerp(0.11 + flow2 * 0.04, 0.04, chainL),
-        THREE.MathUtils.lerp(-0.34 + flow * 0.07, 0.12, chainL),
-        THREE.MathUtils.lerp(0.93, 0.99, chainL),
+        THREE.MathUtils.lerp(0.1 + flow2 * 0.035, 0.03, chainL),
+        THREE.MathUtils.lerp(-0.28 + flow * 0.06, 0.1, chainL),
+        THREE.MathUtils.lerp(0.95, 0.99, chainL),
       ];
       faL = [
-        THREE.MathUtils.lerp(-0.24 - flow2 * 0.08, -0.04, chainL),
-        THREE.MathUtils.lerp(0.68 + flow * 0.1, 0.14, chainL),
-        THREE.MathUtils.lerp(0.69, 0.99, chainL),
+        THREE.MathUtils.lerp(-0.22 - flow2 * 0.07, -0.03, chainL),
+        THREE.MathUtils.lerp(0.68 + flow * 0.08, 0.12, chainL),
+        THREE.MathUtils.lerp(0.7, 0.99, chainL),
       ];
       uaR = [
-        THREE.MathUtils.lerp(-0.24 - flow2 * 0.04, -0.04, chainR),
-        THREE.MathUtils.lerp(-0.62 - flow * 0.06, 0.12, chainR),
-        THREE.MathUtils.lerp(0.74, 0.99, chainR),
+        THREE.MathUtils.lerp(-0.22 - flow2 * 0.035, -0.03, chainR),
+        THREE.MathUtils.lerp(-0.56 - flow * 0.05, 0.1, chainR),
+        THREE.MathUtils.lerp(0.8, 0.99, chainR),
       ];
       faR = [
-        THREE.MathUtils.lerp(0.46 + flow2 * 0.08, 0.04, chainR),
-        THREE.MathUtils.lerp(0.56 - flow * 0.08, 0.14, chainR),
-        THREE.MathUtils.lerp(0.68, 0.99, chainR),
+        THREE.MathUtils.lerp(0.42 + flow2 * 0.07, 0.03, chainR),
+        THREE.MathUtils.lerp(0.58 - flow * 0.07, 0.12, chainR),
+        THREE.MathUtils.lerp(0.69, 0.99, chainR),
       ];
 
-      // Rooted Yee Jee Kim Yeung Ma stance (compact, slightly inward-gripping feet)
-      footLX = 0.16;
-      footLZ = 0.16;
-      footLYaw = -0.14;
-      footRX = -0.16;
-      footRZ = -0.13;
-      footRYaw = -0.18;
+      // Compact, upright Yee Jee Kim Yeung Ma footwork directly beneath the spine
+      footLX = 0.145;
+      footLZ = 0.13;
+      footLYaw = -0.15;
+      footRX = -0.145;
+      footRZ = -0.11;
+      footRYaw = -0.12;
     }
 
     // Helper: realistic punch step-in footwork via grounded 2-bone IK (lead foot steps forward, rear heel pivots!)
