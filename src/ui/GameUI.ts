@@ -2488,8 +2488,9 @@ export class GameUI {
         const done = p.text.slice(0, p.typedIndex);
         const cur = p.text[p.typedIndex] ?? '';
         const rem = p.text.slice(p.typedIndex + 1);
-        const safe = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/ /g, '&nbsp;');
-        r.promptWord.innerHTML = `<span class="ch-done">${safe(done)}</span><span class="ch-cur">${safe(cur)}</span><span class="ch-rem">${safe(rem)}</span>`;
+        const escTxt = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        const curHtml = cur === ' ' ? '&nbsp;' : escTxt(cur);
+        r.promptWord.innerHTML = `<span class="ch-done">${escTxt(done)}</span><span class="ch-cur">${curHtml}</span><span class="ch-rem">${escTxt(rem)}</span>`;
       }
     }
 
