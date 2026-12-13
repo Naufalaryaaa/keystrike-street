@@ -56,6 +56,7 @@ export interface PlayerProfile {
   cameraStyle: CameraStyle;
   showFps: boolean;
   showBlood: boolean;
+  showAura: boolean;
   masterVolume: number; // 0..1
   sfxVolume: number; // 0..1
   ambienceVolume: number; // 0..1
@@ -93,6 +94,7 @@ const DEFAULT_PROFILE: PlayerProfile = {
   cameraStyle: 'brawler',
   showFps: true,
   showBlood: true,
+  showAura: true,
   masterVolume: 0.8,
   sfxVolume: 0.9,
   ambienceVolume: 0.5,
@@ -218,6 +220,7 @@ export function loadProfile(): PlayerProfile {
       cameraStyle: parsed.cameraStyle === 'side' ? 'side' : 'brawler',
       showFps: typeof parsed.showFps === 'boolean' ? parsed.showFps : true,
       showBlood: typeof parsed.showBlood === 'boolean' ? parsed.showBlood : true,
+      showAura: typeof parsed.showAura === 'boolean' ? parsed.showAura : true,
       masterVolume:
         typeof parsed.masterVolume === 'number' ? Math.max(0, Math.min(1, parsed.masterVolume)) : 0.8,
       sfxVolume:

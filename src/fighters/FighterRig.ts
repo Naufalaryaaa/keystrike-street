@@ -284,6 +284,7 @@ export class FighterRig {
   private bodyAuraMeshes: THREE.SkinnedMesh[] = [];
   private vipAura: VipAuraRig | null = null;
   private vipBaseEmissiveIntensity = 0;
+  private showAura = true;
 
   private currentCostume: CostumeDefinition;
   private skinToneHex: string;
@@ -606,6 +607,7 @@ export class FighterRig {
     // Emissive self-glow for VIP & Sovereign 24K costumes (reset to 0 for regular costumes)
     const setEmissive = (hex: number, intensity: number, includeSkin = false) => {
       this.vipBaseEmissiveIntensity = intensity;
+      const effectiveIntensity = this.showAura ? intensity : 0;
       const mats: THREE.MeshToonMaterial[] = [
         this.torsoMat,
         this.sleeveMat,
@@ -619,10 +621,10 @@ export class FighterRig {
       ];
       for (const m of mats) {
         m.emissive.setHex(hex);
-        m.emissiveIntensity = intensity;
+        m.emissiveIntensity = effectiveIntensity;
       }
       this.skinMat.emissive.setHex(includeSkin ? hex : 0x000000);
-      this.skinMat.emissiveIntensity = includeSkin ? intensity * 1.08 : 0;
+      this.skinMat.emissiveIntensity = includeSkin ? effectiveIntensity * 1.08 : 0;
     };
 
     if (ex.vipSet === 'gold_sovereign') {
@@ -667,6 +669,7 @@ export class FighterRig {
         auraSm.castShadow = false;
         auraSm.receiveShadow = false;
         auraSm.renderOrder = 2;
+        auraSm.visible = this.showAura;
         sm.parent?.add(auraSm);
         this.bodyAuraMeshes.push(auraSm);
       }
@@ -728,6 +731,31 @@ export class FighterRig {
 
   private clearGroup(g: THREE.Group): void {
     while (g.children.length > 0) g.remove(g.children[0]);
+  }
+
+  public setShowAura(enabled: boolean): void {
+    this.showAura = enabled;
+    for (const am of this.bodyAuraMeshes) {
+      am.visible = enabled;
+    }
+    if (this.vipAura) {
+      this.vipAura.update(0, enabled ? 1.0 : 0);
+    }
+    const g = this.gm;
+    const eff = enabled ? this.vipBaseEmissiveIntensity : 0;
+    const mats: THREE.MeshToonMaterial[] = [
+      this.torsoMat,
+      this.sleeveMat,
+      this.pantsMat,
+      this.shoeMat,
+      g.coat,
+      g.collar,
+      g.glove,
+      g.glovePad,
+      g.sash,
+    ];
+    for (const m of mats) m.emissiveIntensity = eff;
+    this.skinMat.emissiveIntensity = this.currentCostume.extras.fullGoldBody ? eff * 1.08 : 0;
   }
 
   public setBaseX(x: number): void {
@@ -1106,13 +1134,22 @@ export class FighterRig {
     this.root.position.x = this.baseX + this.lungeOffset;
 
     if (this.vipAura) {
-      const auraIntensity = isKo ? 0.12 : isVictory ? 1.35 : isStrike ? 1.25 : 1.0;
+      const auraIntensity = !this.showAura
+        ? 0
+        : isKo
+          ? 0.12
+          : isVictory
+            ? 1.35
+            : isStrike
+              ? 1.25
+              : 1.0;
       this.vipAura.update(dt, auraIntensity);
       if (this.vipBaseEmissiveIntensity > 0) {
-        const glowPulse =
-          this.vipBaseEmissiveIntensity *
-          (0.86 + Math.sin(this.idleClock * 4.4) * 0.18) *
-          Math.min(1.25, auraIntensity);
+        const glowPulse = this.showAura
+          ? this.vipBaseEmissiveIntensity *
+            (0.86 + Math.sin(this.idleClock * 4.4) * 0.18) *
+            Math.min(1.25, auraIntensity)
+          : 0;
         this.torsoMat.emissiveIntensity = glowPulse;
         this.sleeveMat.emissiveIntensity = glowPulse;
         this.pantsMat.emissiveIntensity = glowPulse * 0.85;

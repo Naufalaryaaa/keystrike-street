@@ -80,6 +80,7 @@ export interface UIActions {
   onChangeCameraStyle: (style: CameraStyle) => void;
   onChangeShowFps: (show: boolean) => void;
   onChangeShowBlood: (show: boolean) => void;
+  onChangeShowAura: (show: boolean) => void;
   onToggleMute: () => void;
   onTogglePause: () => void;
   onReturnMenu: () => void;
@@ -1870,6 +1871,13 @@ export class GameUI {
               <button class="seg-btn ${profile.weather === 'storm' ? 'active' : ''}" data-weather="storm">${escHtml(t.storm)}</button>
             </div>
           </div>
+          <div class="locker-control-row">
+            <span class="locker-ctrl-lbl">Aura</span>
+            <div class="seg-group">
+              <button class="seg-btn ${profile.showAura ? 'active' : ''}" data-aura="on">${escHtml(t.on)}</button>
+              <button class="seg-btn ${!profile.showAura ? 'active' : ''}" data-aura="off">${escHtml(t.off)}</button>
+            </div>
+          </div>
         </div>
 
         <div class="locker-drawer pointer-on">
@@ -1920,6 +1928,9 @@ export class GameUI {
     });
     this.root.querySelectorAll<HTMLButtonElement>('[data-weather]').forEach((btn) => {
       btn.addEventListener('click', () => this.actions.onChangeWeather(btn.dataset.weather as WeatherMode));
+    });
+    this.root.querySelectorAll<HTMLButtonElement>('[data-aura]').forEach((btn) => {
+      btn.addEventListener('click', () => this.actions.onChangeShowAura(btn.dataset.aura === 'on'));
     });
     this.root.querySelector('#btn-close-locker')?.addEventListener('click', () => this.actions.onCloseLocker());
 

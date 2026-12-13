@@ -146,6 +146,7 @@ const playerFighter = new FighterRig({
   stance: profile.stance,
 });
 playerFighter.setBaseX(-0.78);
+playerFighter.setShowAura(profile.showAura);
 scene.add(playerFighter.root);
 
 function handleFighterGroundSlam(worldX: number, intensity: number): void {
@@ -716,6 +717,15 @@ const ui = new GameUI(uiRoot, {
     saveProfile(profile);
     particles.setShowBlood(show);
     ui.syncSettings(profile, audio.isMuted());
+  },
+  onChangeShowAura: (show: boolean) => {
+    profile.showAura = show;
+    saveProfile(profile);
+    playerFighter.setShowAura(show);
+    cloudService.scheduleSync(profile);
+    if (ui.getView() === 'locker') {
+      ui.renderLocker(profile);
+    }
   },
   onToggleMute: () => {
     audio.unlock();
