@@ -33,6 +33,13 @@ export type FighterAnimState =
   | 'knee_strike'
   | 'overhand'
   | 'spin_kick'
+  | 'spinning_back_kick'
+  | 'spinning_elbow'
+  | 'spinning_backfist'
+  | 'superman_punch'
+  | 'axe_kick'
+  | 'flying_knee'
+  | 'hurricane_kick'
   | 'dragon_upper'
   | 'parry'
   | 'parry_low'
@@ -118,6 +125,13 @@ const STRIKE_SPECS: Partial<Record<FighterAnimState, StrikeContactSpec>> = {
   front_kick: { duration: 0.46, impactT: 0.33, contactDist: 1.02, endBone: 'Foot_L', endOffset: [0, 0.06, 0.04] },
   roundhouse: { duration: 0.54, impactT: 0.36, contactDist: 1.02, endBone: 'Foot_R', endOffset: [0, 0.06, 0.04] },
   spin_kick: { duration: 0.6, impactT: 0.38, contactDist: 1.04, endBone: 'Foot_R', endOffset: [0, 0.06, 0.04] },
+  spinning_back_kick: { duration: 0.56, impactT: 0.4, contactDist: 1.04, endBone: 'Foot_R', endOffset: [0, 0.05, -0.04] },
+  spinning_elbow: { duration: 0.48, impactT: 0.35, contactDist: 0.72, endBone: 'Forearm_R', endOffset: [0, -0.02, 0.05] },
+  spinning_backfist: { duration: 0.46, impactT: 0.35, contactDist: 0.84, endBone: 'Hand_R', endOffset: [0, 0.08, 0.02] },
+  superman_punch: { duration: 0.54, impactT: 0.38, contactDist: 0.92, endBone: 'Hand_R', endOffset: [0, 0.08, 0.02] },
+  axe_kick: { duration: 0.58, impactT: 0.44, contactDist: 0.98, endBone: 'Foot_R', endOffset: [0, 0.06, 0.04] },
+  flying_knee: { duration: 0.56, impactT: 0.38, contactDist: 0.78, endBone: 'Shin_R', endOffset: [0, 0.06, 0.08] },
+  hurricane_kick: { duration: 0.62, impactT: 0.42, contactDist: 1.04, endBone: 'Foot_R', endOffset: [0, 0.06, 0.04] },
   dragon_upper: { duration: 0.62, impactT: 0.35, contactDist: 0.74, endBone: 'Hand_R', endOffset: [0, 0.09, 0.02] },
   parry: { duration: 0.42, impactT: 0.26, contactDist: 0.8, endBone: 'Hand_L', endOffset: [0, 0.07, 0.02] },
   parry_low: { duration: 0.44, impactT: 0.27, contactDist: 0.78, endBone: 'Hand_R', endOffset: [0, 0.07, 0.02] },
@@ -805,6 +819,13 @@ export class FighterRig {
       knee_strike: 0.5,
       overhand: 0.52,
       spin_kick: 0.6,
+      spinning_back_kick: 0.56,
+      spinning_elbow: 0.48,
+      spinning_backfist: 0.46,
+      superman_punch: 0.54,
+      axe_kick: 0.58,
+      flying_knee: 0.56,
+      hurricane_kick: 0.62,
       dragon_upper: 0.62,
       parry: 0.42,
       parry_low: 0.44,
@@ -1641,6 +1662,287 @@ export class FighterRig {
         break;
       }
 
+      case 'spinning_back_kick': {
+        // Classic Taekwondo / Karate Ushiro Geri: rapid 180° back-pivot -> explosive piston heel thrust into +Z -> spin back to guard!
+        useRightLegIK = false;
+        const spinIn = Math.min(1, t / 0.26);
+        const spinOut = t > 0.6 ? smooth01((t - 0.6) / 0.36) : 0;
+        const thrust =
+          t < 0.22
+            ? 0
+            : t <= impT + 0.14
+              ? easeOutCubic(Math.min(1, (t - 0.22) / Math.max(0.05, impT - 0.22)))
+              : Math.max(0, 1 - smooth01((t - impT - 0.14) / 0.24));
+        const chamber = t > 0.12 && t < 0.3 ? Math.sin(((t - 0.12) / 0.18) * Math.PI) : 0;
+
+        // Turn back cleanly to opponent (-PI) at impact, then complete full 360° spin back to stance
+        hipsRy = -0.32 - easeOutCubic(spinIn) * (Math.PI - 0.32) - spinOut * Math.PI;
+        spineRx = 0.36 * thrust; // counter-lean torso away from target for authentic back-kick balance
+        spineRz = -0.18 * thrust;
+        headRy = 0.78 * (1 - spinOut) * spinIn; // glance over right shoulder at opponent!
+        targetHipY -= 0.05 * Math.max(chamber, thrust);
+        targetHipZ += 0.08 * thrust;
+
+        // Planted left pivot foot stays firmly grounded via IK
+        footLZ = 0.06;
+        footLX = 0.12;
+        footLYaw = -0.45 * spinIn * (1 - spinOut);
+
+        // Right leg chambers tight, then fires laser-straight backward into +Z!
+        thR = [
+          THREE.MathUtils.lerp(-0.12, -0.16, Math.max(chamber, thrust)),
+          THREE.MathUtils.lerp(-0.86, chamber > thrust ? -0.18 : 0.14, Math.max(chamber, thrust)),
+          THREE.MathUtils.lerp(-0.46, chamber > thrust ? -0.35 : 0.97, Math.max(chamber, thrust)),
+        ];
+        shR = [
+          THREE.MathUtils.lerp(-0.08, -0.06, Math.max(chamber, thrust)),
+          THREE.MathUtils.lerp(-0.93, chamber > thrust ? -0.92 : 0.08, Math.max(chamber, thrust)),
+          THREE.MathUtils.lerp(-0.34, chamber > thrust ? -0.38 : 0.99, Math.max(chamber, thrust)),
+        ];
+        // Compact tucked guard arms during spin
+        uaL = [0.42, -0.48, -0.58 * thrust + 0.58 * (1 - thrust)];
+        faL = [0.22, 0.55, -0.68 * thrust + 0.52 * (1 - thrust)];
+        uaR = [-0.46, -0.45, -0.52 * thrust + 0.52 * (1 - thrust)];
+        faR = [-0.18, 0.6, -0.62 * thrust + 0.44 * (1 - thrust)];
+        break;
+      }
+
+      case 'spinning_elbow': {
+        // Muay Thai Sok Klab: explosive 360° step-in spin driving the bent RIGHT elbow point straight across the jaw!
+        const spinP = Math.min(1, t / 0.76);
+        const spinEase = spinP < 0.5 ? 2 * spinP * spinP : 1 - Math.pow(-2 * spinP + 2, 2) / 2;
+        const slice =
+          t < 0.16
+            ? 0
+            : t <= impT + 0.14
+              ? easeOutCubic(Math.min(1, (t - 0.16) / Math.max(0.05, impT - 0.16)))
+              : Math.max(0, 1 - smooth01((t - impT - 0.14) / 0.28));
+
+        hipsRy = -0.22 - spinEase * Math.PI * 2;
+        spineRy = -0.35 * slice;
+        chestRy = -0.28 * slice;
+        spineRx = 0.14 * slice;
+        targetHipY -= 0.07 * slice;
+        targetHipZ += 0.13 * slice;
+        applyStepInLegs(slice, 1.05);
+
+        // Right upper arm drives horizontally forward at chin height; forearm folds razor-tight inward so the ELBOW leads!
+        uaR = [
+          THREE.MathUtils.lerp(-0.26, 0.14, slice),
+          THREE.MathUtils.lerp(-0.66, 0.26, slice),
+          THREE.MathUtils.lerp(0.7, 0.96, slice),
+        ];
+        faR = [
+          THREE.MathUtils.lerp(0.3, 0.88, slice),
+          THREE.MathUtils.lerp(0.85, 0.12, slice),
+          THREE.MathUtils.lerp(0.44, -0.44, slice),
+        ];
+        // Left arm tucked tight at chest for fast spin velocity
+        uaL = [0.28, -0.68, 0.52];
+        faL = [-0.45, 0.65, 0.55];
+        break;
+      }
+
+      case 'spinning_backfist': {
+        // Lightning-fast 360° spin whipping the back of the right fist across opponent's temple!
+        const spinP = Math.min(1, t / 0.72);
+        const spinEase = spinP < 0.5 ? 2 * spinP * spinP : 1 - Math.pow(-2 * spinP + 2, 2) / 2;
+        const whip =
+          t < 0.15
+            ? 0
+            : t <= impT + 0.14
+              ? easeOutCubic(Math.min(1, (t - 0.15) / Math.max(0.05, impT - 0.15)))
+              : Math.max(0, 1 - smooth01((t - impT - 0.14) / 0.26));
+
+        hipsRy = -0.24 - spinEase * Math.PI * 2;
+        spineRy = -0.42 * whip;
+        chestRy = -0.32 * whip;
+        targetHipY -= 0.05 * whip;
+        targetHipZ += 0.11 * whip;
+        applyStepInLegs(whip, 0.95);
+
+        const wx = THREE.MathUtils.lerp(-0.65, 0.36, whip);
+        uaR = [
+          THREE.MathUtils.lerp(-0.26, wx, whip),
+          THREE.MathUtils.lerp(-0.66, 0.18, whip),
+          THREE.MathUtils.lerp(0.7, 0.92, whip),
+        ];
+        faR = [
+          THREE.MathUtils.lerp(0.3, THREE.MathUtils.lerp(-0.5, 0.52, whip), whip),
+          THREE.MathUtils.lerp(0.85, 0.16, whip),
+          THREE.MathUtils.lerp(0.44, 0.86, whip),
+        ];
+        uaL = [0.32, -0.7, 0.56];
+        faL = [-0.36, 0.78, 0.45];
+        break;
+      }
+
+      case 'superman_punch': {
+        // Iconic MMA/Muay Thai flying Superman Punch: fake right knee lift -> airborne kick-back torque + laser right cross!
+        useLeftLegIK = false;
+        useRightLegIK = false;
+        const fakeLift = t < 0.2 ? Math.sin((t / 0.2) * Math.PI) : 0;
+        const fly = t > 0.14 && t < 0.72 ? Math.sin(((t - 0.14) / 0.58) * Math.PI) : 0;
+        const drive = strike;
+
+        targetHipY += -0.06 * fakeLift + fly * 0.28;
+        targetHipZ += drive * 0.18;
+        hipsRy += -fakeLift * 0.2 + drive * 0.68;
+        spineRy += -fakeLift * 0.24 + drive * 0.76;
+        spineRx += drive * 0.26;
+        chestRx += drive * 0.14;
+
+        // Right arm fires a blistering fully-extended flying cross straight into +Z!
+        uaR = [
+          THREE.MathUtils.lerp(-0.26, 0.06, drive),
+          THREE.MathUtils.lerp(-0.66, 0.16, drive),
+          THREE.MathUtils.lerp(0.7, 0.98, drive),
+        ];
+        faR = [
+          THREE.MathUtils.lerp(0.3, 0.04, drive),
+          THREE.MathUtils.lerp(0.85, 0.14, drive),
+          THREE.MathUtils.lerp(0.44, 0.99, drive),
+        ];
+        // Left guard tucked tightly under chin
+        uaL = [0.36, -0.62, 0.56];
+        faL = [-0.34, 0.82, 0.36];
+
+        // Right leg fakes forward, then snaps straight backward (-Z) for authentic Superman torque!
+        thR = [
+          THREE.MathUtils.lerp(-0.12, -0.14, Math.max(fakeLift, fly)),
+          THREE.MathUtils.lerp(-0.86, fakeLift > drive ? 0.22 : -0.34, Math.max(fakeLift, fly)),
+          THREE.MathUtils.lerp(-0.46, fakeLift > drive ? 0.88 : -0.92, Math.max(fakeLift, fly)),
+        ];
+        shR = [
+          THREE.MathUtils.lerp(-0.08, -0.1, Math.max(fakeLift, fly)),
+          THREE.MathUtils.lerp(-0.93, fakeLift > drive ? -0.78 : -0.52, Math.max(fakeLift, fly)),
+          THREE.MathUtils.lerp(-0.34, fakeLift > drive ? -0.58 : -0.84, Math.max(fakeLift, fly)),
+        ];
+        // Left leg lifts off & trails cleanly in flight
+        thL = [0.1, -0.88, 0.26 * (1 - fly) - 0.18 * fly];
+        shL = [0.06, -0.86, -0.48 * fly - 0.16 * (1 - fly)];
+        this.contactShadow.scale.setScalar(1 - fly * 0.34);
+        break;
+      }
+
+      case 'axe_kick': {
+        // Taekwondo / Karate Kakato Otoshi: swing right leg sky-high past head -> vicious downward heel chop!
+        useRightLegIK = false;
+        const riseEnd = impT * 0.62;
+        const rise = t < riseEnd ? easeOutCubic(t / Math.max(0.05, riseEnd)) : 1;
+        const chop =
+          t < riseEnd
+            ? 0
+            : t <= impT + 0.14
+              ? easeOutCubic(Math.min(1, (t - riseEnd) / Math.max(0.05, impT - riseEnd)))
+              : Math.max(0, 1 - smooth01((t - impT - 0.14) / 0.28));
+        const active = t <= impT + 0.14 ? rise : chop;
+
+        // Torso leans back on high lift, then crunches forward to power the downward heel slam!
+        spineRx = -0.32 * rise * (1 - chop) + 0.26 * chop;
+        spineRz = -0.22 * active;
+        hipsRy += 0.28 * active;
+        targetHipY += 0.04 * rise * (1 - chop) - 0.05 * chop;
+        targetHipZ += 0.08 * chop;
+
+        // Right leg sweeps up to y=+0.94 overhead, then slams down to chest/shoulder height (+Z)!
+        const legY = THREE.MathUtils.lerp(-0.86, THREE.MathUtils.lerp(0.94, 0.16, chop), active);
+        const legZ = THREE.MathUtils.lerp(-0.46, THREE.MathUtils.lerp(0.32, 0.98, chop), active);
+        thR = [THREE.MathUtils.lerp(-0.12, -0.18, active), legY, legZ];
+        shR = [
+          THREE.MathUtils.lerp(-0.08, -0.1, active),
+          THREE.MathUtils.lerp(-0.93, THREE.MathUtils.lerp(0.95, 0.06, chop), active),
+          THREE.MathUtils.lerp(-0.34, THREE.MathUtils.lerp(0.26, 0.99, chop), active),
+        ];
+        // Arms counter-balance cleanly
+        uaL = [0.56, -0.45, 0.58];
+        faL = [-0.25, 0.72, 0.54];
+        uaR = [-0.52, -0.58, 0.36];
+        faR = [0.18, 0.62, 0.68];
+        break;
+      }
+
+      case 'flying_knee': {
+        // Explosive Tony Jaa / Muay Thai Kao Loi: crouch -> soaring high leap -> spearing right knee skyward!
+        useLeftLegIK = false;
+        useRightLegIK = false;
+        const crouch = t < 0.16 ? Math.sin((t / 0.16) * Math.PI) : 0;
+        const leap = t > 0.12 && t < 0.78 ? Math.sin(((t - 0.12) / 0.66) * Math.PI) : 0;
+        const thrust = strike;
+
+        targetHipY += -crouch * 0.16 + leap * 0.44;
+        targetHipZ += thrust * 0.16;
+        spineRx += crouch * 0.26 - thrust * 0.22;
+        hipsRx -= 0.2 * thrust;
+        hipsRy += 0.24 * thrust;
+
+        // Right knee spears high & forward; shin folds tightly underneath
+        thR = [
+          THREE.MathUtils.lerp(-0.12, -0.05, Math.max(leap, thrust)),
+          THREE.MathUtils.lerp(-0.86, 0.62, Math.max(leap, thrust)),
+          THREE.MathUtils.lerp(-0.46, 0.82, Math.max(leap, thrust)),
+        ];
+        shR = [
+          THREE.MathUtils.lerp(-0.08, -0.04, Math.max(leap, thrust)),
+          THREE.MathUtils.lerp(-0.93, -0.62, Math.max(leap, thrust)),
+          THREE.MathUtils.lerp(-0.34, -0.78, Math.max(leap, thrust)),
+        ];
+        // Left launch leg tucks dynamically behind in mid-air
+        thL = [0.12, -0.72 - 0.2 * (1 - leap), -0.62 * leap + 0.25 * (1 - leap)];
+        shL = [0.08, -0.48 - 0.45 * (1 - leap), -0.84 * leap - 0.22 * (1 - leap)];
+        // Hands swing down dramatically from high guard like Muay Thai clinch pull
+        uaL = [0.24, THREE.MathUtils.lerp(-0.6, -0.25, thrust), THREE.MathUtils.lerp(0.76, 0.92, thrust)];
+        faL = [-0.26, THREE.MathUtils.lerp(0.82, -0.58, thrust), THREE.MathUtils.lerp(0.52, 0.78, thrust)];
+        uaR = [-0.26, THREE.MathUtils.lerp(-0.66, -0.25, thrust), THREE.MathUtils.lerp(0.7, 0.92, thrust)];
+        faR = [0.3, THREE.MathUtils.lerp(0.85, -0.58, thrust), THREE.MathUtils.lerp(0.44, 0.78, thrust)];
+        this.contactShadow.scale.setScalar(1 - leap * 0.44);
+        (this.contactShadow.material as THREE.MeshBasicMaterial).opacity = 0.78 - leap * 0.34;
+        break;
+      }
+
+      case 'hurricane_kick': {
+        // Showstopper 360° Jumping Tornado Kick: chamber left knee -> airborne 360° spin -> blazing high roundhouse whip!
+        useLeftLegIK = false;
+        useRightLegIK = false;
+        const hop = t > 0.12 && t < 0.78 ? Math.sin(((t - 0.12) / 0.66) * Math.PI) : 0;
+        const spinP = Math.min(1, t / 0.82);
+        const spinEase = spinP < 0.5 ? 2 * spinP * spinP : 1 - Math.pow(-2 * spinP + 2, 2) / 2;
+        const whip =
+          t < 0.24
+            ? 0
+            : t <= impT + 0.16
+              ? easeOutCubic(Math.min(1, (t - 0.24) / Math.max(0.05, impT - 0.24)))
+              : Math.max(0, 1 - smooth01((t - impT - 0.16) / 0.26));
+
+        hipsRy = -0.2 - spinEase * Math.PI * 2;
+        spineRz = -0.44 * whip;
+        spineRx = -0.14 * whip;
+        targetHipY += hop * 0.36;
+        targetHipZ += whip * 0.12;
+
+        // Right leg whips out high & horizontal at head height!
+        thR = [
+          THREE.MathUtils.lerp(-0.12, -0.32, whip),
+          THREE.MathUtils.lerp(-0.86, 0.48, whip),
+          THREE.MathUtils.lerp(-0.46, 0.84, whip),
+        ];
+        shR = [
+          THREE.MathUtils.lerp(-0.08, 0.18, whip),
+          THREE.MathUtils.lerp(-0.93, 0.46, whip),
+          THREE.MathUtils.lerp(-0.34, 0.9, whip),
+        ];
+        // Left knee drives up high to power the tornado spin
+        thL = [0.16, THREE.MathUtils.lerp(-0.92, 0.35, hop), THREE.MathUtils.lerp(0.28, 0.85, hop)];
+        shL = [0.1, THREE.MathUtils.lerp(-0.95, -0.76, hop), THREE.MathUtils.lerp(-0.22, -0.62, hop)];
+        uaL = [0.68, -0.25, 0.58];
+        faL = [0.22, 0.64, 0.68];
+        uaR = [-0.68, -0.28, -0.52];
+        faR = [-0.28, 0.58, -0.64];
+        this.contactShadow.scale.setScalar(1 - hop * 0.42);
+        (this.contactShadow.material as THREE.MeshBasicMaterial).opacity = 0.78 - hop * 0.3;
+        break;
+      }
+
       case 'dragon_upper': {
         useLeftLegIK = false;
         useRightLegIK = false;
@@ -2086,16 +2388,25 @@ export class FighterRig {
       this.solveGroundedLegIK(-1, targetHipY, targetHipZ, hipsRy, footRX, footRZ, footRYaw, footRLift, thR, shR);
     }
 
-    const boneSpeed =
-      this.animState === 'spin_kick' || this.animState === 'ko_spin'
-        ? 26.0
-        : isStrike
-          ? 24.0
-          : isKo
-            ? 13.0
-            : this.animState === 'idle'
-              ? 10.5
-              : 16.0;
+    const isFastSpinMove =
+      this.animState === 'spin_kick' ||
+      this.animState === 'spinning_back_kick' ||
+      this.animState === 'spinning_elbow' ||
+      this.animState === 'spinning_backfist' ||
+      this.animState === 'hurricane_kick' ||
+      this.animState === 'superman_punch' ||
+      this.animState === 'flying_knee' ||
+      this.animState === 'axe_kick' ||
+      this.animState === 'ko_spin';
+    const boneSpeed = isFastSpinMove
+      ? 28.0
+      : isStrike
+        ? 24.0
+        : isKo
+          ? 13.0
+          : this.animState === 'idle'
+            ? 10.5
+            : 16.0;
     const boneAlpha = 1 - Math.exp(-boneSpeed * dt);
 
     if (hipsBone) {

@@ -217,6 +217,8 @@ const lightStrikes: FighterAnimState[] = [
   'body_hook',
   'front_kick',
   'backfist',
+  'spinning_backfist',
+  'spinning_elbow',
 ];
 const heavyStrikes: FighterAnimState[] = [
   'hook',
@@ -224,14 +226,24 @@ const heavyStrikes: FighterAnimState[] = [
   'overhand',
   'knee_strike',
   'spin_kick',
+  'spinning_back_kick',
+  'spinning_elbow',
+  'spinning_backfist',
+  'superman_punch',
+  'axe_kick',
+  'flying_knee',
   'uppercut',
 ];
 const finisherStrikes: FighterAnimState[] = [
+  'hurricane_kick',
+  'flying_knee',
+  'spinning_back_kick',
+  'spinning_elbow',
+  'superman_punch',
+  'axe_kick',
   'dragon_upper',
   'spin_kick',
   'overhand',
-  'knee_strike',
-  'roundhouse',
 ];
 const parryMoves: FighterAnimState[] = ['parry', 'parry_low'];
 const koAnims: FighterAnimState[] = ['ko_launch', 'ko_spin', 'ko_crumple', 'ko_skid'];
@@ -255,8 +267,11 @@ function getMatchedReaction(attack: FighterAnimState, heavy: boolean): FighterAn
     if (
       attack === 'hook' ||
       attack === 'backfist' ||
+      attack === 'spinning_backfist' ||
+      attack === 'spinning_elbow' ||
       attack === 'roundhouse' ||
       attack === 'spin_kick' ||
+      attack === 'hurricane_kick' ||
       attack === 'overhand'
     ) {
       return 'stagger_spin';
@@ -266,12 +281,22 @@ function getMatchedReaction(attack: FighterAnimState, heavy: boolean): FighterAn
   if (
     attack === 'body_hook' ||
     attack === 'front_kick' ||
+    attack === 'spinning_back_kick' ||
     attack === 'knee_strike' ||
+    attack === 'flying_knee' ||
     attack === 'lowkick'
   ) {
     return 'hit_gut';
   }
-  if (attack === 'hook' || attack === 'backfist' || attack === 'roundhouse' || attack === 'spin_kick') {
+  if (
+    attack === 'hook' ||
+    attack === 'backfist' ||
+    attack === 'spinning_backfist' ||
+    attack === 'spinning_elbow' ||
+    attack === 'roundhouse' ||
+    attack === 'spin_kick' ||
+    attack === 'hurricane_kick'
+  ) {
     return 'hit_side';
   }
   return 'hit';
@@ -281,18 +306,24 @@ function pickDramaticKoAnim(killingBlow: FighterAnimState): FighterAnimState {
   let preferred: FighterAnimState;
   if (
     killingBlow === 'dragon_upper' ||
+    killingBlow === 'flying_knee' ||
     killingBlow === 'uppercut' ||
-    killingBlow === 'overhand'
+    killingBlow === 'overhand' ||
+    killingBlow === 'superman_punch'
   ) {
     preferred = 'ko_launch';
   } else if (
     killingBlow === 'spin_kick' ||
+    killingBlow === 'hurricane_kick' ||
+    killingBlow === 'spinning_elbow' ||
+    killingBlow === 'spinning_backfist' ||
     killingBlow === 'roundhouse' ||
     killingBlow === 'hook' ||
     killingBlow === 'backfist'
   ) {
     preferred = 'ko_spin';
   } else if (
+    killingBlow === 'axe_kick' ||
     killingBlow === 'knee_strike' ||
     killingBlow === 'body_hook' ||
     killingBlow === 'front_kick' ||
@@ -300,6 +331,7 @@ function pickDramaticKoAnim(killingBlow: FighterAnimState): FighterAnimState {
   ) {
     preferred = 'ko_crumple';
   } else {
+    // Includes spinning_back_kick, cross, jab -> blasted straight backward across the asphalt!
     preferred = 'ko_skid';
   }
   const chosen = preferred !== lastKoAnim ? preferred : pickVariedAnim(koAnims, lastKoAnim);
@@ -1116,10 +1148,10 @@ combat.onEvent((ev) => {
       const gimmick = combat.getSnapshot().stage.gimmick;
       const enemyPool: FighterAnimState[] =
         gimmick === 'silat'
-          ? ['elbow', 'spin_kick', 'front_kick', 'backfist', 'roundhouse']
+          ? ['spinning_elbow', 'spinning_back_kick', 'spinning_backfist', 'hurricane_kick', 'axe_kick', 'front_kick']
           : gimmick === 'brawler'
-            ? ['overhand', 'hook', 'knee_strike', 'uppercut', 'cross']
-            : ['hook', 'cross', 'uppercut', 'body_hook', 'overhand'];
+            ? ['superman_punch', 'flying_knee', 'spinning_elbow', 'overhand', 'hook', 'knee_strike']
+            : ['spinning_back_kick', 'superman_punch', 'axe_kick', 'spinning_backfist', 'hook', 'cross'];
       const eStrike = pickVariedAnim(enemyPool, lastEnemyStrike);
       lastEnemyStrike = eStrike;
       lastKillingBlow = eStrike;
