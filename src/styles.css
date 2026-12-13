@@ -1586,13 +1586,16 @@ body,
 /* ---------- TOASTS ---------- */
 .toast-stack {
   position: fixed;
-  top: 20px;
-  right: 24px;
-  z-index: 30;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 55;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 8px;
   pointer-events: none;
+  max-width: min(360px, 86vw);
 }
 
 .toast {

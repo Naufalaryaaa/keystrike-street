@@ -1,4 +1,5 @@
 import type { VipGearSetId } from '../fighters/VipGear3D';
+import { getCostumeCopy, type UiLang } from '../core/i18n';
 
 export type FabricPattern =
   | 'cotton'
@@ -724,7 +725,7 @@ export const COSTUMES: CostumeDefinition[] = [
     originTag: 'PRESTIGE',
     description:
       'Full badan emas murni kayak patung tukang parkir sultan. Nggak bisa dibeli, khusus dewa ketik!',
-    unlockHint: '10/10 Stage + 100 WPM + 30 Combo (tanpa typo) + Wave 10 Endless',
+    unlockHint: '10/10 Stage + 80 WPM + 30 Combo (tanpa typo) + Wave 10 Endless',
     pattern: 'gold24k',
     torsoColor: '#f5c438',
     accentColor: '#fff3b0',
@@ -832,7 +833,8 @@ export function getUnlockedDiyParts(unlockedCostumeIds: string[]): UnlockedDiyPa
 
 export function getDiyPartUnlockHint(
   kind: 'pattern' | 'pantsStyle' | 'shoeStyle' | 'gear' | 'headAccessory' | 'sleeveless',
-  value: string
+  value: string,
+  uiLang: UiLang = 'id'
 ): string {
   const matching = COSTUMES.filter((c) => {
     if (kind === 'pattern') return c.pattern === value;
@@ -842,9 +844,14 @@ export function getDiyPartUnlockHint(
     if (kind === 'headAccessory') return c.extras.headAccessories?.includes(value as HeadAccessoryKey);
     return Boolean(c.extras.sleeveless);
   });
-  if (matching.length === 0) return 'Win fights & clear stages to unlock';
+  if (matching.length === 0) {
+    return uiLang === 'id' ? 'Menang duel & tamatkan Stage untuk membuka' : 'Win fights & clear stages to unlock';
+  }
   const first = matching[0];
-  return `Unlock "${first.name}" (${first.unlockHint})`;
+  const copy = getCostumeCopy(first, uiLang);
+  return uiLang === 'id'
+    ? `Buka "${first.name}" (${copy.unlockHint})`
+    : `Unlock "${first.name}" (${copy.unlockHint})`;
 }
 
 /** Ensures a custom costume only uses styles, gear, and accessories the player has unlocked. */

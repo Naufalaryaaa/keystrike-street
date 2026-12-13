@@ -35,6 +35,7 @@ import {
 } from '../core/persistence';
 import { getLeaderboard, LeaderboardEntry, LeaderboardSort } from '../core/leaderboard';
 import { cloudService, CloudUser } from '../core/cloudService';
+import { getCostumeCopy, getUiText, type UiLang } from '../core/i18n';
 import { PvpStatusSnapshot } from '../net/OnlinePvpManager';
 import {
   HAIR_COLOR_PRESETS,
@@ -71,6 +72,7 @@ export interface UIActions {
   onChangeHitFxTheme: (theme: HitFxTheme) => void;
   onRedeemCode: (code: string) => Promise<{ ok: boolean; message: string }>;
   onChangeLang: (lang: WordLang) => void;
+  onChangeUiLang: (uiLang: UiLang) => void;
   onChangeAudioMode: (mode: AudioMode) => void;
   onChangeVolume: (channel: VolumeChannel, value: number) => void;
   onChangeQuality: (quality: GraphicsQuality) => void;
@@ -395,12 +397,17 @@ export class GameUI {
     this.renderAuthGate();
   }
 
+  private getUiLang(): UiLang {
+    return this.latestProfile?.uiLang ?? 'id';
+  }
+
   private renderAuthGate(): void {
     if (!cloudService.isConfigured() || this.cloudUser) {
       this.authGateOverlay.style.display = 'none';
       return;
     }
 
+    const t = getUiText(this.getUiLang());
     this.closeSettings();
     this.closeLeaderboard();
     this.closeSupport();
@@ -409,9 +416,9 @@ export class GameUI {
     if (!this.authChecked) {
       this.authGateOverlay.innerHTML = `
         <div class="modal-card auth-gate-card checking">
-          <div class="auth-gate-kicker">STREET TYPING BRAWLER</div>
+          <div class="auth-gate-kicker">${escHtml(t.brandTagline)}</div>
           <div class="auth-gate-brand">KEYSTRIKE</div>
-          <div class="auth-gate-checking-text">Memeriksa sesi akun Google...</div>
+          <div class="auth-gate-checking-text">${escHtml(t.authChecking)}</div>
         </div>
       `;
       return;
@@ -419,31 +426,31 @@ export class GameUI {
 
     this.authGateOverlay.innerHTML = `
       <div class="modal-card auth-gate-card">
-        <div class="auth-gate-kicker">INDONESIAN STREET TYPING BRAWLER • ONLINE</div>
+        <div class="auth-gate-kicker">${escHtml(t.authKicker)}</div>
         <div class="auth-gate-brand">KEYSTRIKE</div>
-        <p class="auth-gate-sub">Login dengan Google terlebih dahulu untuk mulai bertarung, masuk <strong>World Top 100</strong>, dan menyimpan progresmu otomatis.</p>
+        <p class="auth-gate-sub">${t.authSub}</p>
 
         <div class="auth-gate-perks">
           <div class="auth-perk-item">
             <span class="auth-perk-badge">🌍</span>
-            <div><strong>World Top 100 Real Players</strong><span>Skor WPM, Combo & PvP langsung masuk ranking dunia.</span></div>
+            <div><strong>${escHtml(t.authPerk1Title)}</strong><span>${escHtml(t.authPerk1Sub)}</span></div>
           </div>
           <div class="auth-perk-item">
             <span class="auth-perk-badge">⚔️</span>
-            <div><strong>Online PvP 1v1 & 10-Stage Ladder</strong><span>Adu ketik real-time bareng teman + unlock kostum 3D.</span></div>
+            <div><strong>${escHtml(t.authPerk2Title)}</strong><span>${escHtml(t.authPerk2Sub)}</span></div>
           </div>
           <div class="auth-perk-item">
             <span class="auth-perk-badge">☁️</span>
-            <div><strong>Cloud Save Permanen</strong><span>Stage, kostum DIY, Sovereign 24K & ★ VIP aman lintas perangkat.</span></div>
+            <div><strong>${escHtml(t.authPerk3Title)}</strong><span>${escHtml(t.authPerk3Sub)}</span></div>
           </div>
         </div>
 
         <button class="btn btn-google auth-gate-cta" id="btn-auth-gate-google" ${this.authLoggingIn ? 'disabled' : ''}>
           ${GOOGLE_G_ICON}
-          <span>${this.authLoggingIn ? 'Membuka Google Login...' : 'Continue with Google'}</span>
+          <span>${escHtml(this.authLoggingIn ? t.authCtaLoading : t.authCta)}</span>
         </button>
 
-        <div class="auth-gate-footnote">Gratis 100% • Tanpa password baru • Langsung masuk arena setelah login</div>
+        <div class="auth-gate-footnote">${escHtml(t.authFootnote)}</div>
       </div>
     `;
 
@@ -508,6 +515,7 @@ export class GameUI {
   private renderSupportModal(): void {
     const p = this.latestProfile;
     if (!p) return;
+    const t = getUiText(p.uiLang);
 
     const vipCostumes = SUPPORTER_COSTUME_IDS.map((id) => getCostumeById(id));
     const vipPreviewBtns = vipCostumes
@@ -530,50 +538,50 @@ export class GameUI {
         <div class="settings-header">
           <div>
             <div class="support-kicker-row">
-              <span class="tag tag-vip">${p.isSupporter ? '★ MYTHIC VIP ACTIVE' : `SAWERIA VIP PACK • ${escHtml(MONETIZATION_CONFIG.packPriceLabel)}`}</span>
+              <span class="tag tag-vip">${escHtml(p.isSupporter ? t.vipActiveTag : t.vipPackTag(MONETIZATION_CONFIG.packPriceLabel))}</span>
             </div>
-            <div class="modal-title settings-title">MYTHIC VIP PACK</div>
-            <div class="settings-sub">100% Kosmetik Eksklusif (No Pay-to-Win) • Sekali bayar ${escHtml(MONETIZATION_CONFIG.packPriceLabel)} aktif permanen!</div>
+            <div class="modal-title settings-title">${escHtml(t.vipTitle)}</div>
+            <div class="settings-sub">${escHtml(t.vipSub(MONETIZATION_CONFIG.packPriceLabel))}</div>
           </div>
-          <button class="btn btn-sm" id="btn-support-close">Close</button>
+          <button class="btn btn-sm" id="btn-support-close">${escHtml(t.close)}</button>
         </div>
 
         <a class="support-link-btn saweria solo" href="${escHtml(MONETIZATION_CONFIG.saweriaUrl)}" target="_blank" rel="noopener noreferrer">
           <div class="sl-left">
-            <span class="sl-top">SAWERIA • QRIS / GOPAY / OVO / DANA • OTOMATIS</span>
-            <strong>Buka Mythic VIP Pack — ${escHtml(MONETIZATION_CONFIG.packPriceLabel)} →</strong>
-            <span class="sl-sub">Bayar nominal pas ${escHtml(MONETIZATION_CONFIG.packPriceLabel)} pakai email aktif kamu di Saweria, lalu langsung klaim di bawah!</span>
+            <span class="sl-top">${escHtml(t.vipSaweriaTop)}</span>
+            <strong>${escHtml(t.vipSaweriaTitle(MONETIZATION_CONFIG.packPriceLabel))}</strong>
+            <span class="sl-sub">${escHtml(t.vipSaweriaSub(MONETIZATION_CONFIG.packPriceLabel))}</span>
           </div>
           <span class="sl-price-pill">${escHtml(MONETIZATION_CONFIG.packPriceLabel)}</span>
         </a>
 
         <div class="settings-section vip-perks-box">
-          <div class="settings-section-title">${escHtml(MONETIZATION_CONFIG.supporterPackName)} — ISI PAKET</div>
+          <div class="settings-section-title">${escHtml(t.vipContentsTitle(MONETIZATION_CONFIG.supporterPackName))}</div>
           <div class="vip-perk-list">
-            <div><strong>• 3 Kostum 3D Mythic Custom</strong> (klik untuk langsung lihat 360° di 3D Studio!):</div>
+            <div><strong>${escHtml(t.vipLine1)}</strong></div>
             <div class="vip-outfit-row">${vipPreviewBtns}</div>
-            <div><strong>• Barongsai Raja:</strong> Topeng Barongsai 3D full mane + tanduk emas + cermin + tunik sisik naga</div>
-            <div><strong>• Gatotkaca Besi:</strong> Mahkota Wayang 3D + Sumping + Bintang Kotang nyala + Sayap Besi 3D</div>
-            <div><strong>• Cyber Oni Shogun:</strong> Topeng Oni bertaring + Kabuto sabit emas + Sode + Dual Katana 3D</div>
-            <div><strong>• Bonus:</strong> 3 Tema Hit Impact FX (24K Gold / Cyber Neon / Blood Ink) + Badge <strong>★ VIP</strong> di Menu, Ranks & Online PvP!</div>
+            <div>${escHtml(t.vipLine2)}</div>
+            <div>${escHtml(t.vipLine3)}</div>
+            <div>${escHtml(t.vipLine4)}</div>
+            <div>${escHtml(t.vipLine5)}</div>
           </div>
         </div>
 
         <div class="settings-section">
-          <div class="settings-section-title">Klaim VIP Otomatis (Email Saweria / Kode Redeem)</div>
+          <div class="settings-section-title">${escHtml(t.vipClaimTitle)}</div>
           <div class="redeem-row">
             <input
               type="text"
               id="inp-redeem-code"
               class="text-input"
               maxlength="80"
-              placeholder="EMAIL SAWERIA ATAU KODE KS-XXXX-XXXX"
+              placeholder="${escHtml(t.vipClaimPlaceholder)}"
               value="${escHtml(this.redeemDraftCode)}"
             />
-            <button class="btn btn-primary" id="btn-redeem-submit">Klaim VIP</button>
+            <button class="btn btn-primary" id="btn-redeem-submit">${escHtml(t.vipClaimBtn)}</button>
           </div>
           ${feedbackHtml}
-          <div class="redeem-note">Sudah sawer ${escHtml(MONETIZATION_CONFIG.packPriceLabel)}? Masukkan <strong>Email Saweria</strong> kamu (atau kode redeem) — otomatis verifikasi & buka permanen!</div>
+          <div class="redeem-note">${t.vipClaimNote(escHtml(MONETIZATION_CONFIG.packPriceLabel))}</div>
         </div>
       </div>
     `;
@@ -626,6 +634,7 @@ export class GameUI {
   private renderLeaderboardModal(): void {
     const p = this.latestProfile;
     if (!p) return;
+    const t = getUiText(p.uiLang);
     const outfit = getCostumeById(p.equippedCostume, p.customCostumes);
     const isWorld = this.leaderboardTab === 'world';
     const configured = cloudService.isConfigured();
@@ -636,12 +645,12 @@ export class GameUI {
       const isYou = r.tag === 'YOU';
       const tagBadge =
         r.tag === 'YOU'
-          ? '<span class="tag tag-eq">YOU</span>'
+          ? `<span class="tag tag-eq">${escHtml(t.lbTagYou)}</span>`
           : r.tag === 'WORLD'
-            ? '<span class="tag tag-world">REAL</span>'
+            ? `<span class="tag tag-world">${escHtml(t.lbTagWorld)}</span>`
             : r.tag === 'FRIEND'
-              ? '<span class="tag tag-friend">FRIEND</span>'
-              : '<span class="tag tag-id">RIVAL</span>';
+              ? `<span class="tag tag-friend">${escHtml(t.lbTagFriend)}</span>`
+              : `<span class="tag tag-id">${escHtml(t.lbTagRival)}</span>`;
       const avatarHtml = isWorld
         ? r.avatarUrl
           ? `<img class="lb-avatar" src="${escHtml(r.avatarUrl)}" alt="" referrerpolicy="no-referrer" />`
@@ -672,10 +681,10 @@ export class GameUI {
       accountBannerHtml = `
         <div class="cloud-banner setup">
           <div class="cb-left">
-            <div class="cb-title">WORLD LEADERBOARD & GOOGLE LOGIN SIAP DIAKTIFKAN</div>
-            <div class="cb-sub">Tambahkan <code>VITE_SUPABASE_URL</code> & <code>VITE_SUPABASE_ANON_KEY</code> di Vercel (panduan lengkap di <strong>SETUP_SUPABASE_GOOGLE.md</strong>).</div>
+            <div class="cb-title">${escHtml(t.lbSetupTitle)}</div>
+            <div class="cb-sub">${t.lbSetupSub}</div>
           </div>
-          <button class="btn btn-sm" id="btn-lb-goto-local">Lihat Local</button>
+          <button class="btn btn-sm" id="btn-lb-goto-local">${escHtml(t.lbGotoLocal)}</button>
         </div>
       `;
     } else if (this.cloudUser) {
@@ -687,13 +696,13 @@ export class GameUI {
           <div class="cb-user">
             ${av}
             <div class="cb-left">
-              <div class="cb-title">${escHtml(p.playerName)} <span class="tag tag-cloud">☁ CLOUD SAVE ON</span></div>
-              <div class="cb-sub">${escHtml(this.cloudUser.email || 'Google Account Connected')} • Skor & VIP tersimpan otomatis</div>
+              <div class="cb-title">${escHtml(p.playerName)} <span class="tag tag-cloud">${escHtml(t.lbCloudOn)}</span></div>
+              <div class="cb-sub">${escHtml(t.lbCloudSub(this.cloudUser.email || 'Google'))}</div>
             </div>
           </div>
           <div class="cb-actions">
-            <button class="btn btn-sm" id="btn-lb-refresh">↻ Sync</button>
-            <button class="btn btn-sm" id="btn-lb-logout">Sign Out</button>
+            <button class="btn btn-sm" id="btn-lb-refresh">${escHtml(t.lbSyncBtn)}</button>
+            <button class="btn btn-sm" id="btn-lb-logout">${escHtml(t.lbSignOut)}</button>
           </div>
         </div>
       `;
@@ -701,12 +710,12 @@ export class GameUI {
       accountBannerHtml = `
         <div class="cloud-banner guest">
           <div class="cb-left">
-            <div class="cb-title">MASUK WORLD TOP 100 & AKTIFKAN CLOUD SAVE</div>
-            <div class="cb-sub">Login Google untuk masuk ranking pemain asli seluruh dunia + simpan progres & ★ VIP lintas HP/PC!</div>
+            <div class="cb-title">${escHtml(t.lbGuestTitle)}</div>
+            <div class="cb-sub">${escHtml(t.lbGuestSub)}</div>
           </div>
           <button class="btn btn-google" id="btn-lb-google-login">
             ${GOOGLE_G_ICON}
-            <span>Login with Google</span>
+            <span>${escHtml(t.lbGoogleLogin)}</span>
           </button>
         </div>
       `;
@@ -717,30 +726,30 @@ export class GameUI {
       if (!configured) {
         listContentHtml = `
           <div class="lb-empty">
-            <strong>Server Global Leaderboard Belum Dihubungkan</strong>
-            <span>Hubungkan Supabase + Google Auth agar pemain asli seluruh dunia tampil live di sini.</span>
+            <strong>${escHtml(t.lbNotConnectedTitle)}</strong>
+            <span>${escHtml(t.lbNotConnectedSub)}</span>
           </div>
         `;
       } else if (this.worldLoading) {
         listContentHtml = `
           <div class="lb-empty">
-            <strong>Memuat World Top 100...</strong>
-            <span>Mengambil ranking terbaru pemain seluruh dunia...</span>
+            <strong>${escHtml(t.lbLoadingTitle)}</strong>
+            <span>${escHtml(t.lbLoadingSub)}</span>
           </div>
         `;
       } else if (this.worldError) {
         listContentHtml = `
           <div class="lb-empty">
-            <strong>Gagal Memuat World Leaderboard</strong>
+            <strong>${escHtml(t.lbErrorTitle)}</strong>
             <span>${escHtml(this.worldError)}</span>
-            <button class="btn btn-sm btn-primary" id="btn-lb-retry" style="margin-top:8px;">Coba Lagi</button>
+            <button class="btn btn-sm btn-primary" id="btn-lb-retry" style="margin-top:8px;">${escHtml(t.lbRetry)}</button>
           </div>
         `;
       } else if (this.worldRows.length === 0) {
         listContentHtml = `
           <div class="lb-empty">
-            <strong>Belum Ada Pemain di World Leaderboard!</strong>
-            <span>Login dengan Google dan mainkan 1 match untuk jadi peringkat #1 Dunia pertama!</span>
+            <strong>${escHtml(t.lbEmptyTitle)}</strong>
+            <span>${escHtml(t.lbEmptySub)}</span>
           </div>
         `;
       } else {
@@ -755,29 +764,29 @@ export class GameUI {
       <div class="modal-card lb-card">
         <div class="settings-header">
           <div>
-            <div class="modal-title settings-title">GLOBAL LEADERBOARD</div>
-            <div class="settings-sub">World Top 100 pemain asli seluruh dunia + ranking teman Online PvP!</div>
+            <div class="modal-title settings-title">${escHtml(t.lbTitle)}</div>
+            <div class="settings-sub">${escHtml(t.lbSub)}</div>
           </div>
-          <button class="btn btn-sm" id="btn-lb-close">Close</button>
+          <button class="btn btn-sm" id="btn-lb-close">${escHtml(t.close)}</button>
         </div>
 
         <div class="lb-mode-tabs">
-          <button class="lb-tab-btn ${isWorld ? 'active' : ''}" data-lb-tab="world">🌍 WORLD TOP 100 (REAL)</button>
-          <button class="lb-tab-btn ${!isWorld ? 'active' : ''}" data-lb-tab="local">🤝 FRIENDS & LOCAL</button>
+          <button class="lb-tab-btn ${isWorld ? 'active' : ''}" data-lb-tab="world">${escHtml(t.lbTabWorld)}</button>
+          <button class="lb-tab-btn ${!isWorld ? 'active' : ''}" data-lb-tab="local">${escHtml(t.lbTabLocal)}</button>
         </div>
 
         ${accountBannerHtml}
 
         <div class="lb-toolbar">
           <div class="seg-group">
-            <button class="seg-btn ${this.leaderboardSort === 'power' ? 'active' : ''}" data-lb-sort="power">Overall</button>
-            <button class="seg-btn ${this.leaderboardSort === 'wpm' ? 'active' : ''}" data-lb-sort="wpm">Best WPM</button>
-            <button class="seg-btn ${this.leaderboardSort === 'pvp' ? 'active' : ''}" data-lb-sort="pvp">PvP Wins</button>
-            <button class="seg-btn ${this.leaderboardSort === 'endless' ? 'active' : ''}" data-lb-sort="endless">Endless</button>
+            <button class="seg-btn ${this.leaderboardSort === 'power' ? 'active' : ''}" data-lb-sort="power">${escHtml(t.lbSortPower)}</button>
+            <button class="seg-btn ${this.leaderboardSort === 'wpm' ? 'active' : ''}" data-lb-sort="wpm">${escHtml(t.lbSortWpm)}</button>
+            <button class="seg-btn ${this.leaderboardSort === 'pvp' ? 'active' : ''}" data-lb-sort="pvp">${escHtml(t.lbSortPvp)}</button>
+            <button class="seg-btn ${this.leaderboardSort === 'endless' ? 'active' : ''}" data-lb-sort="endless">${escHtml(t.lbSortEndless)}</button>
           </div>
           <div class="lb-name-edit">
-            <input type="text" id="lb-player-name" class="text-input sm" maxlength="18" value="${escHtml(p.playerName)}" placeholder="Your Name" />
-            <button class="btn btn-sm btn-primary" id="btn-lb-save-name">Set Name</button>
+            <input type="text" id="lb-player-name" class="text-input sm" maxlength="18" value="${escHtml(p.playerName)}" placeholder="${escHtml(t.lbNamePlaceholder)}" />
+            <button class="btn btn-sm btn-primary" id="btn-lb-save-name">${escHtml(t.lbSetName)}</button>
           </div>
         </div>
 
@@ -832,56 +841,64 @@ export class GameUI {
   private renderSettingsModal(): void {
     const p = this.latestProfile;
     if (!p) return;
+    const t = getUiText(p.uiLang);
     const muted = this.latestMuted;
 
     this.settingsOverlay.innerHTML = `
       <div class="modal-card settings-card">
         <div class="settings-header">
           <div>
-            <div class="modal-title settings-title">SETTINGS</div>
-            <div class="settings-sub">Changes apply immediately and save automatically.</div>
+            <div class="modal-title settings-title">${escHtml(t.settingsTitle)}</div>
+            <div class="settings-sub">${escHtml(t.settingsSub)}</div>
           </div>
-          <button class="btn btn-sm" id="btn-settings-x" aria-label="Close settings">Close</button>
+          <button class="btn btn-sm" id="btn-settings-x" aria-label="Close settings">${escHtml(t.close)}</button>
         </div>
 
         <div class="settings-section">
-          <div class="settings-section-title">Gameplay & Arena</div>
+          <div class="settings-section-title">${escHtml(t.secGameplay)}</div>
           <div class="settings-grid">
             <div class="setting-row">
-              <span class="setting-label">Word Bank</span>
+              <span class="setting-label">${escHtml(t.uiLanguage)}</span>
+              <div class="seg-group">
+                <button class="seg-btn ${p.uiLang === 'id' ? 'active' : ''}" data-set-uilang="id">Indonesia</button>
+                <button class="seg-btn ${p.uiLang === 'en' ? 'active' : ''}" data-set-uilang="en">English</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">${escHtml(t.wordBank)}</span>
               <div class="seg-group">
                 <button class="seg-btn ${p.lang === 'id' ? 'active' : ''}" data-set-lang="id">Indonesia</button>
                 <button class="seg-btn ${p.lang === 'en' ? 'active' : ''}" data-set-lang="en">English</button>
               </div>
             </div>
             <div class="setting-row">
-              <span class="setting-label">Arena Time</span>
+              <span class="setting-label">${escHtml(t.arenaTime)}</span>
               <div class="seg-group">
-                <button class="seg-btn ${p.preferredTime === 'day' ? 'active' : ''}" data-set-time="day">Day</button>
-                <button class="seg-btn ${p.preferredTime === 'dusk' ? 'active' : ''}" data-set-time="dusk">Dusk</button>
-                <button class="seg-btn ${p.preferredTime === 'night' ? 'active' : ''}" data-set-time="night">Night</button>
+                <button class="seg-btn ${p.preferredTime === 'day' ? 'active' : ''}" data-set-time="day">${escHtml(t.day)}</button>
+                <button class="seg-btn ${p.preferredTime === 'dusk' ? 'active' : ''}" data-set-time="dusk">${escHtml(t.dusk)}</button>
+                <button class="seg-btn ${p.preferredTime === 'night' ? 'active' : ''}" data-set-time="night">${escHtml(t.night)}</button>
               </div>
             </div>
             <div class="setting-row">
-              <span class="setting-label">Weather</span>
+              <span class="setting-label">${escHtml(t.weather)}</span>
               <div class="seg-group">
-                <button class="seg-btn ${p.weather === 'clear' ? 'active' : ''}" data-set-weather="clear">Clear</button>
-                <button class="seg-btn ${p.weather === 'rain' ? 'active' : ''}" data-set-weather="rain">Rain</button>
-                <button class="seg-btn ${p.weather === 'storm' ? 'active' : ''}" data-set-weather="storm">Storm</button>
+                <button class="seg-btn ${p.weather === 'clear' ? 'active' : ''}" data-set-weather="clear">${escHtml(t.clear)}</button>
+                <button class="seg-btn ${p.weather === 'rain' ? 'active' : ''}" data-set-weather="rain">${escHtml(t.rain)}</button>
+                <button class="seg-btn ${p.weather === 'storm' ? 'active' : ''}" data-set-weather="storm">${escHtml(t.storm)}</button>
               </div>
             </div>
             <div class="setting-row">
-              <span class="setting-label">Camera Angle</span>
+              <span class="setting-label">${escHtml(t.cameraAngle)}</span>
               <div class="seg-group">
-                <button class="seg-btn ${p.cameraStyle === 'brawler' ? 'active' : ''}" data-set-cam="brawler">Brawler 3/4</button>
-                <button class="seg-btn ${p.cameraStyle === 'side' ? 'active' : ''}" data-set-cam="side">Classic Side</button>
+                <button class="seg-btn ${p.cameraStyle === 'brawler' ? 'active' : ''}" data-set-cam="brawler">${escHtml(t.camBrawler)}</button>
+                <button class="seg-btn ${p.cameraStyle === 'side' ? 'active' : ''}" data-set-cam="side">${escHtml(t.camSide)}</button>
               </div>
             </div>
           </div>
         </div>
 
         <div class="settings-section">
-          <div class="settings-section-title">Audio & Volume Mixer</div>
+          <div class="settings-section-title">${escHtml(t.secAudio)}</div>
           <div class="settings-grid">
             <div class="vol-row">
               <button class="vol-mute-btn ${muted || p.masterVolume === 0 ? 'muted' : ''}" id="btn-set-mute-icon" title="Mute / Unmute" aria-label="Toggle Mute">
@@ -889,8 +906,8 @@ export class GameUI {
               </button>
               <div class="vol-col">
                 <div class="vol-head">
-                  <span class="setting-label">Master Volume</span>
-                  <span class="vol-pct" id="val-vol-master">${muted ? 'MUTED' : `${Math.round(p.masterVolume * 100)}%`}</span>
+                  <span class="setting-label">${escHtml(t.masterVol)}</span>
+                  <span class="vol-pct" id="val-vol-master">${muted ? escHtml(t.mutedLabel) : `${Math.round(p.masterVolume * 100)}%`}</span>
                 </div>
                 <input
                   type="range"
@@ -907,7 +924,7 @@ export class GameUI {
             <div class="vol-row compact">
               <div class="vol-col">
                 <div class="vol-head">
-                  <span class="setting-label">SFX & Combat</span>
+                  <span class="setting-label">${escHtml(t.sfxVol)}</span>
                   <span class="vol-pct" id="val-vol-sfx">${Math.round(p.sfxVolume * 100)}%</span>
                 </div>
                 <input
@@ -925,7 +942,7 @@ export class GameUI {
             <div class="vol-row compact">
               <div class="vol-col">
                 <div class="vol-head">
-                  <span class="setting-label">Environment / Ambience</span>
+                  <span class="setting-label">${escHtml(t.ambienceVol)}</span>
                   <span class="vol-pct" id="val-vol-ambience">${Math.round(p.ambienceVolume * 100)}%</span>
                 </div>
                 <input
@@ -941,42 +958,42 @@ export class GameUI {
             </div>
 
             <div class="setting-row">
-              <span class="setting-label">Audio Mix</span>
+              <span class="setting-label">${escHtml(t.audioMix)}</span>
               <div class="seg-group">
-                <button class="seg-btn ${p.audioMode === 'adaptive' ? 'active' : ''}" data-set-audio="adaptive">Adaptive Beat</button>
-                <button class="seg-btn ${p.audioMode === 'pure' ? 'active' : ''}" data-set-audio="pure">Pure Street</button>
+                <button class="seg-btn ${p.audioMode === 'adaptive' ? 'active' : ''}" data-set-audio="adaptive">${escHtml(t.audioAdaptive)}</button>
+                <button class="seg-btn ${p.audioMode === 'pure' ? 'active' : ''}" data-set-audio="pure">${escHtml(t.audioPure)}</button>
               </div>
             </div>
           </div>
         </div>
 
         <div class="settings-section">
-          <div class="settings-section-title">Graphics & Visual FX</div>
+          <div class="settings-section-title">${escHtml(t.secGraphics)}</div>
           <div class="settings-grid">
             <div class="setting-row">
-              <span class="setting-label">Graphics Quality</span>
+              <span class="setting-label">${escHtml(t.graphicsQuality)}</span>
               <div class="seg-group">
-                <button class="seg-btn ${p.graphicsQuality === 'fast' ? 'active' : ''}" data-set-quality="fast">Fast</button>
-                <button class="seg-btn ${p.graphicsQuality === 'balanced' ? 'active' : ''}" data-set-quality="balanced">Balanced</button>
-                <button class="seg-btn ${p.graphicsQuality === 'high' ? 'active' : ''}" data-set-quality="high">High</button>
+                <button class="seg-btn ${p.graphicsQuality === 'fast' ? 'active' : ''}" data-set-quality="fast">${escHtml(t.qualFast)}</button>
+                <button class="seg-btn ${p.graphicsQuality === 'balanced' ? 'active' : ''}" data-set-quality="balanced">${escHtml(t.qualBalanced)}</button>
+                <button class="seg-btn ${p.graphicsQuality === 'high' ? 'active' : ''}" data-set-quality="high">${escHtml(t.qualHigh)}</button>
               </div>
             </div>
             <div class="setting-row">
-              <span class="setting-label">Show Blood FX</span>
+              <span class="setting-label">${escHtml(t.showBlood)}</span>
               <div class="seg-group">
-                <button class="seg-btn ${p.showBlood ? 'active' : ''}" data-set-blood="show">On</button>
-                <button class="seg-btn ${!p.showBlood ? 'active' : ''}" data-set-blood="hide">Off</button>
+                <button class="seg-btn ${p.showBlood ? 'active' : ''}" data-set-blood="show">${escHtml(t.on)}</button>
+                <button class="seg-btn ${!p.showBlood ? 'active' : ''}" data-set-blood="hide">${escHtml(t.off)}</button>
               </div>
             </div>
             <div class="setting-row">
-              <span class="setting-label">FPS Counter</span>
+              <span class="setting-label">${escHtml(t.fpsCounter)}</span>
               <div class="seg-group">
-                <button class="seg-btn ${p.showFps ? 'active' : ''}" data-set-fps="show">Show</button>
-                <button class="seg-btn ${!p.showFps ? 'active' : ''}" data-set-fps="hide">Hide</button>
+                <button class="seg-btn ${p.showFps ? 'active' : ''}" data-set-fps="show">${escHtml(t.show)}</button>
+                <button class="seg-btn ${!p.showFps ? 'active' : ''}" data-set-fps="hide">${escHtml(t.hide)}</button>
               </div>
             </div>
             <div class="setting-row-stack">
-              <span class="setting-label">Hit Impact FX ${p.isSupporter ? '<span class="tag tag-vip">VIP</span>' : ''}</span>
+              <span class="setting-label">${escHtml(t.hitImpactFx)} ${p.isSupporter ? '<span class="tag tag-vip">VIP</span>' : ''}</span>
               <div class="fx-theme-grid">
                 ${HIT_FX_THEME_OPTIONS.map((fx) => {
                   const locked = fx.supporterOnly && !p.isSupporter;
@@ -985,7 +1002,7 @@ export class GameUI {
               </div>
             </div>
             <div class="setting-row-stack">
-              <span class="setting-label">UI Font Style</span>
+              <span class="setting-label">${escHtml(t.uiFontStyle)}</span>
               <div class="font-theme-grid">
                 ${FONT_THEME_OPTIONS.map(
                   (ft) =>
@@ -997,8 +1014,8 @@ export class GameUI {
         </div>
 
         <div class="settings-footer">
-          <span class="settings-hint">Press Esc anytime to pause or close</span>
-          <button class="btn btn-primary" id="btn-settings-done">Done</button>
+          <span class="settings-hint">${escHtml(t.settingsHint)}</span>
+          <button class="btn btn-primary" id="btn-settings-done">${escHtml(t.done)}</button>
         </div>
       </div>
     `;
@@ -1006,6 +1023,9 @@ export class GameUI {
     this.settingsOverlay.querySelector('#btn-settings-x')?.addEventListener('click', () => this.closeSettings());
     this.settingsOverlay.querySelector('#btn-settings-done')?.addEventListener('click', () => this.closeSettings());
 
+    this.settingsOverlay.querySelectorAll<HTMLButtonElement>('[data-set-uilang]').forEach((btn) => {
+      btn.addEventListener('click', () => this.actions.onChangeUiLang(btn.dataset.setUilang as UiLang));
+    });
     this.settingsOverlay.querySelectorAll<HTMLButtonElement>('[data-set-lang]').forEach((btn) => {
       btn.addEventListener('click', () => this.actions.onChangeLang(btn.dataset.setLang as WordLang));
     });
@@ -1081,6 +1101,7 @@ export class GameUI {
     this.hudRefs = null;
     this.latestProfile = profile;
     this.latestMuted = muted;
+    const t = getUiText(profile.uiLang);
 
     const equipped = getCostumeById(profile.equippedCostume, profile.customCostumes);
     const highestUnlocked = this.getHighestUnlockedStage(profile);
@@ -1096,39 +1117,39 @@ export class GameUI {
       leftPanelHtml = `
         <div class="dock-panel left-menu-card pointer-on">
           <div class="left-menu-head">
-            <span class="left-menu-kicker">SELECT MODE</span>
+            <span class="left-menu-kicker">${escHtml(t.selectMode)}</span>
             <span class="meta-chip">${escHtml(equipped.name)}</span>
           </div>
 
           <div class="mode-stack">
             <button class="mode-nav-btn primary" data-open-page="stages">
               <div class="mnb-main">
-                <span class="mnb-title">STREET LADDER</span>
-                <span class="mnb-sub">10-Stage Story • Stage ${nextStageNum} Ready</span>
+                <span class="mnb-title">${escHtml(t.streetLadder)}</span>
+                <span class="mnb-sub">${escHtml(t.ladderSub(nextStageNum))}</span>
               </div>
               <span class="mnb-badge">${profile.defeatedStages.length}/10</span>
             </button>
 
             <button class="mode-nav-btn" data-open-page="pvp">
               <div class="mnb-main">
-                <span class="mnb-title">ONLINE PVP</span>
-                <span class="mnb-sub">${this.pvpStatus.state === 'connected' ? 'Friend Connected • Ready!' : 'Live 1v1 Friend Duel'}</span>
+                <span class="mnb-title">${escHtml(t.onlinePvp)}</span>
+                <span class="mnb-sub">${escHtml(this.pvpStatus.state === 'connected' ? t.pvpSubConnected : t.pvpSubIdle)}</span>
               </div>
               <span class="mnb-arrow">→</span>
             </button>
 
             <button class="mode-nav-btn" data-open-page="endless">
               <div class="mnb-main">
-                <span class="mnb-title">ENDLESS SURVIVAL</span>
-                <span class="mnb-sub">Wave Streak • Best Wave ${profile.bestEndlessWave}</span>
+                <span class="mnb-title">${escHtml(t.endlessSurvival)}</span>
+                <span class="mnb-sub">${escHtml(t.endlessSub(profile.bestEndlessWave))}</span>
               </div>
               <span class="mnb-arrow">→</span>
             </button>
 
             <button class="mode-nav-btn" data-open-page="practice">
               <div class="mnb-main">
-                <span class="mnb-title">FREE PRACTICE</span>
-                <span class="mnb-sub">No-KO Spar & Parry Lab</span>
+                <span class="mnb-title">${escHtml(t.freePractice)}</span>
+                <span class="mnb-sub">${escHtml(t.practiceSub)}</span>
               </div>
               <span class="mnb-arrow">→</span>
             </button>
@@ -1141,13 +1162,14 @@ export class GameUI {
         const cleared = profile.defeatedStages.includes(st.stageIndex);
         const sel = this.selectedStage === st.stageIndex ? 'selected' : '';
         const isNext = unlocked && !cleared;
+        const timeLabel = st.timeOfDay === 'day' ? t.day : st.timeOfDay === 'dusk' ? t.dusk : t.night;
         const badgeText = !unlocked
-          ? '🔒 LOCKED'
+          ? t.stageLockedTag
           : cleared
-            ? 'CLEARED'
+            ? t.stageCleared
             : isNext
-              ? 'NEXT'
-              : st.timeOfDay.toUpperCase();
+              ? t.stageNext
+              : timeLabel.toUpperCase();
         const badgeClass = !unlocked ? 'locked' : cleared ? 'cleared' : isNext ? 'next' : '';
 
         return `
@@ -1155,9 +1177,9 @@ export class GameUI {
             <div class="sr-num">${st.stageIndex + 1}</div>
             <div class="sr-info">
               <div class="sr-name">${escHtml(st.name)}</div>
-              <div class="sr-sub">${unlocked ? escHtml(st.title.replace(/^Stage \d+ — /, '')) : `Kalahkan Stage ${st.stageIndex} untuk membuka`}</div>
+              <div class="sr-sub">${unlocked ? escHtml(st.title.replace(/^Stage \d+ — /, '')) : escHtml(t.stageUnlockRule(st.stageIndex))}</div>
             </div>
-            <span class="st-badge ${badgeClass}">${badgeText}</span>
+            <span class="st-badge ${badgeClass}">${escHtml(badgeText)}</span>
           </button>
         `;
       }).join('');
@@ -1166,10 +1188,10 @@ export class GameUI {
         <div class="dock-panel left-menu-card stages-panel pointer-on">
           <div class="subpage-head">
             <div>
-              <div class="subpage-title">STREET LADDER</div>
-              <div class="subpage-sub">${profile.defeatedStages.length}/10 Stages Cleared • Sequential Unlock</div>
+              <div class="subpage-title">${escHtml(t.streetLadder)}</div>
+              <div class="subpage-sub">${escHtml(t.stagesSub(profile.defeatedStages.length))}</div>
             </div>
-            <button class="btn btn-sm" id="btn-menu-back">← Back</button>
+            <button class="btn btn-sm" id="btn-menu-back">${escHtml(t.backArrow)}</button>
           </div>
 
           <div class="stage-vertical-list">${stageRows}</div>
@@ -1178,14 +1200,14 @@ export class GameUI {
             <div class="ss-title">${escHtml(activeStage.title)}</div>
             <div class="ss-gimmick">${escHtml(activeStage.gimmickLabel)}</div>
             <div class="setting-row">
-              <span class="setting-label">Weather</span>
+              <span class="setting-label">${escHtml(t.weather)}</span>
               <div class="seg-group">
-                <button class="seg-btn ${profile.weather === 'clear' ? 'active' : ''}" data-weather="clear">Clear</button>
-                <button class="seg-btn ${profile.weather === 'rain' ? 'active' : ''}" data-weather="rain">Rain</button>
-                <button class="seg-btn ${profile.weather === 'storm' ? 'active' : ''}" data-weather="storm">Storm</button>
+                <button class="seg-btn ${profile.weather === 'clear' ? 'active' : ''}" data-weather="clear">${escHtml(t.clear)}</button>
+                <button class="seg-btn ${profile.weather === 'rain' ? 'active' : ''}" data-weather="rain">${escHtml(t.rain)}</button>
+                <button class="seg-btn ${profile.weather === 'storm' ? 'active' : ''}" data-weather="storm">${escHtml(t.storm)}</button>
               </div>
             </div>
-            <button class="btn btn-primary btn-cta full-w" id="btn-play-stage">FIGHT STAGE ${this.selectedStage + 1}</button>
+            <button class="btn btn-primary btn-cta full-w" id="btn-play-stage">${escHtml(t.fightStage(this.selectedStage + 1))}</button>
           </div>
         </div>
       `;
@@ -1200,38 +1222,38 @@ export class GameUI {
             <div class="pvp-connected-box vertical">
               <div class="pvp-conn-badge">CONNECTED • ${(ps.transport ?? 'webrtc').toUpperCase()}</div>
               <div class="pvp-vs-title">${escHtml(profile.playerName)} <span class="vs-sep">VS</span> ${escHtml(ps.opponent.name)}</div>
-              <div class="pvp-opp-meta">Outfit: <strong>${escHtml(ps.opponent.costume.name)}</strong> • Best WPM: ${ps.opponent.leaderboard.bestWpm}</div>
+              <div class="pvp-opp-meta">${escHtml(t.pvpOppMeta(ps.opponent.costume.name, ps.opponent.leaderboard.bestWpm))}</div>
               <div class="pvp-actions-row">
                 ${
                   ps.role === 'host'
-                    ? '<button class="btn btn-primary btn-cta full-w" id="btn-pvp-start">START PVP DUEL</button>'
-                    : '<span class="meta-chip">Waiting for host to start...</span>'
+                    ? `<button class="btn btn-primary btn-cta full-w" id="btn-pvp-start">${escHtml(t.startPvpDuel)}</button>`
+                    : `<span class="meta-chip">${escHtml(t.waitingHost)}</span>`
                 }
-                <button class="btn btn-sm" id="btn-pvp-leave">Leave</button>
+                <button class="btn btn-sm" id="btn-pvp-leave">${escHtml(t.leave)}</button>
               </div>
             </div>
           `
           : `
             <div class="pvp-stack">
               <div class="pvp-col">
-                <div class="pvp-col-title">Host a Room</div>
+                <div class="pvp-col-title">${escHtml(t.hostRoom)}</div>
                 ${
                   isWaiting
                     ? `
                       <div class="pvp-code-box">
                         <span class="pvp-code">${ps.roomCode}</span>
-                        <button class="btn btn-sm btn-primary" id="btn-pvp-copy-link">Copy Link</button>
-                        <button class="btn btn-sm" id="btn-pvp-leave">Cancel</button>
+                        <button class="btn btn-sm btn-primary" id="btn-pvp-copy-link">${escHtml(t.copyLink)}</button>
+                        <button class="btn btn-sm" id="btn-pvp-leave">${escHtml(t.cancel)}</button>
                       </div>
                     `
-                    : `<button class="btn btn-primary full-w" id="btn-pvp-create">Create Friend Room</button>`
+                    : `<button class="btn btn-primary full-w" id="btn-pvp-create">${escHtml(t.createFriendRoom)}</button>`
                 }
               </div>
               <div class="pvp-col">
-                <div class="pvp-col-title">Join Friend’s Room</div>
+                <div class="pvp-col-title">${escHtml(t.joinFriendRoom)}</div>
                 <div class="pvp-join-row">
-                  <input type="text" id="inp-pvp-code" class="text-input" maxlength="8" placeholder="ROOM CODE" value="${escHtml(this.joinCodeInput)}" />
-                  <button class="btn btn-primary" id="btn-pvp-join">Join</button>
+                  <input type="text" id="inp-pvp-code" class="text-input" maxlength="8" placeholder="${escHtml(t.roomCodePlaceholder)}" value="${escHtml(this.joinCodeInput)}" />
+                  <button class="btn btn-primary" id="btn-pvp-join">${escHtml(t.joinBtn)}</button>
                 </div>
               </div>
             </div>
@@ -1241,28 +1263,28 @@ export class GameUI {
         <div class="dock-panel left-menu-card pointer-on">
           <div class="subpage-head">
             <div>
-              <div class="subpage-title">ONLINE PVP</div>
-              <div class="subpage-sub">Record: ${profile.pvpWins}W - ${profile.pvpLosses}L</div>
+              <div class="subpage-title">${escHtml(t.onlinePvp)}</div>
+              <div class="subpage-sub">${escHtml(t.pvpRecord(profile.pvpWins, profile.pvpLosses))}</div>
             </div>
-            <button class="btn btn-sm" id="btn-menu-back">← Back</button>
+            <button class="btn btn-sm" id="btn-menu-back">${escHtml(t.backArrow)}</button>
           </div>
           ${roomBlock}
           <div class="left-sub-footer">
             <div class="meta-text">${escHtml(ps.statusText)}</div>
             <div class="setting-row">
-              <span class="setting-label">Arena Time</span>
+              <span class="setting-label">${escHtml(t.arenaTime)}</span>
               <div class="seg-group">
-                <button class="seg-btn ${profile.preferredTime === 'day' ? 'active' : ''}" data-time="day">Day</button>
-                <button class="seg-btn ${profile.preferredTime === 'dusk' ? 'active' : ''}" data-time="dusk">Dusk</button>
-                <button class="seg-btn ${profile.preferredTime === 'night' ? 'active' : ''}" data-time="night">Night</button>
+                <button class="seg-btn ${profile.preferredTime === 'day' ? 'active' : ''}" data-time="day">${escHtml(t.day)}</button>
+                <button class="seg-btn ${profile.preferredTime === 'dusk' ? 'active' : ''}" data-time="dusk">${escHtml(t.dusk)}</button>
+                <button class="seg-btn ${profile.preferredTime === 'night' ? 'active' : ''}" data-time="night">${escHtml(t.night)}</button>
               </div>
             </div>
             <div class="setting-row">
-              <span class="setting-label">Weather</span>
+              <span class="setting-label">${escHtml(t.weather)}</span>
               <div class="seg-group">
-                <button class="seg-btn ${profile.weather === 'clear' ? 'active' : ''}" data-weather="clear">Clear</button>
-                <button class="seg-btn ${profile.weather === 'rain' ? 'active' : ''}" data-weather="rain">Rain</button>
-                <button class="seg-btn ${profile.weather === 'storm' ? 'active' : ''}" data-weather="storm">Storm</button>
+                <button class="seg-btn ${profile.weather === 'clear' ? 'active' : ''}" data-weather="clear">${escHtml(t.clear)}</button>
+                <button class="seg-btn ${profile.weather === 'rain' ? 'active' : ''}" data-weather="rain">${escHtml(t.rain)}</button>
+                <button class="seg-btn ${profile.weather === 'storm' ? 'active' : ''}" data-weather="storm">${escHtml(t.storm)}</button>
               </div>
             </div>
           </div>
@@ -1273,36 +1295,34 @@ export class GameUI {
         <div class="dock-panel left-menu-card pointer-on">
           <div class="subpage-head">
             <div>
-              <div class="subpage-title">ENDLESS SURVIVAL</div>
-              <div class="subpage-sub">Best Wave: ${profile.bestEndlessWave}</div>
+              <div class="subpage-title">${escHtml(t.endlessSurvival)}</div>
+              <div class="subpage-sub">${escHtml(t.bestWaveLabel(profile.bestEndlessWave))}</div>
             </div>
-            <button class="btn btn-sm" id="btn-menu-back">← Back</button>
+            <button class="btn btn-sm" id="btn-menu-back">${escHtml(t.backArrow)}</button>
           </div>
-          <p class="mode-brief-desc">
-            Face escalating waves of all 10 street bosses back-to-back. Recover +28 HP after every knockout and climb the Leaderboard!
-          </p>
+          <p class="mode-brief-desc">${escHtml(t.endlessDesc)}</p>
           <div class="mode-pills">
-            <span class="meta-chip">One Life</span>
-            <span class="meta-chip">Word Bank: ${profile.lang.toUpperCase()}</span>
+            <span class="meta-chip">${escHtml(t.oneLife)}</span>
+            <span class="meta-chip">${escHtml(t.wordBankTag(profile.lang.toUpperCase()))}</span>
             <span class="meta-chip">${escHtml(equipped.name)}</span>
           </div>
           <div class="setting-row">
-            <span class="setting-label">Arena Time</span>
+            <span class="setting-label">${escHtml(t.arenaTime)}</span>
             <div class="seg-group">
-              <button class="seg-btn ${profile.preferredTime === 'day' ? 'active' : ''}" data-time="day">Day</button>
-              <button class="seg-btn ${profile.preferredTime === 'dusk' ? 'active' : ''}" data-time="dusk">Dusk</button>
-              <button class="seg-btn ${profile.preferredTime === 'night' ? 'active' : ''}" data-time="night">Night</button>
+              <button class="seg-btn ${profile.preferredTime === 'day' ? 'active' : ''}" data-time="day">${escHtml(t.day)}</button>
+              <button class="seg-btn ${profile.preferredTime === 'dusk' ? 'active' : ''}" data-time="dusk">${escHtml(t.dusk)}</button>
+              <button class="seg-btn ${profile.preferredTime === 'night' ? 'active' : ''}" data-time="night">${escHtml(t.night)}</button>
             </div>
           </div>
           <div class="setting-row">
-            <span class="setting-label">Weather</span>
+            <span class="setting-label">${escHtml(t.weather)}</span>
             <div class="seg-group">
-              <button class="seg-btn ${profile.weather === 'clear' ? 'active' : ''}" data-weather="clear">Clear</button>
-              <button class="seg-btn ${profile.weather === 'rain' ? 'active' : ''}" data-weather="rain">Rain</button>
-              <button class="seg-btn ${profile.weather === 'storm' ? 'active' : ''}" data-weather="storm">Storm</button>
+              <button class="seg-btn ${profile.weather === 'clear' ? 'active' : ''}" data-weather="clear">${escHtml(t.clear)}</button>
+              <button class="seg-btn ${profile.weather === 'rain' ? 'active' : ''}" data-weather="rain">${escHtml(t.rain)}</button>
+              <button class="seg-btn ${profile.weather === 'storm' ? 'active' : ''}" data-weather="storm">${escHtml(t.storm)}</button>
             </div>
           </div>
-          <button class="btn btn-primary btn-cta full-w" id="btn-play-endless">START ENDLESS</button>
+          <button class="btn btn-primary btn-cta full-w" id="btn-play-endless">${escHtml(t.startEndless)}</button>
         </div>
       `;
     } else {
@@ -1310,35 +1330,33 @@ export class GameUI {
         <div class="dock-panel left-menu-card pointer-on">
           <div class="subpage-head">
             <div>
-              <div class="subpage-title">FREE PRACTICE</div>
-              <div class="subpage-sub">No-KO Spar & Parry Lab</div>
+              <div class="subpage-title">${escHtml(t.freePractice)}</div>
+              <div class="subpage-sub">${escHtml(t.practiceSub)}</div>
             </div>
-            <button class="btn btn-sm" id="btn-menu-back">← Back</button>
+            <button class="btn btn-sm" id="btn-menu-back">${escHtml(t.backArrow)}</button>
           </div>
-          <p class="mode-brief-desc">
-            Infinite HP sparring arena. Warm up your typing speed, practice split-second Parry windows, and test every stance & custom outfit freely.
-          </p>
+          <p class="mode-brief-desc">${escHtml(t.practiceDesc)}</p>
           <div class="mode-pills">
-            <span class="meta-chip">No Damage Penalty</span>
-            <span class="meta-chip">Word Bank: ${profile.lang.toUpperCase()}</span>
+            <span class="meta-chip">${escHtml(t.noDamagePenalty)}</span>
+            <span class="meta-chip">${escHtml(t.wordBankTag(profile.lang.toUpperCase()))}</span>
           </div>
           <div class="setting-row">
-            <span class="setting-label">Arena Time</span>
+            <span class="setting-label">${escHtml(t.arenaTime)}</span>
             <div class="seg-group">
-              <button class="seg-btn ${profile.preferredTime === 'day' ? 'active' : ''}" data-time="day">Day</button>
-              <button class="seg-btn ${profile.preferredTime === 'dusk' ? 'active' : ''}" data-time="dusk">Dusk</button>
-              <button class="seg-btn ${profile.preferredTime === 'night' ? 'active' : ''}" data-time="night">Night</button>
+              <button class="seg-btn ${profile.preferredTime === 'day' ? 'active' : ''}" data-time="day">${escHtml(t.day)}</button>
+              <button class="seg-btn ${profile.preferredTime === 'dusk' ? 'active' : ''}" data-time="dusk">${escHtml(t.dusk)}</button>
+              <button class="seg-btn ${profile.preferredTime === 'night' ? 'active' : ''}" data-time="night">${escHtml(t.night)}</button>
             </div>
           </div>
           <div class="setting-row">
-            <span class="setting-label">Weather</span>
+            <span class="setting-label">${escHtml(t.weather)}</span>
             <div class="seg-group">
-              <button class="seg-btn ${profile.weather === 'clear' ? 'active' : ''}" data-weather="clear">Clear</button>
-              <button class="seg-btn ${profile.weather === 'rain' ? 'active' : ''}" data-weather="rain">Rain</button>
-              <button class="seg-btn ${profile.weather === 'storm' ? 'active' : ''}" data-weather="storm">Storm</button>
+              <button class="seg-btn ${profile.weather === 'clear' ? 'active' : ''}" data-weather="clear">${escHtml(t.clear)}</button>
+              <button class="seg-btn ${profile.weather === 'rain' ? 'active' : ''}" data-weather="rain">${escHtml(t.rain)}</button>
+              <button class="seg-btn ${profile.weather === 'storm' ? 'active' : ''}" data-weather="storm">${escHtml(t.storm)}</button>
             </div>
           </div>
-          <button class="btn btn-primary btn-cta full-w" id="btn-play-practice">ENTER PRACTICE</button>
+          <button class="btn btn-primary btn-cta full-w" id="btn-play-practice">${escHtml(t.enterPractice)}</button>
         </div>
       `;
     }
@@ -1348,19 +1366,19 @@ export class GameUI {
         <div class="menu-topbar">
           <div class="brand-block">
             <h1 class="brand-title">KEYSTRIKE</h1>
-            <div class="brand-pill">${profile.isSupporter ? '★ VIP • ' : ''}${escHtml(profile.playerName.toUpperCase())} • STREET TYPING BRAWLER</div>
+            <div class="brand-pill">${profile.isSupporter ? '★ VIP • ' : ''}${escHtml(profile.playerName.toUpperCase())} • ${escHtml(t.brandTagline)}</div>
           </div>
 
           <div class="topbar-right pointer-on">
             <div class="top-record-strip">
-              <div class="rec-cell"><div class="rec-val">${profile.bestWpm}</div><div class="rec-lbl">Best WPM</div></div>
-              <div class="rec-cell"><div class="rec-val">${profile.defeatedStages.length}/10</div><div class="rec-lbl">Stages</div></div>
-              <div class="rec-cell"><div class="rec-val">${profile.totalWins}</div><div class="rec-lbl">Wins</div></div>
+              <div class="rec-cell"><div class="rec-val">${profile.bestWpm}</div><div class="rec-lbl">${escHtml(t.bestWpm)}</div></div>
+              <div class="rec-cell"><div class="rec-val">${profile.defeatedStages.length}/10</div><div class="rec-lbl">${escHtml(t.stages)}</div></div>
+              <div class="rec-cell"><div class="rec-val">${profile.totalWins}</div><div class="rec-lbl">${escHtml(t.wins)}</div></div>
             </div>
             <div class="topbar-nav">
               ${
                 this.cloudUser
-                  ? `<button class="btn btn-icon btn-account signed-in" id="btn-google-account" title="Cloud Save Active • Klik untuk World Ranks">
+                  ? `<button class="btn btn-icon btn-account signed-in" id="btn-google-account">
                       ${
                         this.cloudUser.avatarUrl
                           ? `<img class="nav-avatar" src="${escHtml(this.cloudUser.avatarUrl)}" alt="" referrerpolicy="no-referrer" />`
@@ -1368,27 +1386,27 @@ export class GameUI {
                       }
                       <span>${escHtml(profile.playerName.split(' ')[0].slice(0, 10))}</span>
                     </button>`
-                  : `<button class="btn btn-icon btn-google-top" id="btn-google-signin" title="Login Google untuk World Leaderboard & Cloud Save">
+                  : `<button class="btn btn-icon btn-google-top" id="btn-google-signin">
                       ${GOOGLE_G_ICON}
-                      <span>Login</span>
+                      <span>${escHtml(t.login)}</span>
                     </button>`
               }
               <button class="btn btn-icon btn-support ${profile.isSupporter ? 'vip-active' : ''}" id="btn-open-support">
                 ${SUPPORT_ICON}
-                <span>${profile.isSupporter ? 'VIP' : 'Support'}</span>
+                <span>${escHtml(profile.isSupporter ? t.vip : t.support)}</span>
               </button>
               <button class="btn btn-icon" id="btn-open-leaderboard">
                 ${TROPHY_ICON}
-                <span>Ranks</span>
+                <span>${escHtml(t.ranks)}</span>
               </button>
               <button class="btn btn-icon" id="btn-open-locker">
                 ${LOCKER_ICON}
-                <span>Studio</span>
+                <span>${escHtml(t.studio)}</span>
                 <span class="btn-count">${profile.unlockedCostumes.length}/${COSTUMES.length}</span>
               </button>
               <button class="btn btn-icon" id="btn-open-settings" aria-label="Settings">
                 ${GEAR_ICON}
-                <span>Settings</span>
+                <span>${escHtml(t.settings)}</span>
               </button>
             </div>
           </div>
@@ -1510,6 +1528,7 @@ export class GameUI {
     this.view = 'locker';
     this.hudRefs = null;
     this.latestProfile = profile;
+    const t = getUiText(profile.uiLang);
 
     let tabContentHtml = '';
     let footerHtml = '';
@@ -1520,11 +1539,13 @@ export class GameUI {
         ...COSTUMES,
       ];
       const preview = getCostumeById(this.previewCostumeId, profile.customCostumes);
+      const previewCopy = getCostumeCopy(preview, profile.uiLang);
       const isUnlocked = Boolean(preview.isCustom) || profile.unlockedCostumes.includes(preview.id);
       const isEquipped = profile.equippedCostume === preview.id;
 
       const listHtml = allOutfits
         .map((c) => {
+          const copy = getCostumeCopy(c, profile.uiLang);
           const unlocked = Boolean(c.isCustom) || profile.unlockedCostumes.includes(c.id);
           const eq = profile.equippedCostume === c.id;
           const active = this.previewCostumeId === c.id ? 'active' : '';
@@ -1538,16 +1559,16 @@ export class GameUI {
                   <span class="c-title">${escHtml(c.name)}</span>
                   <div style="display:flex;gap:4px;">
                     ${c.originTag === 'CUSTOM' ? '<span class="tag tag-friend">DIY</span>' : c.originTag === 'PRESTIGE' ? '<span class="tag tag-prestige">★ 24K</span>' : c.originTag === 'VIP' ? '<span class="tag tag-vip">★ VIP</span>' : c.originTag === 'ID' ? '<span class="tag tag-id">ID</span>' : ''}
-                    ${eq ? '<span class="tag tag-eq">Equipped</span>' : unlocked ? '' : '<span class="tag tag-lock">Locked</span>'}
+                    ${eq ? `<span class="tag tag-eq">${escHtml(t.tagEquipped)}</span>` : unlocked ? '' : `<span class="tag tag-lock">${escHtml(t.tagLocked)}</span>`}
                   </div>
                 </div>
-                <div class="c-desc">${escHtml(c.description)}</div>
+                <div class="c-desc">${escHtml(copy.description)}</div>
                 ${
                   !unlocked
                     ? `<div class="c-hint">${
                         c.id === 'sovereign-gold-24k'
-                          ? `Progress: ${escHtml(getGoldPrestigeProgress(profile))}`
-                          : `Unlock: ${escHtml(c.unlockHint)}`
+                          ? `${escHtml(t.labelProgress)} ${escHtml(getGoldPrestigeProgress(profile, profile.uiLang))}`
+                          : `${escHtml(t.labelUnlock)} ${escHtml(copy.unlockHint)}`
                       }</div>`
                     : ''
                 }
@@ -1564,21 +1585,21 @@ export class GameUI {
           <div style="font-size:12px;color:var(--ash);font-weight:600;">
             ${
               isUnlocked
-                ? escHtml(preview.subtitle)
+                ? escHtml(previewCopy.subtitle)
                 : preview.id === 'sovereign-gold-24k'
-                  ? `Grandmaster Goal: ${escHtml(getGoldPrestigeProgress(profile))}`
-                  : `Goal: ${escHtml(preview.unlockHint)}`
+                  ? `${escHtml(t.labelGrandmasterGoal)} ${escHtml(getGoldPrestigeProgress(profile, profile.uiLang))}`
+                  : `${escHtml(t.labelGoal)} ${escHtml(previewCopy.unlockHint)}`
             }
           </div>
           ${
             isVipLocked
-              ? `<button class="btn btn-primary" id="btn-locker-vip">★ Unlock VIP Pack</button>`
+              ? `<button class="btn btn-primary" id="btn-locker-vip">${escHtml(t.btnUnlockVip)}</button>`
               : `<button
                   class="btn ${isUnlocked && !isEquipped ? 'btn-primary' : ''}"
                   id="btn-equip-costume"
                   ${!isUnlocked || isEquipped ? 'disabled style="opacity:0.45;cursor:not-allowed;"' : ''}
                 >
-                  ${isEquipped ? 'Equipped' : isUnlocked ? 'Equip' : 'Locked'}
+                  ${escHtml(isEquipped ? t.btnEquipped : isUnlocked ? t.btnEquip : t.btnLocked)}
                 </button>`
           }
         </div>
@@ -1600,33 +1621,33 @@ export class GameUI {
       tabContentHtml = `
         <div class="studio-scroll">
           <div class="studio-group">
-            <label class="studio-label">Fighter Name</label>
+            <label class="studio-label">${escHtml(t.charNameLabel)}</label>
             <input type="text" id="inp-char-name" class="text-input" maxlength="18" value="${escHtml(profile.playerName)}" />
           </div>
 
           <div class="studio-group">
             <div class="studio-label-row">
-              <label class="studio-label">Skin Tone</label>
+              <label class="studio-label">${escHtml(t.charSkinLabel)}</label>
               <input type="color" id="inp-skin-custom" class="color-picker-mini" value="${profile.skinTone}" />
             </div>
             <div class="swatch-row">${skinSwatches}</div>
           </div>
 
           <div class="studio-group">
-            <label class="studio-label">Hair Style</label>
+            <label class="studio-label">${escHtml(t.charHairStyleLabel)}</label>
             <div class="chip-grid">${hairBtns}</div>
           </div>
 
           <div class="studio-group">
             <div class="studio-label-row">
-              <label class="studio-label">Hair Color</label>
+              <label class="studio-label">${escHtml(t.charHairColorLabel)}</label>
               <input type="color" id="inp-hair-custom" class="color-picker-mini" value="${profile.hairColor}" />
             </div>
             <div class="swatch-row">${hairSwatches}</div>
           </div>
 
           <div class="studio-group">
-            <label class="studio-label">Fighting Idle Stance (Live 3D Preview)</label>
+            <label class="studio-label">${escHtml(t.charStanceLabel)}</label>
             <div class="chip-grid">
               ${STANCE_OPTIONS.map(
                 (st) =>
@@ -1638,8 +1659,8 @@ export class GameUI {
       `;
       footerHtml = `
         <div class="locker-footer">
-          <div style="font-size:11.5px;color:var(--ash);font-weight:600;">Changes save live & appear in Online PvP!</div>
-          <button class="btn btn-primary btn-sm" id="btn-char-done">Done</button>
+          <div style="font-size:11.5px;color:var(--ash);font-weight:600;">${escHtml(t.charFooterNote)}</div>
+          <button class="btn btn-primary btn-sm" id="btn-char-done">${escHtml(t.done)}</button>
         </div>
       `;
     } else {
@@ -1650,36 +1671,36 @@ export class GameUI {
 
       const patternChips = PATTERN_OPTIONS.map((pt) => {
         const isUnlocked = unlockedParts.patterns.has(pt.id);
-        const hint = isUnlocked ? pt.label : getDiyPartUnlockHint('pattern', pt.id);
+        const hint = isUnlocked ? pt.label : getDiyPartUnlockHint('pattern', pt.id, profile.uiLang);
         return `<button class="chip-btn ${d.pattern === pt.id ? 'active' : ''} ${isUnlocked ? '' : 'locked-chip'}" data-st-pattern="${pt.id}" data-locked="${isUnlocked ? '0' : '1'}" title="${escHtml(hint)}">${isUnlocked ? '' : '🔒 '}${pt.label}</button>`;
       }).join('');
 
       const pantsChips = PANTS_STYLE_OPTIONS.map((ps) => {
         const isUnlocked = unlockedParts.pantsStyles.has(ps.id);
-        const hint = isUnlocked ? ps.label : getDiyPartUnlockHint('pantsStyle', ps.id);
+        const hint = isUnlocked ? ps.label : getDiyPartUnlockHint('pantsStyle', ps.id, profile.uiLang);
         return `<button class="chip-btn ${(d.pantsStyle ?? 'cargo') === ps.id ? 'active' : ''} ${isUnlocked ? '' : 'locked-chip'}" data-st-pants="${ps.id}" data-locked="${isUnlocked ? '0' : '1'}" title="${escHtml(hint)}">${isUnlocked ? '' : '🔒 '}${ps.label}</button>`;
       }).join('');
 
       const shoeChips = SHOE_STYLE_OPTIONS.map((sh) => {
         const isUnlocked = unlockedParts.shoeStyles.has(sh.id);
-        const hint = isUnlocked ? sh.label : getDiyPartUnlockHint('shoeStyle', sh.id);
+        const hint = isUnlocked ? sh.label : getDiyPartUnlockHint('shoeStyle', sh.id, profile.uiLang);
         return `<button class="chip-btn ${(d.shoeStyle ?? 'sneakers') === sh.id ? 'active' : ''} ${isUnlocked ? '' : 'locked-chip'}" data-st-shoe="${sh.id}" data-locked="${isUnlocked ? '0' : '1'}" title="${escHtml(hint)}">${isUnlocked ? '' : '🔒 '}${sh.label}</button>`;
       }).join('');
 
       const gearChips = GEAR_TOGGLE_ITEMS.map((g) => {
         const isUnlocked = unlockedParts.gear.has(g.key);
-        const hint = isUnlocked ? g.label : getDiyPartUnlockHint('gear', g.key);
+        const hint = isUnlocked ? g.label : getDiyPartUnlockHint('gear', g.key, profile.uiLang);
         return `<button class="chip-btn ${d.gearKeys.includes(g.key) ? 'active' : ''} ${isUnlocked ? '' : 'locked-chip'}" data-st-gear="${g.key}" data-locked="${isUnlocked ? '0' : '1'}" title="${escHtml(hint)}">${isUnlocked ? '' : '🔒 '}${g.label}</button>`;
       }).join('');
 
       const sleevelessUnlocked = unlockedParts.sleeveless;
       const sleevelessHint = sleevelessUnlocked
-        ? 'Sleeveless Cut'
-        : getDiyPartUnlockHint('sleeveless', 'sleeveless');
+        ? t.diySleeveless
+        : getDiyPartUnlockHint('sleeveless', 'sleeveless', profile.uiLang);
 
       const accChips = HEAD_ACCESSORY_ITEMS.map((a) => {
         const isUnlocked = unlockedParts.headAccessories.has(a.key);
-        const hint = isUnlocked ? a.label : getDiyPartUnlockHint('headAccessory', a.key);
+        const hint = isUnlocked ? a.label : getDiyPartUnlockHint('headAccessory', a.key, profile.uiLang);
         return `<button class="chip-btn ${d.headAccessories.includes(a.key) ? 'active' : ''} ${isUnlocked ? '' : 'locked-chip'}" data-st-acc="${a.key}" data-locked="${isUnlocked ? '0' : '1'}" title="${escHtml(hint)}">${isUnlocked ? '' : '🔒 '}${a.label}</button>`;
       }).join('');
 
@@ -1689,64 +1710,75 @@ export class GameUI {
       tabContentHtml = `
         <div class="studio-scroll">
           <div class="diy-progress-banner">
-            <strong>DIY PARTS UNLOCKED</strong>
-            <span>${unlockedParts.patterns.size}/${PATTERN_OPTIONS.length} Tops • ${unlockedParts.pantsStyles.size}/${PANTS_STYLE_OPTIONS.length} Pants • ${unlockedParts.shoeStyles.size}/${SHOE_STYLE_OPTIONS.length} Shoes • ${unlockedParts.gear.size}/${GEAR_TOGGLE_ITEMS.length} Gear</span>
-            <small>Kalahkan lawan di Stage untuk membuka baju, celana boxer, sepatu & aksesori baru!</small>
+            <strong>${escHtml(t.diyBannerTitle)}</strong>
+            <span>${escHtml(
+              t.diyBannerCounts(
+                unlockedParts.patterns.size,
+                PATTERN_OPTIONS.length,
+                unlockedParts.pantsStyles.size,
+                PANTS_STYLE_OPTIONS.length,
+                unlockedParts.shoeStyles.size,
+                SHOE_STYLE_OPTIONS.length,
+                unlockedParts.gear.size,
+                GEAR_TOGGLE_ITEMS.length
+              )
+            )}</span>
+            <small>${escHtml(t.diyBannerHint)}</small>
           </div>
 
           <div class="studio-group">
-            <label class="studio-label">Custom Outfit Name</label>
+            <label class="studio-label">${escHtml(t.diyNameLabel)}</label>
             <input type="text" id="st-name" class="text-input" maxlength="22" value="${escHtml(d.name)}" />
           </div>
 
           <div class="studio-group">
-            <label class="studio-label">Top / Jacket Pattern</label>
+            <label class="studio-label">${escHtml(t.diyTopLabel)}</label>
             <div class="chip-grid">${patternChips}</div>
           </div>
 
           <div class="studio-group">
-            <label class="studio-label">Pants / Shorts Style</label>
+            <label class="studio-label">${escHtml(t.diyPantsLabel)}</label>
             <div class="chip-grid">${pantsChips}</div>
           </div>
 
           <div class="studio-group">
-            <label class="studio-label">Footwear / Shoes Style</label>
+            <label class="studio-label">${escHtml(t.diyShoesLabel)}</label>
             <div class="chip-grid">${shoeChips}</div>
           </div>
 
           <div class="studio-group">
-            <label class="studio-label">Colors (Live 3D Preview)</label>
+            <label class="studio-label">${escHtml(t.diyColorsLabel)}</label>
             <div class="color-grid">
-              <label class="color-cell"><span>Top</span><input type="color" data-st-col="torsoColor" value="${d.torsoColor}" /></label>
-              <label class="color-cell"><span>Accent</span><input type="color" data-st-col="accentColor" value="${d.accentColor}" /></label>
-              <label class="color-cell"><span>Inner</span><input type="color" data-st-col="undershirtColor" value="${d.undershirtColor}" /></label>
-              <label class="color-cell"><span>Pants</span><input type="color" data-st-col="pantsColor" value="${d.pantsColor}" /></label>
-              <label class="color-cell"><span>Shoes</span><input type="color" data-st-col="shoeColor" value="${d.shoeColor}" /></label>
-              <label class="color-cell"><span>Sole</span><input type="color" data-st-col="soleColor" value="${d.soleColor ?? '#eee9df'}" /></label>
-              <label class="color-cell"><span>Wraps</span><input type="color" data-st-col="wrapColor" value="${d.wrapColor}" /></label>
-              ${helmetUnlocked ? `<label class="color-cell"><span>Helmet</span><input type="color" data-st-col="helmetColor" value="${d.helmetColor}" /></label>` : ''}
-              ${anyHeadAccUnlocked ? `<label class="color-cell"><span>Headgear</span><input type="color" data-st-col="headAccessoryColor" value="${d.headAccessoryColor}" /></label>` : ''}
+              <label class="color-cell"><span>${escHtml(t.colTop)}</span><input type="color" data-st-col="torsoColor" value="${d.torsoColor}" /></label>
+              <label class="color-cell"><span>${escHtml(t.colAccent)}</span><input type="color" data-st-col="accentColor" value="${d.accentColor}" /></label>
+              <label class="color-cell"><span>${escHtml(t.colInner)}</span><input type="color" data-st-col="undershirtColor" value="${d.undershirtColor}" /></label>
+              <label class="color-cell"><span>${escHtml(t.colPants)}</span><input type="color" data-st-col="pantsColor" value="${d.pantsColor}" /></label>
+              <label class="color-cell"><span>${escHtml(t.colShoes)}</span><input type="color" data-st-col="shoeColor" value="${d.shoeColor}" /></label>
+              <label class="color-cell"><span>${escHtml(t.colSole)}</span><input type="color" data-st-col="soleColor" value="${d.soleColor ?? '#eee9df'}" /></label>
+              <label class="color-cell"><span>${escHtml(t.colWraps)}</span><input type="color" data-st-col="wrapColor" value="${d.wrapColor}" /></label>
+              ${helmetUnlocked ? `<label class="color-cell"><span>${escHtml(t.colHelmet)}</span><input type="color" data-st-col="helmetColor" value="${d.helmetColor}" /></label>` : ''}
+              ${anyHeadAccUnlocked ? `<label class="color-cell"><span>${escHtml(t.colHeadgear)}</span><input type="color" data-st-col="headAccessoryColor" value="${d.headAccessoryColor}" /></label>` : ''}
             </div>
           </div>
 
           <div class="studio-group">
-            <label class="studio-label">3D Gear & Layers</label>
+            <label class="studio-label">${escHtml(t.diyGearLabel)}</label>
             <div class="chip-grid">
               ${gearChips}
-              <button class="chip-btn ${d.sleeveless ? 'active' : ''} ${sleevelessUnlocked ? '' : 'locked-chip'}" id="btn-st-sleeveless" data-locked="${sleevelessUnlocked ? '0' : '1'}" title="${escHtml(sleevelessHint)}">${sleevelessUnlocked ? '' : '🔒 '}Sleeveless</button>
+              <button class="chip-btn ${d.sleeveless ? 'active' : ''} ${sleevelessUnlocked ? '' : 'locked-chip'}" id="btn-st-sleeveless" data-locked="${sleevelessUnlocked ? '0' : '1'}" title="${escHtml(sleevelessHint)}">${sleevelessUnlocked ? '' : '🔒 '}${escHtml(t.diySleeveless)}</button>
             </div>
           </div>
 
           <div class="studio-group">
-            <label class="studio-label">Head Accessories</label>
+            <label class="studio-label">${escHtml(t.diyHeadAccLabel)}</label>
             <div class="chip-grid">${accChips}</div>
           </div>
         </div>
       `;
       footerHtml = `
         <div class="locker-footer">
-          <button class="btn btn-sm" id="btn-st-new">+ New Slot</button>
-          <button class="btn btn-primary" id="btn-st-save">Save & Equip</button>
+          <button class="btn btn-sm" id="btn-st-new">${escHtml(t.diyNewSlot)}</button>
+          <button class="btn btn-primary" id="btn-st-save">${escHtml(t.diySaveEquip)}</button>
         </div>
       `;
     }
@@ -1754,21 +1786,21 @@ export class GameUI {
     this.root.innerHTML = `
       <div class="locker-shell">
         <div class="locker-stage-controls pointer-on">
-          <div style="font-size:12px;color:var(--ash);font-weight:600;">Drag mouse to rotate 360° • Scroll to zoom</div>
+          <div style="font-size:12px;color:var(--ash);font-weight:600;">${escHtml(t.studioOrbitHint)}</div>
           <div class="locker-control-row">
-            <span class="locker-ctrl-lbl">Time</span>
+            <span class="locker-ctrl-lbl">${escHtml(t.time)}</span>
             <div class="seg-group">
-              <button class="seg-btn ${profile.preferredTime === 'day' ? 'active' : ''}" data-time="day">Day</button>
-              <button class="seg-btn ${profile.preferredTime === 'dusk' ? 'active' : ''}" data-time="dusk">Dusk</button>
-              <button class="seg-btn ${profile.preferredTime === 'night' ? 'active' : ''}" data-time="night">Night</button>
+              <button class="seg-btn ${profile.preferredTime === 'day' ? 'active' : ''}" data-time="day">${escHtml(t.day)}</button>
+              <button class="seg-btn ${profile.preferredTime === 'dusk' ? 'active' : ''}" data-time="dusk">${escHtml(t.dusk)}</button>
+              <button class="seg-btn ${profile.preferredTime === 'night' ? 'active' : ''}" data-time="night">${escHtml(t.night)}</button>
             </div>
           </div>
           <div class="locker-control-row">
-            <span class="locker-ctrl-lbl">Weather</span>
+            <span class="locker-ctrl-lbl">${escHtml(t.weather)}</span>
             <div class="seg-group">
-              <button class="seg-btn ${profile.weather === 'clear' ? 'active' : ''}" data-weather="clear">Clear</button>
-              <button class="seg-btn ${profile.weather === 'rain' ? 'active' : ''}" data-weather="rain">Rain</button>
-              <button class="seg-btn ${profile.weather === 'storm' ? 'active' : ''}" data-weather="storm">Storm</button>
+              <button class="seg-btn ${profile.weather === 'clear' ? 'active' : ''}" data-weather="clear">${escHtml(t.clear)}</button>
+              <button class="seg-btn ${profile.weather === 'rain' ? 'active' : ''}" data-weather="rain">${escHtml(t.rain)}</button>
+              <button class="seg-btn ${profile.weather === 'storm' ? 'active' : ''}" data-weather="storm">${escHtml(t.storm)}</button>
             </div>
           </div>
         </div>
@@ -1776,16 +1808,16 @@ export class GameUI {
         <div class="locker-drawer pointer-on">
           <div class="panel-head" style="margin-bottom:0;">
             <div>
-              <h2 style="font-family:var(--font-display);font-size:30px;letter-spacing:0.04em;line-height:1;">STREET STUDIO</h2>
-              <div style="font-size:11.5px;color:var(--ash);margin-top:2px;">${profile.unlockedCostumes.length}/${COSTUMES.length} outfits • DIY Customizer</div>
+              <h2 style="font-family:var(--font-display);font-size:30px;letter-spacing:0.04em;line-height:1;">${escHtml(t.studioTitle)}</h2>
+              <div style="font-size:11.5px;color:var(--ash);margin-top:2px;">${escHtml(t.studioSub(profile.unlockedCostumes.length, COSTUMES.length))}</div>
             </div>
-            <button class="btn btn-sm" id="btn-close-locker">Back</button>
+            <button class="btn btn-sm" id="btn-close-locker">${escHtml(t.back)}</button>
           </div>
 
           <div class="locker-tabs">
-            <button class="locker-tab ${this.lockerTab === 'outfits' ? 'active' : ''}" data-ltab="outfits">Outfits (${COSTUMES.length + profile.customCostumes.length})</button>
-            <button class="locker-tab ${this.lockerTab === 'character' ? 'active' : ''}" data-ltab="character">Character</button>
-            <button class="locker-tab ${this.lockerTab === 'studio' ? 'active' : ''}" data-ltab="studio">Custom DIY</button>
+            <button class="locker-tab ${this.lockerTab === 'outfits' ? 'active' : ''}" data-ltab="outfits">${escHtml(t.tabOutfits(COSTUMES.length + profile.customCostumes.length))}</button>
+            <button class="locker-tab ${this.lockerTab === 'character' ? 'active' : ''}" data-ltab="character">${escHtml(t.tabCharacter)}</button>
+            <button class="locker-tab ${this.lockerTab === 'studio' ? 'active' : ''}" data-ltab="studio">${escHtml(t.tabDiy)}</button>
           </div>
 
           ${tabContentHtml}
@@ -1876,7 +1908,7 @@ export class GameUI {
       btn.addEventListener('click', () => {
         const pt = btn.dataset.stPattern as FabricPattern;
         if (btn.dataset.locked === '1') {
-          this.showToast('STYLE LOCKED', getDiyPartUnlockHint('pattern', pt));
+          this.showToast(profile.uiLang === 'id' ? 'MODEL TERKUNCI' : 'STYLE LOCKED', getDiyPartUnlockHint('pattern', pt, profile.uiLang));
           return;
         }
         this.studioDraft.pattern = pt;
@@ -1888,7 +1920,7 @@ export class GameUI {
       btn.addEventListener('click', () => {
         const ps = btn.dataset.stPants as PantsStyle;
         if (btn.dataset.locked === '1') {
-          this.showToast('PANTS LOCKED', getDiyPartUnlockHint('pantsStyle', ps));
+          this.showToast(profile.uiLang === 'id' ? 'CELANA TERKUNCI' : 'PANTS LOCKED', getDiyPartUnlockHint('pantsStyle', ps, profile.uiLang));
           return;
         }
         this.studioDraft.pantsStyle = ps;
@@ -1900,7 +1932,7 @@ export class GameUI {
       btn.addEventListener('click', () => {
         const sh = btn.dataset.stShoe as ShoeStyle;
         if (btn.dataset.locked === '1') {
-          this.showToast('FOOTWEAR LOCKED', getDiyPartUnlockHint('shoeStyle', sh));
+          this.showToast(profile.uiLang === 'id' ? 'SEPATU TERKUNCI' : 'FOOTWEAR LOCKED', getDiyPartUnlockHint('shoeStyle', sh, profile.uiLang));
           return;
         }
         this.studioDraft.shoeStyle = sh;
@@ -1919,7 +1951,7 @@ export class GameUI {
       btn.addEventListener('click', () => {
         const key = btn.dataset.stGear as GearKey;
         if (btn.dataset.locked === '1') {
-          this.showToast('GEAR LOCKED', getDiyPartUnlockHint('gear', key));
+          this.showToast(profile.uiLang === 'id' ? 'AKSESORI TERKUNCI' : 'GEAR LOCKED', getDiyPartUnlockHint('gear', key, profile.uiLang));
           return;
         }
         const idx = this.studioDraft.gearKeys.indexOf(key);
@@ -1935,7 +1967,7 @@ export class GameUI {
     this.root.querySelector<HTMLButtonElement>('#btn-st-sleeveless')?.addEventListener('click', (e) => {
       const btn = e.currentTarget as HTMLButtonElement;
       if (btn.dataset.locked === '1') {
-        this.showToast('STYLE LOCKED', getDiyPartUnlockHint('sleeveless', 'sleeveless'));
+        this.showToast(profile.uiLang === 'id' ? 'MODEL TERKUNCI' : 'STYLE LOCKED', getDiyPartUnlockHint('sleeveless', 'sleeveless', profile.uiLang));
         return;
       }
       this.studioDraft.sleeveless = !this.studioDraft.sleeveless;
@@ -1949,7 +1981,7 @@ export class GameUI {
       btn.addEventListener('click', () => {
         const key = btn.dataset.stAcc as HeadAccessoryKey;
         if (btn.dataset.locked === '1') {
-          this.showToast('ACCESSORY LOCKED', getDiyPartUnlockHint('headAccessory', key));
+          this.showToast(profile.uiLang === 'id' ? 'AKSESORI TERKUNCI' : 'ACCESSORY LOCKED', getDiyPartUnlockHint('headAccessory', key, profile.uiLang));
           return;
         }
         const idx = this.studioDraft.headAccessories.indexOf(key);
@@ -1988,6 +2020,7 @@ export class GameUI {
     this.latestProfile = profile;
     this.latestMuted = muted;
     this.resetCache();
+    const t = getUiText(profile.uiLang);
     const equipped = getCostumeById(profile.equippedCostume, profile.customCostumes);
 
     this.root.innerHTML = `
@@ -2008,8 +2041,8 @@ export class GameUI {
           <div class="hud-round-title" id="hud-round">ROUND 1</div>
           <div class="hud-gimmick-text" id="hud-gimmick">${escHtml(snapshot.stage.gimmickLabel)}</div>
           <div class="hud-quick-actions">
-            <button class="seg-btn" id="hud-mute">${muted ? 'Muted' : 'Audio'}</button>
-            <button class="seg-btn" id="hud-pause">Esc Pause</button>
+            <button class="seg-btn" id="hud-mute">${escHtml(muted ? t.hudMuted : t.hudAudio)}</button>
+            <button class="seg-btn" id="hud-pause">${escHtml(t.hudPause)}</button>
           </div>
         </div>
 
@@ -2028,7 +2061,7 @@ export class GameUI {
 
       <div class="combo-float" id="hud-combo-float">
         <div class="combo-num" id="hud-combo-num">0</div>
-        <div class="combo-label">WORD COMBO</div>
+        <div class="combo-label">${escHtml(t.wordCombo)}</div>
       </div>
 
       <div class="typing-deck">
@@ -2043,8 +2076,8 @@ export class GameUI {
           </div>
           <div class="prompt-body">
             <div class="prompt-meta-row">
-              <span class="prompt-kind" id="hud-prompt-kind">LIGHT STRIKE</span>
-              <span class="prompt-next" id="hud-prompt-next">Next: —</span>
+              <span class="prompt-kind" id="hud-prompt-kind">${escHtml(t.promptLight)}</span>
+              <span class="prompt-next" id="hud-prompt-next">${escHtml(t.promptNext('—'))}</span>
             </div>
             <div class="prompt-word" id="hud-prompt-word"></div>
           </div>
@@ -2062,14 +2095,14 @@ export class GameUI {
 
       <div class="modal-backdrop pointer-on" id="hud-pause-overlay" style="display:none;">
         <div class="modal-card pause-card">
-          <div class="modal-title">PAUSED</div>
+          <div class="modal-title">${escHtml(t.pauseTitle)}</div>
           <div class="pause-sub">${escHtml(snapshot.stage.title)} • ${escHtml(snapshot.stage.gimmickLabel)}</div>
           <div class="pause-actions">
-            <button class="btn btn-primary" id="btn-resume">Resume Fight</button>
-            <button class="btn btn-icon" id="btn-pause-settings">${GEAR_ICON}<span>Settings</span></button>
+            <button class="btn btn-primary" id="btn-resume">${escHtml(t.btnResume)}</button>
+            <button class="btn btn-icon" id="btn-pause-settings">${GEAR_ICON}<span>${escHtml(t.settings)}</span></button>
             <div class="pause-secondary-row">
-              ${snapshot.mode !== 'pvp' ? '<button class="btn" id="btn-pause-rematch">Restart</button>' : ''}
-              <button class="btn" id="btn-pause-menu">Main Menu</button>
+              ${snapshot.mode !== 'pvp' ? `<button class="btn" id="btn-pause-rematch">${escHtml(t.btnRestart)}</button>` : ''}
+              <button class="btn" id="btn-pause-menu">${escHtml(t.btnMainMenu)}</button>
             </div>
           </div>
         </div>
@@ -2191,9 +2224,10 @@ export class GameUI {
       r.round.textContent = roundLabel;
     }
 
+    const t = getUiText(this.getUiLang());
     const gimmickLine =
       snap.mode === 'pvp'
-        ? `Rival: ${this.pvpStatus.opponentWpm} WPM • Combo ${this.pvpStatus.opponentCombo}`
+        ? t.pvpRivalHud(this.pvpStatus.opponentWpm, this.pvpStatus.opponentCombo)
         : snap.stage.gimmickLabel;
     if (gimmickLine !== c.gimmick) {
       c.gimmick = gimmickLine;
@@ -2202,7 +2236,7 @@ export class GameUI {
 
     if (muted !== c.muted) {
       c.muted = muted;
-      r.muteBtn.textContent = muted ? 'Muted' : 'Audio';
+      r.muteBtn.textContent = muted ? t.hudMuted : t.hudAudio;
     }
 
     const calloutKey = snap.calloutTimer > 0 ? `${snap.calloutText}|${snap.calloutTone}` : '';
@@ -2217,7 +2251,7 @@ export class GameUI {
     }
 
     const p = snap.prompt;
-    const kindKey = `${p.kind}|${p.doubleParryRemaining}|${p.flicker}`;
+    const kindKey = `${p.kind}|${p.doubleParryRemaining}|${p.flicker}|${this.getUiLang()}`;
     if (kindKey !== c.promptKind) {
       c.promptKind = kindKey;
       r.promptShell.classList.toggle('parry', p.kind === 'parry');
@@ -2226,13 +2260,13 @@ export class GameUI {
       r.promptKind.textContent =
         p.kind === 'parry'
           ? p.doubleParryRemaining > 0
-            ? 'DOUBLE STRIKE INCOMING — TYPE TO PARRY'
-            : 'INCOMING STRIKE — TYPE TO PARRY'
+            ? t.promptParryDouble
+            : t.promptParry
           : p.kind === 'finisher'
-            ? 'OVERDRIVE FINISHER — SHATTER GUARD'
+            ? t.promptFinisher
             : p.kind === 'heavy'
-              ? 'HEAVY COMBO'
-              : 'LIGHT STRIKE';
+              ? t.promptHeavy
+              : t.promptLight;
     }
 
     if (p.kind === 'parry' && p.timeTotal > 0) {
@@ -2240,7 +2274,7 @@ export class GameUI {
       r.parryRingFg.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - ratio));
     }
 
-    const nextText = p.kind === 'parry' ? 'BRACE!' : `Next: ${snap.nextWordPreview}`;
+    const nextText = p.kind === 'parry' ? t.promptBrace : t.promptNext(snap.nextWordPreview);
     if (nextText !== c.nextWord) {
       c.nextWord = nextText;
       r.promptNext.textContent = nextText;
@@ -2284,6 +2318,7 @@ export class GameUI {
 
   public showMatchResult(snap: CombatSnapshot): void {
     if (!this.hudRefs) return;
+    const t = getUiText(this.getUiLang());
     const overlay = this.hudRefs.resultOverlay;
     const canNext =
       snap.mode === 'ladder' && snap.playerWonMatch && snap.stage.stageIndex < STREET_LADDER.length - 1;
@@ -2291,7 +2326,7 @@ export class GameUI {
     const unlockHtml =
       this.lastUnlockedInMatch.length > 0
         ? `<div class="unlock-callout">
-             <strong style="color:var(--crimson);display:block;font-family:var(--font-mono);font-size:11px;margin-bottom:3px;">NEW OUTFIT UNLOCKED</strong>
+             <strong style="color:var(--crimson);display:block;font-family:var(--font-mono);font-size:11px;margin-bottom:3px;">${escHtml(t.newOutfitUnlocked)}</strong>
              ${this.lastUnlockedInMatch.map((id) => escHtml(getCostumeById(id).name)).join(' • ')}
            </div>`
         : '';
@@ -2300,24 +2335,24 @@ export class GameUI {
       <div class="modal-card">
         <div style="font-size:12px;color:var(--ash);font-weight:700;">${escHtml(snap.stage.title)}</div>
         <div class="modal-title ${snap.playerWonMatch ? 'win' : 'loss'}">
-          ${snap.playerWonMatch ? 'KNOCKOUT VICTORY' : 'KNOCKED OUT'}
+          ${escHtml(snap.playerWonMatch ? t.resVictory : t.resDefeat)}
         </div>
 
         <div class="stat-grid">
-          <div class="stat-box"><div class="stat-val">${snap.wpm}</div><div class="stat-lbl">Avg WPM</div></div>
-          <div class="stat-box"><div class="stat-val">${snap.accuracy}%</div><div class="stat-lbl">Accuracy</div></div>
-          <div class="stat-box"><div class="stat-val">${snap.maxCombo}</div><div class="stat-lbl">Max Combo</div></div>
-          <div class="stat-box"><div class="stat-val">${snap.perfectParries}</div><div class="stat-lbl">Perfect Parries</div></div>
+          <div class="stat-box"><div class="stat-val">${snap.wpm}</div><div class="stat-lbl">${escHtml(t.statAvgWpm)}</div></div>
+          <div class="stat-box"><div class="stat-val">${snap.accuracy}%</div><div class="stat-lbl">${escHtml(t.statAccuracy)}</div></div>
+          <div class="stat-box"><div class="stat-val">${snap.maxCombo}</div><div class="stat-lbl">${escHtml(t.statMaxCombo)}</div></div>
+          <div class="stat-box"><div class="stat-val">${snap.perfectParries}</div><div class="stat-lbl">${escHtml(t.statParries)}</div></div>
         </div>
 
         ${unlockHtml}
 
         <div class="action-bar">
-          ${canNext ? '<button class="btn btn-primary" id="btn-res-next">Next Opponent</button>' : ''}
-          <button class="btn ${canNext ? '' : 'btn-primary'}" id="btn-res-rematch">${snap.mode === 'pvp' ? 'PvP Rematch' : 'Rematch'}</button>
-          <button class="btn" id="btn-res-photo">KO Street Cam</button>
-          <button class="btn" id="btn-res-locker">Studio</button>
-          <button class="btn" id="btn-res-menu">Menu</button>
+          ${canNext ? `<button class="btn btn-primary" id="btn-res-next">${escHtml(t.btnNextOpp)}</button>` : ''}
+          <button class="btn ${canNext ? '' : 'btn-primary'}" id="btn-res-rematch">${escHtml(snap.mode === 'pvp' ? t.btnPvpRematch : t.btnRematch)}</button>
+          <button class="btn" id="btn-res-photo">${escHtml(t.btnKoCam)}</button>
+          <button class="btn" id="btn-res-locker">${escHtml(t.studio)}</button>
+          <button class="btn" id="btn-res-menu">${escHtml(t.btnMenu)}</button>
         </div>
       </div>
     `;
@@ -2333,6 +2368,7 @@ export class GameUI {
   public renderPhotoModeHud(snap: CombatSnapshot, profile: PlayerProfile): void {
     this.view = 'photo';
     this.hudRefs = null;
+    const t = getUiText(profile.uiLang);
     const outfit = getCostumeById(profile.equippedCostume, profile.customCostumes);
 
     this.root.innerHTML = `
@@ -2340,12 +2376,12 @@ export class GameUI {
         <div class="photo-bar">
           <div>REC ● STREET CAM — ${snap.stage.timeOfDay.toUpperCase()} • ${profile.weather.toUpperCase()}</div>
           <div class="pointer-on">
-            <button class="btn btn-sm" id="btn-exit-photo">Exit Photo Mode (Esc)</button>
+            <button class="btn btn-sm" id="btn-exit-photo">${escHtml(t.exitPhoto)}</button>
           </div>
         </div>
         <div class="photo-bar">
           <div>KEYSTRIKE • ${escHtml(outfit.name.toUpperCase())}</div>
-          <div>${snap.wpm} WPM • ${snap.accuracy}% ACC • ${snap.perfectParries} PARRIES • Drag Orbit / Scroll Zoom</div>
+          <div>${snap.wpm} WPM • ${snap.accuracy}% ACC • ${snap.perfectParries} PARRIES • ${escHtml(t.photoHint)}</div>
         </div>
       </div>
     `;

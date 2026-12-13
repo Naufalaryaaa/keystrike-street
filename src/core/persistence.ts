@@ -4,6 +4,7 @@ import { CustomCostumeData, createDefaultCustomCostume, sanitizeCustomCostume } 
 import { HitFxTheme, RedeemReward, SUPPORTER_COSTUME_IDS } from '../data/monetization';
 import { HairStyleId } from '../fighters/HairStyles';
 import { FighterStance } from '../fighters/FighterRig';
+import type { UiLang } from './i18n';
 
 export type AudioMode = 'adaptive' | 'pure';
 export type GraphicsQuality = 'fast' | 'balanced' | 'high';
@@ -36,6 +37,7 @@ export interface PlayerProfile {
   pvpLosses: number;
   defeatedStages: number[];
   lang: WordLang;
+  uiLang: UiLang;
   preferredTime: TimeOfDay;
   weather: WeatherMode;
   fontTheme: FontTheme;
@@ -71,6 +73,7 @@ const DEFAULT_PROFILE: PlayerProfile = {
   pvpLosses: 0,
   defeatedStages: [],
   lang: 'id',
+  uiLang: 'id',
   preferredTime: 'day',
   weather: 'clear',
   fontTheme: 'arcade',
@@ -149,6 +152,7 @@ export function loadProfile(): PlayerProfile {
       pvpLosses: typeof parsed.pvpLosses === 'number' ? parsed.pvpLosses : 0,
       defeatedStages: Array.isArray(parsed.defeatedStages) ? parsed.defeatedStages : [],
       lang: parsed.lang === 'en' ? 'en' : 'id',
+      uiLang: parsed.uiLang === 'en' ? 'en' : 'id',
       preferredTime:
         parsed.preferredTime === 'day' || parsed.preferredTime === 'dusk' || parsed.preferredTime === 'night'
           ? parsed.preferredTime
@@ -298,7 +302,7 @@ export function evaluateMilestones(profile: PlayerProfile, outcome: MatchOutcome
   // Ultra-Rare Grandmaster Prestige Costume: Sovereign 24K (Full Emas) — Skill-Only!
   if (
     profile.defeatedStages.length >= 10 &&
-    profile.bestWpm >= 100 &&
+    profile.bestWpm >= 80 &&
     profile.bestCombo >= 30 &&
     profile.bestEndlessWave >= 10
   ) {
@@ -309,10 +313,10 @@ export function evaluateMilestones(profile: PlayerProfile, outcome: MatchOutcome
   return newlyUnlocked;
 }
 
-export function getGoldPrestigeProgress(profile: PlayerProfile): string {
-  const stg = `${profile.defeatedStages.length}/10 Stages`;
-  const wpm = `${profile.bestWpm}/100 WPM`;
-  const cmb = `${profile.bestCombo}/30 Combo`;
+export function getGoldPrestigeProgress(profile: PlayerProfile, uiLang: UiLang = 'id'): string {
+  const stg = `${profile.defeatedStages.length}/10 ${uiLang === 'id' ? 'Stage' : 'Stages'}`;
+  const wpm = `${profile.bestWpm}/80 WPM`;
+  const cmb = `${profile.bestCombo}/30 ${uiLang === 'id' ? 'Kombo' : 'Combo'}`;
   const end = `${profile.bestEndlessWave}/10 Endless`;
   return `${stg} • ${wpm} • ${cmb} • ${end}`;
 }

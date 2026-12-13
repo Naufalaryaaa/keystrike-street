@@ -31,6 +31,7 @@ import {
   upsertFriendLeaderboardEntry,
 } from './core/leaderboard';
 import { cloudService, CloudUser } from './core/cloudService';
+import type { UiLang } from './core/i18n';
 import { StreetStage } from './world/StreetStage';
 import { StreetParticles } from './world/Particles';
 import { FighterAnimState, FighterRig, isKoAnimState } from './fighters/FighterRig';
@@ -619,6 +620,16 @@ const ui = new GameUI(uiRoot, {
     combat.setLanguage(lang);
     if (ui.getView() === 'menu') ui.renderMenu(profile, audio.isMuted());
     else if (ui.getView() === 'fight') ui.updateFightHud(combat.getSnapshot(), audio.isMuted());
+    ui.syncSettings(profile, audio.isMuted());
+  },
+  onChangeUiLang: (uiLang: UiLang) => {
+    profile.uiLang = uiLang;
+    saveProfile(profile);
+    cloudService.scheduleSync(profile);
+    if (ui.getView() === 'menu') ui.renderMenu(profile, audio.isMuted());
+    else if (ui.getView() === 'locker') ui.renderLocker(profile);
+    else if (ui.getView() === 'fight') ui.mountFightHud(combat.getSnapshot(), profile, audio.isMuted());
+    else if (ui.getView() === 'photo') ui.renderPhotoModeHud(lastResultSnapshot, profile);
     ui.syncSettings(profile, audio.isMuted());
   },
   onChangeAudioMode: (mode: AudioMode) => {
