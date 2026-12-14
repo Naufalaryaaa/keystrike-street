@@ -1424,7 +1424,7 @@ export interface BodyAuraBones {
 }
 
 interface SkinnedAuraConfig {
-  styleIndex: number; // 0=gold, 1=fire, 2=lightning, 3=cyber_oni
+  styleIndex: number; // 0=gold, 1=dragon_fire, 2=thunder, 3=spirit_mist, 4=plasma_hex, 5=venom_web, 6=vibranium_wave
   colorA: number;
   colorB: number;
   coreColor: number;
@@ -1436,58 +1436,58 @@ const SKINNED_AURA_CONFIGS: Record<VipGearSetId, SkinnedAuraConfig> = {
   gold_sovereign: {
     styleIndex: 0,
     colorA: 0xffb703,
-    colorB: 0xffe97d,
-    coreColor: 0xffffff,
-    thickness: 0.036,
-    speed: 2.6,
+    colorB: 0xffe885,
+    coreColor: 0xfffdf2,
+    thickness: 0.028,
+    speed: 2.2,
   },
   barongsai: {
     styleIndex: 1,
-    colorA: 0xe61924,
-    colorB: 0xffb703,
-    coreColor: 0xfff3b0,
-    thickness: 0.04,
-    speed: 4.0,
+    colorA: 0xd91c1c,
+    colorB: 0xff8c1a,
+    coreColor: 0xfff0a8,
+    thickness: 0.036,
+    speed: 3.8,
   },
   gatotkaca: {
     styleIndex: 2,
     colorA: 0x00d9ff,
     colorB: 0xffd54f,
-    coreColor: 0xe8fdff,
-    thickness: 0.034,
-    speed: 5.5,
+    coreColor: 0xf2fdff,
+    thickness: 0.028,
+    speed: 5.2,
   },
   oni_shogun: {
     styleIndex: 3,
-    colorA: 0xff1744,
-    colorB: 0x00f0ff,
-    coreColor: 0xffe0f0,
-    thickness: 0.036,
-    speed: 3.4,
+    colorA: 0xd90b42,
+    colorB: 0x00e5ff,
+    coreColor: 0xffe8f2,
+    thickness: 0.032,
+    speed: 2.8,
   },
   iron_striker: {
-    styleIndex: 0,
-    colorA: 0xe61c24,
+    styleIndex: 4,
+    colorA: 0x22d8ff,
     colorB: 0xffc83d,
-    coreColor: 0x9ef8ff,
-    thickness: 0.024,
-    speed: 3.2,
+    coreColor: 0xe8fdff,
+    thickness: 0.02,
+    speed: 3.0,
   },
   street_arachnid: {
-    styleIndex: 2,
-    colorA: 0x1e6bff,
-    colorB: 0xff1e38,
-    coreColor: 0xeef6ff,
+    styleIndex: 5,
+    colorA: 0x267aff,
+    colorB: 0xff2442,
+    coreColor: 0xd8f3ff,
     thickness: 0.022,
-    speed: 5.2,
+    speed: 4.8,
   },
   captain_sentinel: {
-    styleIndex: 0,
-    colorA: 0x1a5cff,
-    colorB: 0xff2b3a,
+    styleIndex: 6,
+    colorA: 0x388bff,
+    colorB: 0xdceeff,
     coreColor: 0xffffff,
-    thickness: 0.023,
-    speed: 2.8,
+    thickness: 0.021,
+    speed: 2.4,
   },
 };
 
@@ -1497,7 +1497,7 @@ export function createSkinnedBodyAuraMaterial(setId: VipGearSetId): THREE.Shader
     transparent: true,
     depthWrite: false,
     side: THREE.FrontSide,
-    blending: THREE.NormalBlending,
+    blending: THREE.AdditiveBlending,
     uniforms: {
       uTime: { value: 0 },
       uIntensity: { value: 1.0 },
@@ -1528,26 +1528,35 @@ export function createSkinnedBodyAuraMaterial(setId: VipGearSetId): THREE.Shader
         float t = uTime * uSpeed;
         float ripple = 0.0;
         if (uStyle < 0.5) {
-          // 0: Liquid 24K Gold — smooth upward shimmer waves
-          ripple = sin(position.y * 14.0 - t * 2.2 + position.x * 7.0) * 0.32
-                 + cos(position.z * 11.0 - t * 1.7) * 0.22;
+          // 0: Solar 24K Gold — silky liquid heat shimmer rising gently
+          ripple = sin(position.y * 12.0 - t * 1.8 + position.x * 6.0) * 0.26
+                 + cos(position.z * 10.0 - t * 1.4) * 0.16;
         } else if (uStyle < 1.5) {
-          // 1: Barongsai Dragon Fire — tall licking flame spikes
-          float f1 = sin(position.y * 18.0 - t * 3.1 + position.x * 13.0);
-          float f2 = sin(position.z * 16.0 - t * 2.4 + position.y * 9.0);
-          ripple = (f1 * 0.55 + f2 * 0.45) * 0.58;
+          // 1: Barongsai Dragon Fire — tall organic flickering flame tongues
+          float f1 = sin(position.y * 17.0 - t * 3.4 + position.x * 11.0);
+          float f2 = sin(position.z * 15.0 - t * 2.6 + position.y * 8.0);
+          ripple = (f1 * 0.58 + f2 * 0.42) * 0.62;
         } else if (uStyle < 2.5) {
-          // 2: Gatotkaca Lightning — crisp high-frequency electric crackle
-          float q = floor(t * 7.0);
-          float j = sin(position.y * 28.0 + q * 3.7 + position.x * 21.0);
-          ripple = sign(j) * pow(abs(j), 1.8) * 0.55;
+          // 2: Gatotkaca Thunder — sharp snapping high-voltage spikes
+          float q = floor(t * 6.0);
+          float j = sin(position.y * 26.0 + q * 4.1 + position.x * 19.0);
+          ripple = sign(j) * pow(abs(j), 2.0) * 0.45;
+        } else if (uStyle < 3.5) {
+          // 3: Oni Shogun — flowing ethereal smoke ribbons
+          ripple = sin(position.y * 10.0 - t * 2.1 + sin(position.x * 9.0) * 1.6) * 0.42;
+        } else if (uStyle < 4.5) {
+          // 4: Iron Striker — ultra-tight precision nanotech pulse shell
+          ripple = sin(position.y * 22.0 - t * 3.0) * 0.14;
+        } else if (uStyle < 5.5) {
+          // 5: Street Arachnid — tight crackling venom-bio static
+          float q = floor(t * 8.0);
+          ripple = sin(position.y * 30.0 + q * 2.7 + position.z * 20.0) * 0.24;
         } else {
-          // 3: Cyber Oni — horizontal glitch bands & pulsing demon wave
-          float band = step(0.65, fract(position.y * 7.5 - t * 0.9));
-          ripple = sin(position.y * 15.0 - t * 2.4) * 0.28 + band * 0.42;
+          // 6: Captain Sentinel — rhythmic concentric vibranium kinetic wave
+          ripple = sin(length(position.xy) * 18.0 - t * 3.2) * 0.22;
         }
 
-        float extrude = uThickness * (0.72 + max(-0.25, ripple));
+        float extrude = uThickness * (0.78 + max(-0.22, ripple));
         transformed += normalize(objectNormal) * extrude;
 
         #include <skinning_vertex>
@@ -1575,49 +1584,93 @@ export function createSkinnedBodyAuraMaterial(setId: VipGearSetId): THREE.Shader
         return fract(p.x * p.y);
       }
 
+      float noise2(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        float a = hash21(i);
+        float b = hash21(i + vec2(1.0, 0.0));
+        float c = hash21(i + vec2(0.0, 1.0));
+        float d = hash21(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+      }
+
+      float fbm(vec2 p) {
+        float v = 0.0;
+        v += 0.62 * noise2(p);
+        v += 0.38 * noise2(p * 2.15 + vec2(4.2, -2.7));
+        return v;
+      }
+
       void main() {
         float ndotv = clamp(abs(dot(normalize(vViewNormal), normalize(vViewDir))), 0.0, 1.0);
-        float rim = pow(1.0 - ndotv, 1.45);
+        float rim = pow(1.0 - ndotv, 1.85);
+        float softRim = pow(1.0 - ndotv, 1.25);
         float t = uTime * uSpeed;
-        float w = 0.0;
         float alpha = 0.0;
         vec3 col = uColorA;
 
         if (uStyle < 0.5) {
-          // 0: 24K Gold Shimmer — warm liquid gold rim + sparkling flecks
-          float wave = 0.5 + 0.5 * sin(vWorldPos.y * 12.0 - t * 2.1 + vWorldPos.x * 8.0);
-          float cell = hash21(floor(vWorldPos.xy * 26.0 + vec2(0.0, -floor(t * 2.5))));
-          float sparkle = step(0.92, cell) * (0.5 + 0.5 * sin(t * 9.0 + cell * 20.0));
-          col = mix(uColorA, uColorB, wave);
-          col = mix(col, uCore, clamp(pow(rim, 2.2) * 0.75 + sparkle, 0.0, 1.0));
-          alpha = clamp(rim * (0.68 + wave * 0.34) + sparkle * 0.55, 0.0, 0.94);
+          // 0: 24K Gold Solar — realistic warm golden Fresnel + fine crystalline diamond glints
+          float flow = fbm(vec2(vWorldPos.x * 5.0 + vWorldPos.z * 4.0, vWorldPos.y * 4.5 - t * 0.9));
+          float glintCell = hash21(floor(vWorldPos.xy * 34.0 + vec2(0.0, -floor(t * 2.0))));
+          float glint = smoothstep(0.955, 0.995, glintCell) * (0.5 + 0.5 * sin(t * 10.0 + glintCell * 30.0));
+          col = mix(uColorA, uColorB, flow);
+          col = mix(col, uCore, clamp(pow(rim, 2.0) * 0.7 + glint * 1.2, 0.0, 1.0));
+          alpha = clamp(rim * (0.42 + flow * 0.38) + glint * 0.55, 0.0, 0.85);
         } else if (uStyle < 1.5) {
-          // 1: Barongsai Dragon Fire — roaring upward flame streaks
-          float f = 0.5 + 0.5 * sin(vWorldPos.y * 16.0 - t * 3.4 + sin(vWorldPos.x * 14.0 + vWorldPos.z * 12.0) * 1.8);
-          float tip = smoothstep(0.22, 0.85, f);
-          col = mix(uColorA, uColorB, tip);
-          col = mix(col, uCore, smoothstep(0.68, 0.98, rim * f));
-          alpha = clamp(rim * (0.45 + tip * 0.68), 0.0, 0.95);
+          // 1: Barongsai Dragon Fire — turbulent rising FBM volumetric flames (crimson -> orange -> white-hot)
+          float n = fbm(vec2((vWorldPos.x + vWorldPos.z) * 5.5, vWorldPos.y * 5.0 - t * 1.9));
+          float lick = smoothstep(0.28, 0.82, n * 0.78 + rim * 0.55);
+          col = mix(uColorA, uColorB, smoothstep(0.2, 0.7, lick));
+          col = mix(col, uCore, smoothstep(0.72, 0.96, lick * rim));
+          alpha = clamp(softRim * lick * 0.88, 0.0, 0.9);
         } else if (uStyle < 2.5) {
-          // 2: Gatotkaca Electric Lightning — crisp crackling cyan/gold arcs on limbs
-          float stepT = floor(t * 5.0);
-          float arc = abs(sin(vWorldPos.y * 24.0 + sin(vWorldPos.x * 18.0 + stepT * 2.3) * 2.6 - t * 2.0));
-          float bolt = smoothstep(0.86, 0.99, 1.0 - arc);
-          float goldMix = step(0.7, fract(vWorldPos.y * 4.0 + stepT * 0.37));
-          col = mix(uColorA, uColorB, goldMix * 0.65);
-          col = mix(col, uCore, clamp(bolt + pow(rim, 2.6) * 0.6, 0.0, 1.0));
-          alpha = clamp(rim * 0.65 + bolt * 0.82, 0.0, 0.96);
+          // 2: Gatotkaca Thunder — ionized storm rim + crisp branching electric filaments
+          float q = floor(t * 5.5);
+          float vein = abs(fbm(vec2(vWorldPos.x * 8.0 + q * 1.7, vWorldPos.y * 9.0 - t * 1.4)) - 0.5);
+          float arc = smoothstep(0.085, 0.01, vein);
+          float goldTint = smoothstep(0.55, 0.85, sin(vWorldPos.y * 5.0 + q));
+          col = mix(uColorA, uColorB, goldTint * 0.45);
+          col = mix(col, uCore, clamp(arc * 0.95 + pow(rim, 2.4) * 0.5, 0.0, 1.0));
+          alpha = clamp(rim * 0.45 + arc * softRim * 0.9, 0.0, 0.92);
+        } else if (uStyle < 3.5) {
+          // 3: Oni Shogun — silky swirling dual-tone demon smoke (crimson mist + cyan spirit edge)
+          float curl = fbm(vec2(vWorldPos.x * 4.5 + sin(vWorldPos.y * 5.0 - t) * 0.6, vWorldPos.y * 4.2 - t * 1.25));
+          float band = smoothstep(0.32, 0.74, curl);
+          float dual = smoothstep(0.35, 0.68, sin(vWorldPos.y * 4.0 + vWorldPos.z * 5.0 - t * 0.9) * 0.5 + 0.5);
+          col = mix(uColorA, uColorB, dual);
+          col = mix(col, uCore, pow(rim, 2.4) * 0.45);
+          alpha = clamp(softRim * (0.28 + band * 0.58), 0.0, 0.86);
+        } else if (uStyle < 4.5) {
+          // 4: Iron Striker — sleek micro-hex Nanotech energy lattice + cyan plasma seam pulse
+          vec2 uv = vec2((vWorldPos.x + vWorldPos.z) * 18.0, vWorldPos.y * 18.0);
+          float grid = max(abs(sin(uv.x * 3.1415)), abs(sin(uv.y * 3.1415 + uv.x * 1.5)));
+          float hexEdge = smoothstep(0.86, 0.98, grid);
+          float sweep = smoothstep(0.65, 0.98, 0.5 + 0.5 * sin(vWorldPos.y * 6.0 - t * 2.2));
+          col = mix(uColorA, uColorB, sweep * 0.35);
+          col = mix(col, uCore, clamp(hexEdge * 0.6 + pow(rim, 2.5) * 0.6, 0.0, 1.0));
+          alpha = clamp(rim * (0.34 + hexEdge * 0.42 + sweep * 0.25), 0.0, 0.85);
+        } else if (uStyle < 5.5) {
+          // 5: Street Arachnid — tight bio-electric venom veins pulsing across web suit
+          float q = floor(t * 7.0);
+          float web = abs(sin((vWorldPos.x + vWorldPos.z) * 14.0) * sin(vWorldPos.y * 14.0));
+          float vein = abs(fbm(vec2(vWorldPos.x * 9.0 + q * 2.1, vWorldPos.y * 10.0 - t * 1.8)) - 0.5);
+          float spark = smoothstep(0.07, 0.008, vein);
+          col = mix(uColorA, uColorB, smoothstep(0.7, 0.95, web) * 0.45);
+          col = mix(col, uCore, clamp(spark * 0.9, 0.0, 1.0));
+          alpha = clamp(rim * 0.38 + spark * softRim * 0.85, 0.0, 0.88);
         } else {
-          // 3: Cyber Oni Shogun — neon crimson/cyan dual-tone glitch mist
-          float scan = 0.5 + 0.5 * sin(vWorldPos.y * 34.0 - t * 4.5);
-          float sideWave = 0.5 + 0.5 * sin(vWorldPos.y * 6.5 - t * 1.8 + vWorldPos.z * 7.0);
-          col = mix(uColorA, uColorB, smoothstep(0.35, 0.65, sideWave));
-          col = mix(col, uCore, pow(rim, 2.5) * 0.55);
-          alpha = clamp(rim * (0.58 + scan * 0.38), 0.0, 0.94);
+          // 6: Captain Sentinel — clean kinetic Vibranium shockwave ripples & reflective silver-blue edge
+          float pulse = 0.5 + 0.5 * sin(length(vWorldPos.xy - vec2(0.0, 1.1)) * 11.0 - t * 2.6);
+          float ring = smoothstep(0.74, 0.97, pulse);
+          col = mix(uColorA, uColorB, ring);
+          col = mix(col, uCore, clamp(pow(rim, 2.2) * 0.65 + ring * 0.4, 0.0, 1.0));
+          alpha = clamp(rim * (0.36 + ring * 0.45), 0.0, 0.84);
         }
 
         alpha *= clamp(uIntensity, 0.0, 1.25);
-        if (alpha < 0.03) discard;
+        if (alpha < 0.025) discard;
         gl_FragColor = vec4(col, alpha);
       }
     `,
@@ -1626,6 +1679,8 @@ export function createSkinnedBodyAuraMaterial(setId: VipGearSetId): THREE.Shader
 
 let auraSparkTexCache: THREE.CanvasTexture | null = null;
 let auraOrbTexCache: THREE.CanvasTexture | null = null;
+let auraFlameTexCache: THREE.CanvasTexture | null = null;
+let auraRingTexCache: THREE.CanvasTexture | null = null;
 
 function getAuraSparkTexture(): THREE.CanvasTexture {
   if (auraSparkTexCache) return auraSparkTexCache;
@@ -1637,25 +1692,13 @@ function getAuraSparkTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, size, size);
 
-  const rg = ctx.createRadialGradient(h, h, 2, h, h, h - 2);
+  const rg = ctx.createRadialGradient(h, h, 1, h, h, h - 2);
   rg.addColorStop(0.0, 'rgba(255,255,255,1)');
-  rg.addColorStop(0.38, 'rgba(255,255,255,0.72)');
+  rg.addColorStop(0.28, 'rgba(255,255,255,0.68)');
+  rg.addColorStop(0.65, 'rgba(255,255,255,0.16)');
   rg.addColorStop(1.0, 'rgba(255,255,255,0)');
   ctx.fillStyle = rg;
   ctx.fillRect(0, 0, size, size);
-
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.moveTo(h, 3);
-  ctx.lineTo(h + 5, h - 5);
-  ctx.lineTo(size - 3, h);
-  ctx.lineTo(h + 5, h + 5);
-  ctx.lineTo(h, size - 3);
-  ctx.lineTo(h - 5, h + 5);
-  ctx.lineTo(3, h);
-  ctx.lineTo(h - 5, h - 5);
-  ctx.closePath();
-  ctx.fill();
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1665,7 +1708,7 @@ function getAuraSparkTexture(): THREE.CanvasTexture {
 
 function getAuraOrbTexture(): THREE.CanvasTexture {
   if (auraOrbTexCache) return auraOrbTexCache;
-  const size = 64;
+  const size = 96;
   const h = size / 2;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -1673,8 +1716,8 @@ function getAuraOrbTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d')!;
   const rg = ctx.createRadialGradient(h, h, 2, h, h, h - 2);
   rg.addColorStop(0.0, 'rgba(255,255,255,1)');
-  rg.addColorStop(0.35, 'rgba(255,255,255,0.85)');
-  rg.addColorStop(0.7, 'rgba(255,255,255,0.28)');
+  rg.addColorStop(0.22, 'rgba(255,255,255,0.82)');
+  rg.addColorStop(0.55, 'rgba(255,255,255,0.22)');
   rg.addColorStop(1.0, 'rgba(255,255,255,0)');
   ctx.fillStyle = rg;
   ctx.fillRect(0, 0, size, size);
@@ -1685,35 +1728,94 @@ function getAuraOrbTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+/** Soft organic flame-wisp plume texture for realistic billowing fire & jet plasma! */
+function getAuraFlameTexture(): THREE.CanvasTexture {
+  if (auraFlameTexCache) return auraFlameTexCache;
+  const c = document.createElement('canvas');
+  c.width = 96;
+  c.height = 128;
+  const ctx = c.getContext('2d')!;
+  const grad = ctx.createRadialGradient(48, 86, 4, 48, 68, 56);
+  grad.addColorStop(0.0, 'rgba(255,255,255,0.95)');
+  grad.addColorStop(0.32, 'rgba(255,240,200,0.68)');
+  grad.addColorStop(0.68, 'rgba(255,160,80,0.22)');
+  grad.addColorStop(1.0, 'rgba(255,80,20,0)');
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(48, 8);
+  ctx.bezierCurveTo(82, 44, 86, 98, 48, 120);
+  ctx.bezierCurveTo(10, 98, 14, 44, 48, 8);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  auraFlameTexCache = tex;
+  return tex;
+}
+
+/** Soft luminous energy shock-ring texture (for Vibranium ripples, Solar Halo & Spider-Sense!). */
+function getAuraRingTexture(): THREE.CanvasTexture {
+  if (auraRingTexCache) return auraRingTexCache;
+  const size = 128;
+  const h = size / 2;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d')!;
+  const rg = ctx.createRadialGradient(h, h, h * 0.42, h, h, h * 0.96);
+  rg.addColorStop(0.0, 'rgba(255,255,255,0)');
+  rg.addColorStop(0.45, 'rgba(255,255,255,0.08)');
+  rg.addColorStop(0.74, 'rgba(255,255,255,0.92)');
+  rg.addColorStop(0.86, 'rgba(255,255,255,0.32)');
+  rg.addColorStop(1.0, 'rgba(255,255,255,0)');
+  ctx.fillStyle = rg;
+  ctx.fillRect(0, 0, size, size);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  auraRingTexCache = tex;
+  return tex;
+}
+
+interface AnimatedSpriteFX {
+  sprite: THREE.Sprite;
+  basePos: THREE.Vector3;
+  baseScale: number;
+  phase: number;
+  kind: 'flame' | 'flare' | 'thruster' | 'ripple' | 'halo';
+}
+
 /**
- * Bone-attached unique body effects for each VIP / 24K costume:
- * - gold_sovereign: Radiant rising 24K golden stardust off chest/shoulders + golden fist rings
- * - barongsai: Blazing 3D dragon flame tongues wrapped directly on BOTH fists + rising fire embers off shoulders
- * - gatotkaca: Dynamically crackling 3D jagged lightning bolts arcing across chest, wings & both hands
- * - oni_shogun: 3 orbiting anime Oni spirit fire orbs (Hitodama) around back/shoulders + neon fist slash wisps
+ * 7 Completely Distinct, Realistic Bone-Attached 3D Body Auras:
+ * 1. gold_sovereign: Radiant breathing Solar Crown Halo behind head/shoulders + warm palm lens flares + golden stardust
+ * 2. barongsai: Layered organic rising flame wisps billowing off BOTH fists & shoulders + hot crimson-gold embers
+ * 3. gatotkaca: Multi-layered 3D jagged Tesla lightning arcs + luminous cyan-gold ionized arc flares
+ * 4. oni_shogun: 3 silky translucent Spirit Fire Wisps (Hitodama) orbiting back/shoulders + ethereal dual-tone wrist trails
+ * 5. iron_striker: Intense Arc-Reactor Palm Repulsor lens flares + flickering Twin Back Jet-Thruster plasma plumes
+ * 6. street_arachnid: Tight Miles-style Venom Bio-Electric wrist/forearm arcs + pulsing Spider-Sense head ripple halo
+ * 7. captain_sentinel: Expanding translucent Vibranium Kinetic Shield Ripples + sleek silver-blue kinetic palm flares
  */
 export class VipAuraRig {
-  private readonly setId: VipGearSetId;
   private readonly skinnedMat: THREE.ShaderMaterial;
   private readonly attachments: { parent: THREE.Object3D; node: THREE.Object3D }[] = [];
 
   private clock = Math.random() * 10;
   private boltClock = 0;
 
-  // Shared body-attached rising motes (attached to Chest bone!)
   private motes: THREE.Points | null = null;
   private motePositions: Float32Array | null = null;
   private moteSeeds: { x: number; y: number; z: number; vy: number; phase: number; spread: number }[] = [];
 
-  // Costume-specific animated nodes
-  private fistFX: THREE.Group[] = [];
+  private spriteFX: AnimatedSpriteFX[] = [];
   private lightningLines: { line: THREE.LineSegments; anchorRadius: number; heightSpan: number }[] = [];
   private spiritOrbs: { group: THREE.Group; phase: number; radius: number; yBase: number }[] = [];
   private glowLight: THREE.PointLight | null = null;
-  private baseLightIntensity = 2.6;
+  private baseLightIntensity = 2.4;
 
   constructor(setId: VipGearSetId, bones: BodyAuraBones, skinnedMat: THREE.ShaderMaterial) {
-    this.setId = setId;
     this.skinnedMat = skinnedMat;
 
     const attach = (parent: THREE.Object3D | undefined, node: THREE.Object3D) => {
@@ -1722,283 +1824,207 @@ export class VipAuraRig {
       this.attachments.push({ parent, node });
     };
 
-    // Dynamic radiant PointLight attached to Chest bone so VIP & 24K costumes visibly GLOW!
+    const addSprite = (
+      parent: THREE.Object3D | undefined,
+      tex: THREE.CanvasTexture,
+      color: number,
+      pos: [number, number, number],
+      scale: number,
+      opacity: number,
+      kind: AnimatedSpriteFX['kind'],
+      phase: number
+    ) => {
+      if (!parent) return;
+      const spr = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: tex,
+          color,
+          transparent: true,
+          opacity,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        })
+      );
+      spr.position.set(pos[0], pos[1], pos[2]);
+      spr.scale.set(scale, kind === 'flame' || kind === 'thruster' ? scale * 1.45 : scale, 1);
+      attach(parent, spr);
+      this.spriteFX.push({
+        sprite: spr,
+        basePos: new THREE.Vector3(pos[0], pos[1], pos[2]),
+        baseScale: scale,
+        phase,
+        kind,
+      });
+    };
+
     const lightCfg: Record<VipGearSetId, { color: number; intensity: number }> = {
-      gold_sovereign: { color: 0xffd24a, intensity: 3.4 },
-      barongsai: { color: 0xff4526, intensity: 2.8 },
-      gatotkaca: { color: 0x26e8ff, intensity: 3.0 },
-      oni_shogun: { color: 0xff1e56, intensity: 2.9 },
-      iron_striker: { color: 0x4ef2ff, intensity: 3.1 },
-      street_arachnid: { color: 0x2c78ff, intensity: 2.9 },
-      captain_sentinel: { color: 0x4592ff, intensity: 3.0 },
+      gold_sovereign: { color: 0xffd24a, intensity: 3.0 },
+      barongsai: { color: 0xff4c1e, intensity: 2.6 },
+      gatotkaca: { color: 0x26e8ff, intensity: 2.7 },
+      oni_shogun: { color: 0xff1e56, intensity: 2.6 },
+      iron_striker: { color: 0x4ef2ff, intensity: 2.8 },
+      street_arachnid: { color: 0x2e80ff, intensity: 2.5 },
+      captain_sentinel: { color: 0x5ea2ff, intensity: 2.5 },
     };
     const lc = lightCfg[setId];
     this.baseLightIntensity = lc.intensity;
-    this.glowLight = new THREE.PointLight(lc.color, lc.intensity, 3.8, 1.65);
+    this.glowLight = new THREE.PointLight(lc.color, lc.intensity, 3.6, 1.7);
     this.glowLight.position.set(0, 0.14, 0.24);
     attach(bones.chest, this.glowLight);
 
-    if (setId === 'gold_sovereign') {
-      // 1. Radiant 24K Golden Stardust drifting directly off Chest, Shoulders & Head
-      this.buildBodyMotes(bones.chest, 34, 0xfff0a8, 0.145, 0.32, 0.72, 0.34);
+    const orbTex = getAuraOrbTexture();
+    const flameTex = getAuraFlameTexture();
+    const ringTex = getAuraRingTexture();
 
-      // 2. Glowing golden royal rings hugging both fists
-      for (const hand of [bones.handL, bones.handR]) {
-        if (!hand) continue;
-        const fg = new THREE.Group();
-        fg.position.set(0, 0.04, 0);
-        const r1 = new THREE.Mesh(
-          new THREE.TorusGeometry(0.088, 0.0085, 6, 20),
-          new THREE.MeshBasicMaterial({
-            color: 0xffe47a,
-            transparent: true,
-            opacity: 0.86,
-            depthWrite: false,
-            blending: THREE.NormalBlending,
-          })
-        );
-        const r2 = new THREE.Mesh(
-          new THREE.TorusGeometry(0.068, 0.006, 6, 16),
-          new THREE.MeshBasicMaterial({
-            color: 0xffffff,
-            transparent: true,
-            opacity: 0.78,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-          })
-        );
-        r2.rotation.x = Math.PI / 2;
-        fg.add(r1, r2);
-        attach(hand, fg);
-        this.fistFX.push(fg);
+    if (setId === 'gold_sovereign') {
+      // 1. Fine floating 24K royal stardust
+      this.buildBodyMotes(bones.chest, 34, 0xfff0a8, 0.085, 0.34, 0.72, 0.3);
+      // 2. Radiant Solar Halo softly breathing behind Head/Shoulders
+      addSprite(bones.head, ringTex, 0xffe27a, [0, 0.16, -0.14], 0.56, 0.62, 'halo', 0);
+      addSprite(bones.head, orbTex, 0xffc83d, [0, 0.16, -0.15], 0.44, 0.36, 'halo', 1.4);
+      // 3. Soft warm golden sunlight flares on both palms
+      for (const [i, hand] of [bones.handL, bones.handR].entries()) {
+        addSprite(hand, orbTex, 0xffe88c, [0, 0.05, 0], 0.22, 0.72, 'flare', i * 2.1);
       }
     } else if (setId === 'barongsai') {
-      // 1. Rising crimson-gold dragon embers directly off the shoulders & chest
-      this.buildBodyMotes(bones.chest, 28, 0xffb703, 0.135, 0.3, 0.65, 0.52);
-
-      // 2. Blazing 3D Dragon Fire Fists wrapped around Hand_L & Hand_R!
-      const outerFlameMat = new THREE.MeshBasicMaterial({
-        color: 0xff2b2b,
-        transparent: true,
-        opacity: 0.84,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      });
-      const innerFlameMat = new THREE.MeshBasicMaterial({
-        color: 0xffd54f,
-        transparent: true,
-        opacity: 0.9,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      });
-      for (const hand of [bones.handL, bones.handR]) {
-        if (!hand) continue;
-        const fg = new THREE.Group();
-        fg.position.set(0, 0.05, 0);
-        for (let i = 0; i < 5; i++) {
-          const a = (i / 5) * Math.PI * 2;
-          const coneOuter = new THREE.Mesh(new THREE.ConeGeometry(0.044, 0.18, 5), outerFlameMat);
-          coneOuter.position.set(Math.cos(a) * 0.048, 0.05, Math.sin(a) * 0.048);
-          coneOuter.rotation.z = -Math.cos(a) * 0.28;
-          coneOuter.rotation.x = Math.sin(a) * 0.28;
-          fg.add(coneOuter);
-
-          const coneInner = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.13, 5), innerFlameMat);
-          coneInner.position.set(Math.cos(a) * 0.032, 0.04, Math.sin(a) * 0.032);
-          fg.add(coneInner);
-        }
-        attach(hand, fg);
-        this.fistFX.push(fg);
+      // 1. Hot crackling dragon embers rising off shoulders
+      this.buildBodyMotes(bones.chest, 32, 0xff9f1c, 0.095, 0.32, 0.68, 0.58);
+      // 2. Organic billowing soft flame wisps wrapping BOTH fists & shoulders (no primitive cones!)
+      for (const [hi, hand] of [bones.handL, bones.handR].entries()) {
+        addSprite(hand, flameTex, 0xff2e1f, [0, 0.08, 0], 0.26, 0.78, 'flame', hi * 1.9);
+        addSprite(hand, flameTex, 0xffb703, [0.02, 0.06, 0.01], 0.18, 0.86, 'flame', hi * 1.9 + 1.1);
+        addSprite(hand, orbTex, 0xfff0a8, [0, 0.04, 0], 0.16, 0.65, 'flare', hi * 2.4);
       }
+      addSprite(bones.chest, flameTex, 0xff3b1f, [-0.19, 0.22, -0.02], 0.24, 0.6, 'flame', 0.6);
+      addSprite(bones.chest, flameTex, 0xff3b1f, [0.19, 0.22, -0.02], 0.24, 0.6, 'flame', 2.4);
     } else if (setId === 'gatotkaca') {
-      // 1. Electric cyan sparks popping off the chest & shoulders
-      this.buildBodyMotes(bones.chest, 24, 0x8ef7ff, 0.125, 0.34, 0.6, 0.45);
-
-      // 2. Dynamic 3D jagged lightning bolts crackling directly across Chest/Wings & BOTH Fists!
-      const chestBolt = this.createLightningGroup(0x4cf4ff, 6, 5);
+      // 1. High-energy ionized micro-sparks
+      this.buildBodyMotes(bones.chest, 26, 0x9ef8ff, 0.075, 0.36, 0.64, 0.48);
+      // 2. Multi-layered 3D jagged lightning bolts across wings, chest & hands + soft glow nodes!
+      const chestBolt = this.createLightningGroup(0x4cf4ff, 7, 5);
       chestBolt.position.set(0, 0.08, 0);
       attach(bones.chest, chestBolt);
-      this.lightningLines.push({ line: chestBolt, anchorRadius: 0.34, heightSpan: 0.44 });
+      this.lightningLines.push({ line: chestBolt, anchorRadius: 0.38, heightSpan: 0.46 });
 
-      const goldBolt = this.createLightningGroup(0xffe066, 4, 4);
+      const goldBolt = this.createLightningGroup(0xffe066, 5, 4);
       goldBolt.position.set(0, 0.08, 0);
       attach(bones.chest, goldBolt);
-      this.lightningLines.push({ line: goldBolt, anchorRadius: 0.3, heightSpan: 0.38 });
+      this.lightningLines.push({ line: goldBolt, anchorRadius: 0.32, heightSpan: 0.38 });
 
-      for (const hand of [bones.handL, bones.handR]) {
+      addSprite(bones.chest, orbTex, 0x4cf4ff, [0, 0.09, 0.17], 0.24, 0.72, 'flare', 0.3);
+      for (const [hi, hand] of [bones.handL, bones.handR].entries()) {
         if (!hand) continue;
-        const hBolt = this.createLightningGroup(0x52f2ff, 3, 4);
+        const hBolt = this.createLightningGroup(0x66f7ff, 4, 4);
         hBolt.position.set(0, 0.04, 0);
         attach(hand, hBolt);
-        this.lightningLines.push({ line: hBolt, anchorRadius: 0.11, heightSpan: 0.16 });
+        this.lightningLines.push({ line: hBolt, anchorRadius: 0.115, heightSpan: 0.16 });
+        addSprite(hand, orbTex, 0x62f2ff, [0, 0.05, 0], 0.18, 0.65, 'flare', hi * 2.2);
       }
       this.regenerateLightningBolts();
     } else if (setId === 'oni_shogun') {
-      // oni_shogun: 3 Floating Anime Oni Spirit Fire Orbs (Hitodama) orbiting shoulders/back + neon fist blades!
-      this.buildBodyMotes(bones.chest, 24, 0x4ef7ff, 0.12, 0.32, 0.62, 0.4);
-
+      // 1. Drifting ghostly cyan-crimson spirit ashes
+      this.buildBodyMotes(bones.chest, 28, 0x62f2ff, 0.08, 0.34, 0.64, 0.36);
+      // 2. 3 Realistic Ethereal Spirit Fire Wisps (Hitodama) using soft additive glow + flame wisps!
       const orbColors = [0xff1e4d, 0x00f0ff, 0xff2b55];
-      const orbTex = getAuraOrbTexture();
       for (let i = 0; i < 3; i++) {
         const og = new THREE.Group();
         const col = orbColors[i];
 
-        // Glowing core sphere
-        const core = new THREE.Mesh(
-          new THREE.SphereGeometry(0.046, 10, 8),
-          new THREE.MeshBasicMaterial({ color: 0xffffff })
-        );
-        // Translucent flame halo shell
-        const halo = new THREE.Mesh(
-          new THREE.SphereGeometry(0.082, 10, 8),
-          new THREE.MeshBasicMaterial({
-            color: col,
+        const coreSpr = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: orbTex,
+            color: 0xffffff,
             transparent: true,
-            opacity: 0.72,
+            opacity: 0.95,
             depthWrite: false,
-            blending: THREE.NormalBlending,
+            blending: THREE.AdditiveBlending,
           })
         );
-        // Upward flame wisp tail
-        const tail = new THREE.Mesh(
-          new THREE.ConeGeometry(0.056, 0.18, 6),
-          new THREE.MeshBasicMaterial({
-            color: col,
-            transparent: true,
-            opacity: 0.68,
-            depthWrite: false,
-          })
-        );
-        tail.position.y = 0.095;
+        coreSpr.scale.set(0.11, 0.11, 1);
 
-        // Soft glow sprite
-        const glowSpr = new THREE.Sprite(
+        const wispSpr = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: flameTex,
+            color: col,
+            transparent: true,
+            opacity: 0.85,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+          })
+        );
+        wispSpr.position.y = 0.05;
+        wispSpr.scale.set(0.22, 0.34, 1);
+
+        const haloSpr = new THREE.Sprite(
           new THREE.SpriteMaterial({
             map: orbTex,
             color: col,
             transparent: true,
-            opacity: 0.85,
+            opacity: 0.55,
             depthWrite: false,
             blending: THREE.AdditiveBlending,
           })
         );
-        glowSpr.scale.set(0.32, 0.32, 1);
+        haloSpr.scale.set(0.36, 0.36, 1);
 
-        og.add(core, halo, tail, glowSpr);
+        og.add(haloSpr, wispSpr, coreSpr);
         attach(bones.chest, og);
         this.spiritOrbs.push({
           group: og,
           phase: (i / 3) * Math.PI * 2,
-          radius: 0.38,
-          yBase: 0.22 + (i % 2) * 0.08,
+          radius: 0.4,
+          yBase: 0.22 + (i % 2) * 0.09,
         });
       }
-
-      // Neon cyber slash rings on both hands
-      for (let i = 0; i < 2; i++) {
-        const hand = i === 0 ? bones.handL : bones.handR;
-        if (!hand) continue;
-        const fg = new THREE.Group();
-        fg.position.set(0, 0.045, 0);
-        const arc = new THREE.Mesh(
-          new THREE.TorusGeometry(0.085, 0.009, 5, 18, Math.PI * 1.35),
-          new THREE.MeshBasicMaterial({
-            color: i === 0 ? 0xff1e4d : 0x00f0ff,
-            transparent: true,
-            opacity: 0.88,
-            depthWrite: false,
-          })
-        );
-        fg.add(arc);
-        attach(hand, fg);
-        this.fistFX.push(fg);
+      // Subtle dual-color ghostly wrist flares (crimson left, cyan right)
+      addSprite(bones.handL, flameTex, 0xff1e4d, [0, 0.06, 0], 0.19, 0.72, 'flame', 0.4);
+      addSprite(bones.handR, flameTex, 0x00f0ff, [0, 0.06, 0], 0.19, 0.72, 'flame', 2.6);
+    } else if (setId === 'iron_striker') {
+      // 1. Micro plasma sparks
+      this.buildBodyMotes(bones.chest, 22, 0x8ef7ff, 0.068, 0.3, 0.62, 0.45);
+      // 2. Intense Arc-Reactor Chest Glow + Palm Repulsor Lens Flares!
+      addSprite(bones.chest, orbTex, 0x8ef7ff, [0, 0.09, 0.165], 0.28, 0.85, 'flare', 0.0);
+      for (const [hi, hand] of [bones.handL, bones.handR].entries()) {
+        addSprite(hand, orbTex, 0x9ef8ff, [0, 0.055, 0.02], 0.26, 0.9, 'flare', hi * 1.5);
+        addSprite(hand, ringTex, 0x3ef2ff, [0, 0.055, 0.02], 0.18, 0.75, 'ripple', hi * 1.7);
       }
-    }
-
-    if (setId === 'iron_striker') {
-      // 1. Rising gold-cyan repulsor plasma sparks off armor
-      this.buildBodyMotes(bones.chest, 30, 0x8ef7ff, 0.135, 0.34, 0.68, 0.42);
-      // 2. Glowing Repulsor Emitter Rings on BOTH palms/fists!
-      for (const hand of [bones.handL, bones.handR]) {
-        if (!hand) continue;
-        const fg = new THREE.Group();
-        fg.position.set(0, 0.045, 0);
-        const coreRing = new THREE.Mesh(
-          new THREE.TorusGeometry(0.075, 0.01, 6, 18),
-          new THREE.MeshBasicMaterial({
-            color: 0x7ef6ff,
-            transparent: true,
-            opacity: 0.92,
-            depthWrite: false,
-          })
-        );
-        const goldRing = new THREE.Mesh(
-          new THREE.TorusGeometry(0.098, 0.007, 6, 18),
-          new THREE.MeshBasicMaterial({
-            color: 0xffcf40,
-            transparent: true,
-            opacity: 0.82,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-          })
-        );
-        goldRing.rotation.x = Math.PI / 2;
-        fg.add(coreRing, goldRing);
-        attach(hand, fg);
-        this.fistFX.push(fg);
-      }
+      // 3. Twin Back Jet-Thruster Plasma Plumes flickering cleanly behind armor jets!
+      addSprite(bones.chest, flameTex, 0x52f2ff, [-0.095, -0.02, -0.22], 0.18, 0.82, 'thruster', 0.2);
+      addSprite(bones.chest, flameTex, 0x52f2ff, [0.095, -0.02, -0.22], 0.18, 0.82, 'thruster', 1.8);
+      addSprite(bones.chest, orbTex, 0xffcf40, [-0.095, 0.03, -0.2], 0.14, 0.62, 'flare', 0.9);
+      addSprite(bones.chest, orbTex, 0xffcf40, [0.095, 0.03, -0.2], 0.14, 0.62, 'flare', 2.5);
     } else if (setId === 'street_arachnid') {
-      // 1. Electric cobalt-blue spider-sense sparks
-      this.buildBodyMotes(bones.chest, 26, 0x74b9ff, 0.125, 0.32, 0.62, 0.46);
-      // 2. Bio-Electric Blue & Crimson Lightning Arcs crackling across wrists & shoulders!
-      const blueBolt = this.createLightningGroup(0x3b9eff, 5, 5);
-      blueBolt.position.set(0, 0.08, 0);
-      attach(bones.chest, blueBolt);
-      this.lightningLines.push({ line: blueBolt, anchorRadius: 0.32, heightSpan: 0.42 });
-
-      const redBolt = this.createLightningGroup(0xff2a44, 4, 4);
-      redBolt.position.set(0, 0.08, 0);
-      attach(bones.chest, redBolt);
-      this.lightningLines.push({ line: redBolt, anchorRadius: 0.28, heightSpan: 0.36 });
-
-      for (const hand of [bones.handL, bones.handR]) {
+      // 1. Fine electric cobalt-blue static flecks
+      this.buildBodyMotes(bones.chest, 20, 0x62b4ff, 0.065, 0.3, 0.58, 0.5);
+      // 2. Pulsing Spider-Sense Ripple Halo radiating subtly behind the head!
+      addSprite(bones.head, ringTex, 0xff3b52, [0, 0.14, -0.12], 0.38, 0.65, 'ripple', 0.0);
+      addSprite(bones.head, ringTex, 0x3b9eff, [0, 0.14, -0.12], 0.38, 0.65, 'ripple', Math.PI);
+      // 3. Tight Bio-Electric Venom Arcs crackling specifically around BOTH wrists/forearms!
+      for (const [hi, hand] of [bones.handL, bones.handR].entries()) {
         if (!hand) continue;
-        const hBolt = this.createLightningGroup(0x66b8ff, 3, 4);
-        hBolt.position.set(0, 0.04, 0);
-        attach(hand, hBolt);
-        this.lightningLines.push({ line: hBolt, anchorRadius: 0.105, heightSpan: 0.15 });
+        const vBlue = this.createLightningGroup(0x3ea8ff, 4, 4);
+        vBlue.position.set(0, 0.04, 0);
+        attach(hand, vBlue);
+        this.lightningLines.push({ line: vBlue, anchorRadius: 0.12, heightSpan: 0.2 });
+
+        const vGold = this.createLightningGroup(0xffe066, 2, 4);
+        vGold.position.set(0, 0.04, 0);
+        attach(hand, vGold);
+        this.lightningLines.push({ line: vGold, anchorRadius: 0.1, heightSpan: 0.16 });
+
+        addSprite(hand, orbTex, 0x4ca8ff, [0, 0.05, 0], 0.2, 0.72, 'flare', hi * 1.9);
       }
       this.regenerateLightningBolts();
     } else if (setId === 'captain_sentinel') {
-      // 1. Rising heroic white-blue starlight motes
-      this.buildBodyMotes(bones.chest, 30, 0xd8ecff, 0.14, 0.34, 0.68, 0.36);
-      // 2. Heroic Patriot Shield-Energy Rings (Cobalt Blue + Crimson Red) around both fists!
-      for (const hand of [bones.handL, bones.handR]) {
-        if (!hand) continue;
-        const fg = new THREE.Group();
-        fg.position.set(0, 0.045, 0);
-        const blueRing = new THREE.Mesh(
-          new THREE.TorusGeometry(0.086, 0.009, 6, 20),
-          new THREE.MeshBasicMaterial({
-            color: 0x3b82f6,
-            transparent: true,
-            opacity: 0.88,
-            depthWrite: false,
-          })
-        );
-        const redRing = new THREE.Mesh(
-          new THREE.TorusGeometry(0.068, 0.007, 6, 18),
-          new THREE.MeshBasicMaterial({
-            color: 0xff3b47,
-            transparent: true,
-            opacity: 0.85,
-            depthWrite: false,
-          })
-        );
-        redRing.rotation.x = Math.PI / 2;
-        fg.add(blueRing, redRing);
-        attach(hand, fg);
-        this.fistFX.push(fg);
+      // 1. Crisp silver-blue kinetic energy dust
+      this.buildBodyMotes(bones.chest, 24, 0xd8ecff, 0.072, 0.32, 0.64, 0.34);
+      // 2. Expanding Translucent Vibranium Kinetic Shockwave Ripples emanating off back shield!
+      addSprite(bones.chest, ringTex, 0x4ca2ff, [0, 0.08, -0.22], 0.54, 0.72, 'ripple', 0.0);
+      addSprite(bones.chest, ringTex, 0xffffff, [0, 0.08, -0.23], 0.54, 0.55, 'ripple', Math.PI);
+      addSprite(bones.chest, orbTex, 0x5ca8ff, [0, 0.08, 0.16], 0.22, 0.55, 'flare', 0.5);
+      // 3. Sleek kinetic shield-charge palm flares (no toy spinning rings!)
+      for (const [hi, hand] of [bones.handL, bones.handR].entries()) {
+        addSprite(hand, orbTex, 0x80c0ff, [0, 0.05, 0], 0.2, 0.68, 'flare', hi * 2.0);
       }
     }
   }
@@ -2039,7 +2065,7 @@ export class VipAuraRig {
         map: getAuraSparkTexture(),
         size,
         transparent: true,
-        opacity: 0.95,
+        opacity: 0.88,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       })
@@ -2058,8 +2084,9 @@ export class VipAuraRig {
     const mat = new THREE.LineBasicMaterial({
       color: colorHex,
       transparent: true,
-      opacity: 0.95,
+      opacity: 0.92,
       depthWrite: false,
+      blending: THREE.AdditiveBlending,
     });
     return new THREE.LineSegments(geo, mat);
   }
@@ -2114,12 +2141,11 @@ export class VipAuraRig {
     const clamped = Math.max(0, Math.min(1.4, intensity));
     const vis = clamped > 0.05;
 
-    // Update skinned body-hugging shader uniforms
     this.skinnedMat.uniforms.uTime.value = t;
     this.skinnedMat.uniforms.uIntensity.value = clamped;
 
     if (this.glowLight) {
-      const pulse = 0.88 + Math.sin(t * 4.8) * 0.16;
+      const pulse = 0.88 + Math.sin(t * 4.8) * 0.14;
       this.glowLight.intensity = this.baseLightIntensity * pulse * clamped;
     }
 
@@ -2128,7 +2154,7 @@ export class VipAuraRig {
     }
     if (!vis) return;
 
-    // Animate chest-hugging rising motes (stardust / embers / sparks)
+    // 1. Animate chest-hugging rising motes (embers / stardust / static)
     if (this.motes && this.motePositions) {
       const posAttr = this.motes.geometry.getAttribute('position') as THREE.BufferAttribute;
       for (let i = 0; i < this.moteSeeds.length; i++) {
@@ -2141,57 +2167,67 @@ export class VipAuraRig {
           sd.z = Math.sin(a) * r * 0.78;
           sd.y = -0.28;
         }
-        this.motePositions[i * 3] = sd.x + Math.sin(t * 3.4 + sd.phase) * 0.035;
+        this.motePositions[i * 3] = sd.x + Math.sin(t * 3.4 + sd.phase) * 0.032;
         this.motePositions[i * 3 + 1] = sd.y;
-        this.motePositions[i * 3 + 2] = sd.z + Math.cos(t * 3.0 + sd.phase) * 0.035;
+        this.motePositions[i * 3 + 2] = sd.z + Math.cos(t * 3.0 + sd.phase) * 0.032;
       }
       posAttr.needsUpdate = true;
     }
 
-    // Animate costume-specific bone-attached effects
-    if (this.setId === 'gold_sovereign') {
-      for (let i = 0; i < this.fistFX.length; i++) {
-        const fg = this.fistFX[i];
-        fg.rotation.y = t * (i === 0 ? 3.2 : -3.2);
-        fg.rotation.x = Math.sin(t * 2.5 + i) * 0.45;
-        fg.scale.setScalar(0.95 + Math.sin(t * 5.0 + i) * 0.12 * clamped);
+    // 2. Animate realistic soft additive sprite FX (flames, lens flares, thrusters, kinetic ripples, halos!)
+    for (const fx of this.spriteFX) {
+      const mat = fx.sprite.material as THREE.SpriteMaterial;
+      if (fx.kind === 'flame') {
+        const flick = 0.85 + Math.sin(t * 15.0 + fx.phase) * 0.16 + Math.cos(t * 23.0 + fx.phase) * 0.08;
+        fx.sprite.position.set(
+          fx.basePos.x + Math.sin(t * 8.0 + fx.phase) * 0.014,
+          fx.basePos.y + Math.sin(t * 11.0 + fx.phase) * 0.018,
+          fx.basePos.z
+        );
+        fx.sprite.scale.set(fx.baseScale * flick, fx.baseScale * 1.55 * flick * (0.9 + clamped * 0.2), 1);
+        mat.opacity = Math.min(0.92, (0.68 + Math.sin(t * 14.0 + fx.phase) * 0.18) * clamped);
+      } else if (fx.kind === 'thruster') {
+        const jet = 0.8 + Math.sin(t * 26.0 + fx.phase) * 0.24;
+        fx.sprite.position.set(fx.basePos.x, fx.basePos.y - jet * 0.025, fx.basePos.z);
+        fx.sprite.scale.set(fx.baseScale * 0.88, fx.baseScale * 1.75 * jet * (0.9 + clamped * 0.25), 1);
+        mat.opacity = Math.min(0.95, 0.82 * clamped);
+      } else if (fx.kind === 'ripple') {
+        const cycle = (t * 0.85 + fx.phase / (Math.PI * 2)) % 1;
+        const s = fx.baseScale * (0.45 + cycle * 1.15);
+        fx.sprite.scale.set(s, s, 1);
+        mat.opacity = Math.sin(cycle * Math.PI) * 0.72 * clamped;
+      } else if (fx.kind === 'halo') {
+        const breath = 0.94 + Math.sin(t * 2.4 + fx.phase) * 0.08;
+        fx.sprite.scale.set(fx.baseScale * breath, fx.baseScale * breath, 1);
+        mat.opacity = (0.5 + Math.sin(t * 3.0 + fx.phase) * 0.15) * clamped;
+      } else {
+        // Soft optical lens flare pulse
+        const p = 0.88 + Math.sin(t * 7.5 + fx.phase) * 0.18;
+        fx.sprite.scale.set(fx.baseScale * p, fx.baseScale * p, 1);
+        mat.opacity = Math.min(0.92, 0.72 * p * clamped);
       }
-    } else if (this.setId === 'barongsai') {
-      for (let i = 0; i < this.fistFX.length; i++) {
-        const fg = this.fistFX[i];
-        fg.rotation.y = t * (i === 0 ? 7.5 : -7.5);
-        const flicker = (0.88 + Math.sin(t * 18.0 + i * 2.1) * 0.18) * (0.85 + clamped * 0.28);
-        fg.scale.set(flicker, flicker * 1.15, flicker);
-      }
-    } else if (this.setId === 'gatotkaca' || this.setId === 'street_arachnid') {
+    }
+
+    // 3. Dynamic crackling lightning regeneration (Gatotkaca & Street Arachnid)
+    if (this.lightningLines.length > 0) {
       this.boltClock += dt;
-      if (this.boltClock >= 0.065) {
+      if (this.boltClock >= 0.06) {
         this.boltClock = 0;
         this.regenerateLightningBolts();
       }
-    } else if (this.setId === 'iron_striker' || this.setId === 'captain_sentinel') {
-      for (let i = 0; i < this.fistFX.length; i++) {
-        const fg = this.fistFX[i];
-        fg.rotation.y = t * (i === 0 ? 4.2 : -4.2);
-        fg.rotation.x = Math.sin(t * 3.0 + i) * 0.55;
-        fg.scale.setScalar(0.94 + Math.sin(t * 6.0 + i) * 0.14 * clamped);
-      }
-    } else if (this.setId === 'oni_shogun') {
-      for (let i = 0; i < this.spiritOrbs.length; i++) {
-        const orb = this.spiritOrbs[i];
-        const a = t * 1.65 + orb.phase;
+    }
+
+    // 4. Orbiting ethereal Hitodama spirit wisps (Cyber Oni Shogun)
+    if (this.spiritOrbs.length > 0) {
+      for (const orb of this.spiritOrbs) {
+        const a = t * 1.55 + orb.phase;
         orb.group.position.set(
           Math.cos(a) * orb.radius,
-          orb.yBase + Math.sin(t * 3.2 + orb.phase) * 0.065,
+          orb.yBase + Math.sin(t * 3.0 + orb.phase) * 0.06,
           -0.14 + Math.sin(a) * 0.18
         );
-        const s = 0.92 + Math.sin(t * 7.5 + orb.phase) * 0.12;
+        const s = 0.92 + Math.sin(t * 7.0 + orb.phase) * 0.12;
         orb.group.scale.setScalar(s);
-      }
-      for (let i = 0; i < this.fistFX.length; i++) {
-        const fg = this.fistFX[i];
-        fg.rotation.z = t * (i === 0 ? 6.0 : -6.0);
-        fg.rotation.x = Math.cos(t * 4.0 + i) * 0.5;
       }
     }
   }
