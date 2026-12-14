@@ -328,7 +328,7 @@ export function evaluateMilestones(profile: PlayerProfile, outcome: MatchOutcome
     if (outcome.timeOfDay === 'night' && !outcome.lostARound) unlock('midnight-biker');
     if (outcome.accuracy >= 98) unlock('techwear-parka');
 
-    // 15-Stage Ladder Costume Unlocks
+    // 20-Stage Ladder Costume Unlocks
     if (!outcome.isPvp && outcome.endlessWave === undefined) {
       if (outcome.stageIndex >= 1) unlock('street-jersey');
       if (outcome.stageIndex >= 2) unlock('boxing-cutoff');
@@ -344,6 +344,11 @@ export function evaluateMilestones(profile: PlayerProfile, outcome: MatchOutcome
       if (outcome.stageIndex >= 12) unlock('pawang-hujan');
       if (outcome.stageIndex >= 13) unlock('kucing-oyen');
       if (outcome.stageIndex >= 14) unlock('komandan-hansip');
+      if (outcome.stageIndex >= 15) unlock('kang-parkir');
+      if (outcome.stageIndex >= 16) unlock('pendekar-kopi');
+      if (outcome.stageIndex >= 17) unlock('pocong-gaul');
+      if (outcome.stageIndex >= 18) unlock('koki-warteg');
+      if (outcome.stageIndex >= 19) unlock('raja-pasar-malam');
     }
   }
 

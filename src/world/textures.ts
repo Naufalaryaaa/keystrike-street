@@ -1721,6 +1721,230 @@ export function getCostumeGarmentTextures(
       break;
     }
 
+    case 'jukir_vest': {
+      // Jukir Sakti: Neon-Orange High-Vis Parking Safety Vest with Silver Reflective Strips & "PARKIR RESMI"!
+      ctx.fillStyle = mainCol;
+      ctx.fillRect(0, 0, W, H);
+      // Dark undershirt V-neck & side armholes
+      ctx.fillStyle = underCol;
+      ctx.beginPath();
+      ctx.moveTo(FX - 46, 0); ctx.lineTo(FX + 46, 0); ctx.lineTo(FX, 148); ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(0, 0, 32, 230);
+      ctx.fillRect(W - 32, 0, 32, 230);
+      ctx.fillRect(228, 0, 56, 230);
+      // Center zip line
+      ctx.fillStyle = '#14161c';
+      ctx.fillRect(FX - 5, 140, 10, H - 140);
+      // Iconic horizontal & vertical silver-lime reflective safety strips!
+      ctx.fillStyle = accCol;
+      ctx.fillRect(0, 240, W, 28);
+      ctx.fillRect(0, 355, W, 28);
+      ctx.fillRect(FX - 62, 52, 24, 210);
+      ctx.fillRect(FX + 38, 52, 24, 210);
+      ctx.fillStyle = '#0d0e12';
+      ctx.fillRect(0, 238, W, 4);
+      ctx.fillRect(0, 268, W, 4);
+      ctx.fillRect(0, 353, W, 4);
+      ctx.fillRect(0, 383, W, 4);
+      // Bold iconic back stencil: "PARKIR / TERUS MAS"!
+      ctx.fillStyle = '#14161c';
+      ctx.fillRect(BX - 78, 126, 156, 92);
+      ctx.strokeStyle = accCol;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(BX - 78, 126, 156, 92);
+      ctx.fillStyle = accCol;
+      ctx.font = '900 32px Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('PARKIR', BX, 166);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 22px Impact, sans-serif';
+      ctx.fillText('TERUS MAS!', BX, 202);
+      // Sleeves use dark undershirt tee color
+      ctxS.fillStyle = underCol;
+      ctxS.fillRect(0, 0, 256, 256);
+      ctxS.fillStyle = mainCol;
+      ctxS.fillRect(0, 224, 256, 14);
+      drawMangaSeams(0.32);
+      break;
+    }
+
+    case 'warkop_apron': {
+      // Barista Warkop 24 Jam: Cream flannel shirt + espresso-brown canvas barista apron + coffee cup crest!
+      ctx.fillStyle = mainCol;
+      ctx.fillRect(0, 0, W, H);
+      // Subtle warm shirt plaid lines
+      ctx.strokeStyle = 'rgba(92, 54, 32, 0.16)';
+      ctx.lineWidth = 4;
+      for (let gx = 0; gx < W; gx += 48) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+      }
+      // Espresso barista apron bib & cross straps
+      ctx.fillStyle = underCol;
+      ctx.fillRect(FX - 78, 128, 156, H - 128);
+      ctx.strokeStyle = '#0d0e12';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(FX - 78, 128, 156, H - 128);
+      ctx.fillStyle = accCol;
+      ctx.fillRect(FX - 62, 36, 14, 96);
+      ctx.fillRect(FX + 48, 36, 14, 96);
+      ctx.fillRect(0, 324, W, 18);
+      // Golden "WARKOP 24H" coffee badge on apron!
+      ctx.fillStyle = accCol;
+      ctx.fillRect(FX - 58, 164, 116, 62);
+      ctx.strokeRect(FX - 58, 164, 116, 62);
+      ctx.fillStyle = '#1d1410';
+      ctx.font = '900 24px Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('WARKOP', FX, 193);
+      ctx.font = '900 18px Impact, sans-serif';
+      ctx.fillText('KOPI 24H', FX, 217);
+      // Back print
+      ctx.fillStyle = underCol;
+      ctx.font = '900 32px Impact, sans-serif';
+      ctx.fillText('KOPI TUBRUK', BX, 196);
+      ctx.fillStyle = accCol;
+      ctx.font = '900 22px Impact, sans-serif';
+      ctx.fillText('ANTI NGANTUK', BX, 230);
+      // Rolled coffee-shirt sleeves
+      ctxS.fillStyle = mainCol;
+      ctxS.fillRect(0, 0, 256, 256);
+      ctxS.fillStyle = underCol;
+      ctxS.fillRect(0, 198, 256, 58);
+      drawMangaSeams(0.3);
+      break;
+    }
+
+    case 'pocong_hoodie': {
+      // Hypebeast Pocong Street: Distressed wrapped cream-white cloth hoodie + crimson tie straps + "BOO! 24H"!
+      ctx.fillStyle = mainCol;
+      ctx.fillRect(0, 0, W, H);
+      // Diagonal cloth wrap folds across torso
+      ctx.strokeStyle = 'rgba(30, 28, 24, 0.28)';
+      ctx.lineWidth = 4;
+      for (let wy = 72; wy < H; wy += 52) {
+        ctx.beginPath();
+        ctx.moveTo(0, wy);
+        ctx.quadraticCurveTo(W * 0.5, wy + 24, W, wy - 8);
+        ctx.stroke();
+      }
+      // Iconic crimson street-kafan waist & chest tie cords!
+      ctx.fillStyle = accCol;
+      ctx.fillRect(0, 342, W, 24);
+      ctx.fillStyle = '#0d0e12';
+      ctx.fillRect(0, 340, W, 4);
+      ctx.fillRect(0, 366, W, 4);
+      // Bold hypebeast chest box logo ("BOO!")
+      ctx.fillStyle = '#14151a';
+      ctx.fillRect(FX - 62, 152, 124, 58);
+      ctx.strokeStyle = accCol;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(FX - 62, 152, 124, 58);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 34px Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('BOO!', FX, 194);
+      // Back street graphic
+      ctx.fillStyle = accCol;
+      ctx.font = '900 44px Impact, sans-serif';
+      ctx.fillText('POCI', BX, 206);
+      ctx.fillStyle = '#14151a';
+      ctx.font = '900 22px Impact, sans-serif';
+      ctx.fillText('GANG KUBURAN', BX, 240);
+      // Bandage-wrapped sleeves
+      ctxS.fillStyle = mainCol;
+      ctxS.fillRect(0, 0, 256, 256);
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 194, 256, 22);
+      ctxS.strokeStyle = 'rgba(20, 20, 24, 0.32)';
+      ctxS.lineWidth = 4;
+      for (let sy = 40; sy < 190; sy += 42) {
+        ctxS.beginPath(); ctxS.moveTo(0, sy); ctxS.lineTo(256, sy + 14); ctxS.stroke();
+      }
+      drawMangaSeams(0.32);
+      break;
+    }
+
+    case 'warteg_apron': {
+      // Raja Warteg Bahari: Iconic Blue-Yellow Warteg Polo & Striped Kitchen Apron!
+      ctx.fillStyle = mainCol;
+      ctx.fillRect(0, 0, W, H);
+      // Classic yellow Warteg collar & shoulder stripes
+      ctx.fillStyle = accCol;
+      ctx.fillRect(0, 0, W, 56);
+      ctx.fillStyle = '#0d0e12';
+      ctx.fillRect(0, 56, W, 5);
+      // White kitchen apron on front with Warteg Bahari logo!
+      ctx.fillStyle = '#f7f4ec';
+      ctx.fillRect(FX - 74, 134, 148, H - 134);
+      ctx.strokeStyle = '#0d0e12';
+      ctx.lineWidth = 4.5;
+      ctx.strokeRect(FX - 74, 134, 148, H - 134);
+      ctx.fillStyle = mainCol;
+      ctx.fillRect(FX - 62, 162, 124, 62);
+      ctx.fillStyle = accCol;
+      ctx.font = '900 24px Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('WARTEG', FX, 190);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 18px Impact, sans-serif';
+      ctx.fillText('BAHARI 24H', FX, 214);
+      // Apron waist tie
+      ctx.fillStyle = accCol;
+      ctx.fillRect(0, 326, W, 20);
+      ctx.fillStyle = '#0d0e12';
+      ctx.fillRect(0, 324, W, 4);
+      ctx.fillRect(0, 346, W, 4);
+      ctxS.fillStyle = mainCol;
+      ctxS.fillRect(0, 0, 256, 256);
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 204, 256, 32);
+      drawMangaSeams(0.32);
+      break;
+    }
+
+    case 'sultan_fest': {
+      // Stage 20 Grand Boss: Royal Crimson-Indigo-Gold Nusantara Festival Embroidered Coat!
+      ctx.fillStyle = mainCol;
+      ctx.fillRect(0, 0, W, H);
+      // Royal crimson inner vest + gleaming 24K gold lapel embroidery!
+      ctx.fillStyle = underCol;
+      ctx.fillRect(FX - 46, 42, 92, H - 42);
+      ctx.fillStyle = accCol;
+      ctx.fillRect(FX - 62, 42, 16, H - 42);
+      ctx.fillRect(FX + 46, 42, 16, H - 42);
+      ctx.fillRect(0, 0, W, 56);
+      ctx.fillRect(0, H - 56, W, 56);
+      // Festive golden diamond brocade & cyan accents along waist!
+      ctx.strokeStyle = accCol;
+      ctx.lineWidth = 4;
+      for (let dx = 24; dx < W; dx += 48) {
+        ctx.beginPath();
+        ctx.moveTo(dx, H - 96);
+        ctx.lineTo(dx + 16, H - 76);
+        ctx.lineTo(dx, H - 56);
+        ctx.lineTo(dx - 16, H - 76);
+        ctx.closePath();
+        ctx.stroke();
+      }
+      // Glowing cyan festival buttons down front vest
+      ctx.fillStyle = '#4cf7ff';
+      for (let by = 112; by <= 352; by += 60) {
+        ctx.beginPath(); ctx.arc(FX, by, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = accCol; ctx.lineWidth = 3; ctx.stroke();
+      }
+      // Royal gold-crimson gauntleted sleeves
+      ctxS.fillStyle = mainCol;
+      ctxS.fillRect(0, 0, 256, 256);
+      ctxS.fillStyle = underCol;
+      ctxS.fillRect(0, 178, 256, 78);
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 172, 256, 14);
+      ctxS.fillRect(0, 234, 256, 14);
+      drawMangaSeams(0.32);
+      break;
+    }
+
     default: {
       // Polished Heavyweight Street Tee: ribbed crewneck + chest pocket + KS tag + bold street back graphic!
       ctx.fillStyle = darkCol;

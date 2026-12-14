@@ -1910,7 +1910,6 @@ export class GameUI {
           const unlocked = Boolean(c.isCustom) || profile.unlockedCostumes.includes(c.id);
           const eq = profile.equippedCostume === c.id;
           const active = this.previewCostumeId === c.id ? 'active' : '';
-          const isPasarProp = Boolean(c.extras.propSet);
           return `
             <button class="costume-row ${active} ${unlocked ? '' : 'locked'}" data-costume="${c.id}">
               <div class="swatch" style="background:${c.torsoColor};">
@@ -1920,7 +1919,7 @@ export class GameUI {
                 <div class="c-head">
                   <span class="c-title">${escHtml(copy.name)}</span>
                   <div style="display:flex;gap:4px;">
-                    ${c.originTag === 'CUSTOM' ? '<span class="tag tag-friend">DIY</span>' : c.originTag === 'PRESTIGE' ? '<span class="tag tag-prestige">★ 24K</span>' : c.vipPack === 'superhero_pack' ? '<span class="tag tag-hero">⚡ HERO</span>' : c.originTag === 'VIP' ? '<span class="tag tag-vip">★ VIP</span>' : isPasarProp ? '<span class="tag tag-pasar">🎪 BARU</span>' : c.originTag === 'ID' ? '<span class="tag tag-id">ID</span>' : ''}
+                    ${c.originTag === 'CUSTOM' ? '<span class="tag tag-friend">DIY</span>' : c.originTag === 'PRESTIGE' ? '<span class="tag tag-prestige">★ 24K</span>' : c.vipPack === 'superhero_pack' ? '<span class="tag tag-hero">⚡ HERO</span>' : c.originTag === 'VIP' ? '<span class="tag tag-vip">★ VIP</span>' : c.originTag === 'ID' ? '<span class="tag tag-id">ID</span>' : ''}
                     ${eq ? `<span class="tag tag-eq">${escHtml(t.tagEquipped)}</span>` : unlocked ? '' : `<span class="tag tag-lock">${escHtml(t.tagLocked)}</span>`}
                   </div>
                 </div>

@@ -7,7 +7,12 @@ export type StreetPropSetId =
   | 'peci_sultan'
   | 'pawang_bowl'
   | 'cat_oyen'
-  | 'hansip_cap';
+  | 'hansip_cap'
+  | 'jukir_vest'
+  | 'warkop_barista'
+  | 'pocong_street'
+  | 'warteg_king'
+  | 'sultan_festival';
 
 function normGeo(raw: THREE.BufferGeometry): THREE.BufferGeometry {
   const g = raw.index ? raw.toNonIndexed() : raw.clone();
@@ -414,6 +419,199 @@ function buildHansipHead(): THREE.Group {
   return g;
 }
 
+/** 6. JUKIR SAKTI — Classic Outdoor Bucket Hat (Topi Rimba Parkir) + Cool Shades! */
+function buildJukirHead(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'StreetPropHead_Jukir';
+  const hatMat = createToonMaterial({ color: 0x263244 });
+  const orangeMat = createToonMaterial({ color: 0xff6b1a });
+  const lensMat = createToonMaterial({ color: 0x161c26 });
+
+  // Bucket hat dome + floppy sloped brim
+  addMerged(
+    g,
+    [
+      cyl(0.104, 0.116, 0.088, 0, 0.202, 0, -0.04, 0, 0, 16),
+      cyl(0.118, 0.192, 0.042, 0, 0.148, 0.004, -0.04, 0, 0, 18),
+    ],
+    hatMat,
+    0.0055
+  );
+  // Reflective neon-orange safety band around bucket hat
+  addMerged(
+    g,
+    [cyl(0.117, 0.12, 0.018, 0, 0.168, 0, -0.04, 0, 0, 16)],
+    orangeMat,
+    0.003
+  );
+  // Sleek street shades
+  addMerged(
+    g,
+    [
+      box(0.16, 0.013, 0.016, 0, 0.101, 0.113),
+      box(0.058, 0.034, 0.016, -0.043, 0.094, 0.115),
+      box(0.058, 0.034, 0.016, 0.043, 0.094, 0.115),
+    ],
+    lensMat,
+    0.0035
+  );
+  return g;
+}
+
+/** 7. BARISTA WARKOP — Cozy Ribbed Warkop Beanie (Kupluk) + Round Hipster Glasses! */
+function buildWarkopHead(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'StreetPropHead_Warkop';
+  const beanieMat = createToonMaterial({ color: 0x5c3620 });
+  const cuffMat = createToonMaterial({ color: 0x3b2214 });
+  const frameMat = createToonMaterial({ color: 0xd9a84e });
+
+  // Snug ribbed fisherman beanie sitting cleanly on crown
+  addMerged(
+    g,
+    [
+      sphere(0.116, 0, 0.158, -0.004, 1.0, 0.94, 1.06, 14, 10),
+      sphere(0.032, 0, 0.272, -0.015, 1.0, 0.85, 1.0, 8, 6),
+    ],
+    beanieMat,
+    0.006
+  );
+  addMerged(
+    g,
+    [cyl(0.12, 0.122, 0.042, 0, 0.155, -0.004, -0.06, 0, 0, 16)],
+    cuffMat,
+    0.0045
+  );
+  // Hipster round gold-rimmed spectacles!
+  const lRing = normGeo(new THREE.TorusGeometry(0.026, 0.005, 6, 14));
+  lRing.translate(-0.042, 0.096, 0.116);
+  const rRing = normGeo(new THREE.TorusGeometry(0.026, 0.005, 6, 14));
+  rRing.translate(0.042, 0.096, 0.116);
+  addMerged(
+    g,
+    [lRing, rRing, box(0.032, 0.007, 0.008, 0, 0.098, 0.116)],
+    frameMat,
+    0.0025
+  );
+  return g;
+}
+
+/** 8. HYPEBEAST POCONG — Iconic Cream-White Tied Kafan Hood + Cute Top-Knot Bun (Jambul Pocong) + Shades! */
+function buildPocongHead(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'StreetPropHead_Pocong';
+  const clothMat = createToonMaterial({ color: 0xf4eee0 });
+  const ropeMat = createToonMaterial({ color: 0xd92c2c });
+  const shadesMat = createToonMaterial({ color: 0x12141a });
+
+  // Snug wrapped kafan cloth hood enveloping crown & cheeks + iconic tall tied top-knot bun!
+  addMerged(
+    g,
+    [
+      sphere(0.124, 0, 0.132, -0.012, 1.04, 1.04, 1.08, 14, 10),
+      // Cute tall bunched cloth top-knot (Jambul Pocong!) sticking straight up!
+      cyl(0.032, 0.046, 0.068, 0, 0.258, -0.008, -0.08, 0, 0, 10),
+      sphere(0.056, 0, 0.328, -0.014, 0.92, 1.25, 0.92, 10, 8),
+      // Extra cloth side flare tufts on top-knot
+      cone(0.044, 0.085, -0.028, 0.345, -0.014, -0.1, 0, 0.38, 7),
+      cone(0.044, 0.085, 0.028, 0.345, -0.014, -0.1, 0, -0.38, 7),
+    ],
+    clothMat,
+    0.0065
+  );
+  // Bright crimson street-hypebeast tie cord cinching the top-knot & chin wrap!
+  addMerged(
+    g,
+    [
+      cyl(0.042, 0.042, 0.022, 0, 0.282, -0.01, -0.08, 0, 0, 12),
+      cyl(0.118, 0.122, 0.018, 0, 0.02, -0.004, 0.12, 0, 0, 14),
+    ],
+    ropeMat,
+    0.004
+  );
+  // Cool hypebeast dark shades!
+  addMerged(
+    g,
+    [
+      box(0.168, 0.015, 0.018, 0, 0.104, 0.115),
+      box(0.064, 0.038, 0.018, -0.044, 0.095, 0.116),
+      box(0.064, 0.038, 0.018, 0.044, 0.095, 0.116),
+    ],
+    shadesMat,
+    0.0038
+  );
+  return g;
+}
+
+/** 9. RAJA WARTEG — Classic Street Chef Headband (Ikat Kepala) with Flying Tails! */
+function buildWartegHead(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'StreetPropHead_Warteg';
+  const blueMat = createToonMaterial({ color: 0x1b65b8 });
+  const goldMat = createToonMaterial({ color: 0xf4c438 });
+
+  addMerged(
+    g,
+    [
+      cyl(0.118, 0.116, 0.044, 0, 0.156, 0.002, 0, 0, 0, 16),
+      sphere(0.026, 0, 0.154, -0.126, 1, 1, 1, 8, 6),
+      box(0.024, 0.14, 0.01, -0.024, 0.094, -0.152, 0.34, 0, 0.24),
+      box(0.024, 0.14, 0.01, 0.024, 0.094, -0.152, 0.34, 0, -0.24),
+    ],
+    blueMat,
+    0.005
+  );
+  // Bold gold forehead stripe & Warteg medallion
+  addMerged(
+    g,
+    [
+      cyl(0.12, 0.12, 0.012, 0, 0.156, 0.002, 0, 0, 0, 16),
+      cyl(0.028, 0.028, 0.014, 0, 0.158, 0.118, Math.PI / 2, 0, 0, 10),
+    ],
+    goldMat,
+    0.0035
+  );
+  return g;
+}
+
+/** 10. SULTAN FESTIVAL (STAGE 20 GRAND BOSS) — Ornate Golden Nusantara Festival Crown! */
+function buildSultanFestivalHead(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'StreetPropHead_SultanFestival';
+  const goldMat = createToonMaterial({ color: 0xf6c438, emissive: 0x8a5c00, emissiveIntensity: 0.26 });
+  const crimsonMat = createToonMaterial({ color: 0xc91b24 });
+  const gemMat = new THREE.MeshBasicMaterial({ color: 0x4cf7ff });
+
+  // Velvet crimson crown base cap + gleaming 5-peak golden festival crown!
+  addMerged(
+    g,
+    [sphere(0.115, 0, 0.175, -0.004, 1.0, 0.84, 1.05, 14, 9)],
+    crimsonMat,
+    0.0055
+  );
+  const goldParts: THREE.BufferGeometry[] = [
+    cyl(0.12, 0.118, 0.042, 0, 0.168, 0, 0, 0, 0, 16),
+    // 5 heroic royal crown spikes around brow!
+    cone(0.036, 0.11, 0, 0.238, 0.11, -0.14, 0, 0, 5),
+    cone(0.03, 0.092, -0.088, 0.228, 0.068, -0.08, 0, 0.26, 5),
+    cone(0.03, 0.092, 0.088, 0.228, 0.068, -0.08, 0, -0.26, 5),
+    cone(0.026, 0.08, -0.105, 0.22, -0.04, 0.1, 0, 0.32, 5),
+    cone(0.026, 0.08, 0.105, 0.22, -0.04, 0.1, 0, -0.32, 5),
+    // Top royal orb finial
+    sphere(0.026, 0, 0.285, -0.004, 1, 1, 1, 8, 6),
+  ];
+  addMerged(g, goldParts, goldMat, 0.005);
+
+  // Glowing cyan festival jewel right on center brow!
+  addMerged(
+    g,
+    [sphere(0.022, 0, 0.188, 0.126, 0.85, 1.2, 0.65, 8, 6)],
+    gemMat,
+    0.0035
+  );
+  return g;
+}
+
 // ============================================================================
 // CLEAN CHEST ACCENTS (Zero messy floating back clutter!)
 // ============================================================================
@@ -466,28 +664,27 @@ function buildCleanChestProp(propSet: StreetPropSetId): THREE.Group {
     );
     g.add(ladle);
   } else if (propSet === 'peci_sultan') {
-    // Authentic body-hugging Indonesian Selempang Sarung (smooth folded cloth loop draped over left shoulder to right hip!)
+    // Authentic body-hugging Indonesian Selempang Sarung — generously cleared outside convex chest (+0.172) & back (-0.178) so ZERO clipping ever!
     const sarungMat = createToonMaterial({ map: getSarungWhipTexture(), color: 0xffffff });
     const goldMat = createToonMaterial({ color: 0xf4c438 });
 
-    // Closed 3D spline hugging Chest bone surface (+0.012m clearance on front, shoulder, right waist & back)
     const loopPts = [
-      new THREE.Vector3(-0.132, 0.214, 0.0),     // Left shoulder top
-      new THREE.Vector3(-0.082, 0.148, 0.142),   // Front left upper chest
-      new THREE.Vector3(0.018, 0.048, 0.148),    // Front center chest
-      new THREE.Vector3(0.118, -0.052, 0.128),   // Front right rib
-      new THREE.Vector3(0.178, -0.112, 0.005),   // Right waist wrap
-      new THREE.Vector3(0.118, -0.052, -0.142),  // Back right rib
-      new THREE.Vector3(0.018, 0.054, -0.158),   // Back center
-      new THREE.Vector3(-0.082, 0.152, -0.144),  // Back left shoulder blade
+      new THREE.Vector3(-0.138, 0.226, 0.0),     // Left shoulder top
+      new THREE.Vector3(-0.088, 0.158, 0.168),   // Front left upper chest
+      new THREE.Vector3(0.02, 0.052, 0.174),     // Front center chest (clears convex torso cleanly!)
+      new THREE.Vector3(0.128, -0.048, 0.158),   // Front right rib
+      new THREE.Vector3(0.194, -0.112, 0.005),   // Right waist wrap
+      new THREE.Vector3(0.128, -0.048, -0.168),  // Back right rib
+      new THREE.Vector3(0.02, 0.058, -0.182),    // Back center (clears back torso cleanly!)
+      new THREE.Vector3(-0.088, 0.162, -0.166),  // Back left shoulder blade
     ];
     const curve = new THREE.CatmullRomCurve3(loopPts, true, 'centripetal');
 
-    // Build twist-free flat folded-cloth ribbon geometry aligned strictly tangent to torso surface!
+    // Twist-free flat folded-cloth ribbon aligned strictly tangent to torso surface
     const segs = 48;
     const ringSegs = 8;
-    const halfW = 0.054;
-    const halfT = 0.013;
+    const halfW = 0.052;
+    const halfT = 0.014;
     const positions: number[] = [];
     const uvs: number[] = [];
     const indices: number[] = [];
@@ -540,29 +737,27 @@ function buildCleanChestProp(propSet: StreetPropSetId): THREE.Group {
     g.add(sashMesh);
 
     // Neat tied sarung knot & soft draped cloth flap hanging cleanly at right waist!
-    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 8), sarungMat);
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), sarungMat);
     knot.scale.set(0.85, 1.05, 1.15);
-    knot.position.set(0.186, -0.115, 0.015);
+    knot.position.set(0.202, -0.115, 0.015);
     attachInkOutline(knot, 0.0048, 0x0b0c10);
     g.add(knot);
 
     const tailCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.184, -0.12, 0.015),
-      new THREE.Vector3(0.205, -0.185, 0.01),
-      new THREE.Vector3(0.212, -0.255, -0.008),
+      new THREE.Vector3(0.2, -0.12, 0.015),
+      new THREE.Vector3(0.22, -0.185, 0.01),
+      new THREE.Vector3(0.228, -0.255, -0.008),
     ]);
     const tailGeo = new THREE.TubeGeometry(tailCurve, 10, 0.026, 8, false);
     tailGeo.scale(0.62, 1.0, 1.45);
-    // Re-center after scale on X so it stays flush on right hip
-    tailGeo.translate(0.184 * (1 - 0.62), 0, 0);
+    tailGeo.translate(0.2 * (1 - 0.62), 0, 0);
     const tailMesh = new THREE.Mesh(tailGeo, sarungMat);
     attachInkOutline(tailMesh, 0.0045, 0x0b0c10);
     g.add(tailMesh);
 
-    // Gold decorative tie band right around the waist knot
     addMerged(
       g,
-      [cyl(0.036, 0.036, 0.016, 0.186, -0.115, 0.015, 0, 0, Math.PI / 2, 12)],
+      [cyl(0.038, 0.038, 0.016, 0.202, -0.115, 0.015, 0, 0, Math.PI / 2, 12)],
       goldMat,
       0.003
     );
@@ -686,6 +881,149 @@ function buildCleanChestProp(propSet: StreetPropSetId): THREE.Group {
       0.004
     );
     g.add(baton);
+  } else if (propSet === 'jukir_vest') {
+    // Glowing Red-Orange Traffic Light Baton (Tongkat Parkir!) strapped cleanly on back + silver chest whistle!
+    const baton = new THREE.Group();
+    baton.position.set(0, 0.07, -0.172);
+    baton.rotation.set(0, 0, -0.58);
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xff3b1f });
+    const gripMat = createToonMaterial({ color: 0x1a1d24 });
+    const silverMat = createToonMaterial({ color: 0xe2e8f0 });
+
+    addMerged(baton, [cyl(0.022, 0.022, 0.36, 0, 0.1, 0, 0, 0, 0, 10)], glowMat, 0.0045);
+    addMerged(
+      baton,
+      [
+        cyl(0.024, 0.022, 0.16, 0, -0.16, 0, 0, 0, 0, 10),
+        cyl(0.026, 0.026, 0.022, 0, 0.285, 0, 0, 0, 0, 10),
+      ],
+      gripMat,
+      0.004
+    );
+    g.add(baton);
+    // Silver parking whistle on chest!
+    addMerged(
+      g,
+      [cyl(0.015, 0.013, 0.05, 0.055, 0.115, 0.145, 0, 0, Math.PI / 2, 8)],
+      silverMat,
+      0.0035
+    );
+  } else if (propSet === 'warkop_barista') {
+    // Iconic Vintage Indonesian Hot-Water Thermos (Termos Warkop!) strapped diagonally cleanly on back!
+    const thermos = new THREE.Group();
+    thermos.position.set(0, 0.06, -0.185);
+    thermos.rotation.set(0, 0, 0.42);
+    const bodyMat = createToonMaterial({ color: 0xe64838 });
+    const creamMat = createToonMaterial({ color: 0xf7efe0 });
+    const lidMat = createToonMaterial({ color: 0x242833 });
+
+    addMerged(
+      thermos,
+      [
+        cyl(0.068, 0.068, 0.32, 0, 0, 0, 0, 0, 0, 14),
+        // Classic curved side handle on thermos
+        box(0.024, 0.18, 0.045, 0.078, 0.02, 0),
+      ],
+      bodyMat,
+      0.0055
+    );
+    // Cream retro stripe band + glossy cup lid on top
+    addMerged(
+      thermos,
+      [
+        cyl(0.071, 0.071, 0.072, 0, 0.02, 0, 0, 0, 0, 14),
+        cyl(0.054, 0.064, 0.075, 0, 0.195, 0, 0, 0, 0, 12),
+      ],
+      creamMat,
+      0.004
+    );
+    addMerged(
+      thermos,
+      [cyl(0.07, 0.07, 0.024, 0, -0.17, 0, 0, 0, 0, 14)],
+      lidMat,
+      0.0035
+    );
+    g.add(thermos);
+  } else if (propSet === 'pocong_street') {
+    // Crimson street-hypebeast waist & back tie ribbons fluttering neatly on back!
+    const redMat = createToonMaterial({ color: 0xd92c2c });
+    addMerged(
+      g,
+      [
+        sphere(0.032, 0, -0.06, -0.165, 1, 1, 0.7, 8, 6),
+        box(0.028, 0.18, 0.012, -0.032, -0.15, -0.175, 0.22, 0, 0.26),
+        box(0.028, 0.18, 0.012, 0.032, -0.15, -0.175, 0.22, 0, -0.26),
+      ],
+      redMat,
+      0.0045
+    );
+  } else if (propSet === 'warteg_king') {
+    // Legendary Giant Steel Wajan (Wok Shield!) mounted flush flat on back like Captain America's shield!
+    const wok = new THREE.Group();
+    wok.position.set(0, 0.08, -0.185);
+    const steelMat = createToonMaterial({ color: 0x3b404a });
+    const rimMat = createToonMaterial({ color: 0x9aa4b2 });
+    const handleMat = createToonMaterial({ color: 0x16181e });
+
+    // Convex wok shell facing back (-Z)
+    addMerged(
+      wok,
+      [
+        sphere(0.195, 0, 0, 0.02, 1.0, 1.0, 0.34, 16, 10),
+        cyl(0.198, 0.196, 0.018, 0, 0, 0.016, Math.PI / 2, 0, 0, 20),
+      ],
+      steelMat,
+      0.006
+    );
+    // Polished steel outer ring highlight
+    addMerged(
+      wok,
+      [cyl(0.14, 0.14, 0.01, 0, 0, -0.044, Math.PI / 2, 0, 0, 16)],
+      rimMat,
+      0
+    );
+    // Twin iconic wok ear handles on left & right sides!
+    addMerged(
+      wok,
+      [
+        box(0.065, 0.022, 0.026, -0.22, 0, 0.015),
+        box(0.065, 0.022, 0.026, 0.22, 0, 0.015),
+      ],
+      handleMat,
+      0.0045
+    );
+    g.add(wok);
+  } else if (propSet === 'sultan_festival') {
+    // Stage 20 Grand Boss: Sculpted Golden Royal Shoulder Pauldrons + Glowing Festival Sun-Emblem on Back!
+    const goldMat = createToonMaterial({ color: 0xf6c438, emissive: 0x8a5c00, emissiveIntensity: 0.28 });
+    const crimsonMat = createToonMaterial({ color: 0xc91b24 });
+    const cyanMat = new THREE.MeshBasicMaterial({ color: 0x4cf7ff });
+
+    addMerged(
+      g,
+      [
+        // Royal curved shoulder pauldrons
+        sphere(0.095, -0.202, 0.175, 0, 1.15, 0.68, 1.05, 11, 8),
+        sphere(0.095, 0.202, 0.175, 0, 1.15, 0.68, 1.05, 11, 8),
+        // 8-point Golden Festival Sun Crest mounted cleanly on back!
+        box(0.17, 0.17, 0.022, 0, 0.09, -0.175, 0, 0, 0),
+        box(0.17, 0.17, 0.022, 0, 0.09, -0.175, 0, 0, Math.PI / 4),
+      ],
+      goldMat,
+      0.0055
+    );
+    addMerged(
+      g,
+      [cyl(0.068, 0.068, 0.026, 0, 0.09, -0.186, Math.PI / 2, 0, 0, 14)],
+      crimsonMat,
+      0.004
+    );
+    addMerged(
+      g,
+      [cyl(0.036, 0.036, 0.03, 0, 0.09, -0.192, Math.PI / 2, 0, 0, 12)],
+      cyanMat,
+      0
+    );
   }
   return g;
 }
@@ -779,6 +1117,16 @@ export function buildStreetPropHeadGear(propSet: StreetPropSetId): THREE.Group {
       return buildCatOyenHead();
     case 'hansip_cap':
       return buildHansipHead();
+    case 'jukir_vest':
+      return buildJukirHead();
+    case 'warkop_barista':
+      return buildWarkopHead();
+    case 'pocong_street':
+      return buildPocongHead();
+    case 'warteg_king':
+      return buildWartegHead();
+    case 'sultan_festival':
+      return buildSultanFestivalHead();
   }
 }
 
@@ -793,5 +1141,5 @@ export function streetPropHasWeapon(_propSet?: StreetPropSetId): boolean {
 
 /** Only full mascot heads / enclosed helmets hide the fighter's hair — hats like Peci, Caping & Chef Hat keep hair! */
 export function streetPropHidesHair(propSet: StreetPropSetId): boolean {
-  return propSet === 'cat_oyen' || propSet === 'hansip_cap';
+  return propSet === 'cat_oyen' || propSet === 'hansip_cap' || propSet === 'pocong_street' || propSet === 'warkop_barista';
 }

@@ -31,7 +31,12 @@ export type FabricPattern =
   | 'sarung_koko'
   | 'pawang_robe'
   | 'oyen_hoodie'
-  | 'hansip_tactical';
+  | 'hansip_tactical'
+  | 'jukir_vest'
+  | 'warkop_apron'
+  | 'pocong_hoodie'
+  | 'warteg_apron'
+  | 'sultan_fest';
 
 export type GearKey =
   | 'LongSleeves'
@@ -153,6 +158,11 @@ export const PATTERN_OPTIONS: { id: FabricPattern; label: string }[] = [
   { id: 'pawang_robe', label: 'Jubah Pawang' },
   { id: 'oyen_hoodie', label: 'Onesie Oyen' },
   { id: 'hansip_tactical', label: 'Seragam Hansip' },
+  { id: 'jukir_vest', label: 'Rompi Jukir' },
+  { id: 'warkop_apron', label: 'Apron Warkop' },
+  { id: 'pocong_hoodie', label: 'Hoodie Pocong' },
+  { id: 'warteg_apron', label: 'Setelan Warteg' },
+  { id: 'sultan_fest', label: 'Jubah Sultan' },
 ];
 
 export const COSTUMES: CostumeDefinition[] = [
@@ -777,6 +787,140 @@ export const COSTUMES: CostumeDefinition[] = [
       gloveColor: '#1b1e22',
       knuckleRings: true,
       gearKeys: ['LongSleeves', 'JacketCollar', 'Gloves', 'KnuckleRings'],
+    },
+  },
+  // ---------- ACT III: LEGENDA KOTA & GRAND FESTIVAL (Stages 16-20!) ----------
+  {
+    id: 'kang-parkir',
+    name: 'Jukir Sakti "Terus Mas"',
+    subtitle: 'Stage 16 • Topi Rimba + Rompi Parkir & Tongkat Lalin 3D',
+    originTag: 'ID',
+    description:
+      'Baru nyalain mesin udah nongol dari bayangan—tiap bunyi peluit parkir, kecepatan ketik langsung ngebut 2x lipat!',
+    unlockHint: 'Kalahkan Stage 16 — Bang Somad "Terus Mas"',
+    pattern: 'jukir_vest',
+    torsoColor: '#ff6b1a',
+    accentColor: '#e4f046',
+    undershirtColor: '#1c212b',
+    pantsColor: '#232936',
+    pantsStyle: 'cargo',
+    shoeColor: '#1c1f26',
+    shoeStyle: 'sandals',
+    soleColor: '#f2eadc',
+    torsoRoughness: 0.72,
+    torsoMetalness: 0.08,
+    pantsRoughness: 0.88,
+    extras: {
+      propSet: 'jukir_vest',
+      handWraps: '#f2eadc',
+      gearKeys: ['HandWraps'],
+    },
+  },
+  {
+    id: 'pendekar-kopi',
+    name: 'Barista Warkop 24 Jam',
+    subtitle: 'Stage 17 • Kupluk + Kacamata Bulat & Termos Jadul 3D',
+    originTag: 'ID',
+    description:
+      'Nggak pernah tidur sejak 2021, darahnya udah 80% kopi saset—ketikannya sekencang blender es warkop.',
+    unlockHint: 'Kalahkan Stage 17 — Mas Rian "Kopi Tubruk"',
+    pattern: 'warkop_apron',
+    torsoColor: '#efe6d5',
+    accentColor: '#d9a441',
+    undershirtColor: '#4a2c1a',
+    pantsColor: '#28221e',
+    pantsStyle: 'jeans',
+    shoeColor: '#3b2416',
+    shoeStyle: 'sneakers',
+    soleColor: '#f5efe2',
+    torsoRoughness: 0.88,
+    torsoMetalness: 0.03,
+    pantsRoughness: 0.88,
+    extras: {
+      propSet: 'warkop_barista',
+      handWraps: '#dfd4c0',
+      gearKeys: ['LongSleeves', 'HandWraps'],
+    },
+  },
+  {
+    id: 'pocong-gaul',
+    name: 'Hypebeast Pocong Street',
+    subtitle: 'Stage 18 • Jambul Pocong 3D + Kacamata & Pita Merah',
+    originTag: 'ID',
+    description:
+      'Pocong versi naik daun—pakai sneakers mahal & kacamata item, loncat-loncat sambil nyampah kombo ketik.',
+    unlockHint: 'Kalahkan Stage 18 — Bang Poci "Loncat Kilat"',
+    pattern: 'pocong_hoodie',
+    torsoColor: '#f4eee0',
+    accentColor: '#d92c2c',
+    undershirtColor: '#1a1b20',
+    pantsColor: '#ece5d5',
+    pantsStyle: 'track',
+    shoeColor: '#d92c2c',
+    shoeStyle: 'runners',
+    soleColor: '#ffffff',
+    torsoRoughness: 0.92,
+    torsoMetalness: 0.02,
+    pantsRoughness: 0.92,
+    extras: {
+      propSet: 'pocong_street',
+      handWraps: '#f4eee0',
+      gearKeys: ['LongSleeves', 'HandWraps'],
+    },
+  },
+  {
+    id: 'koki-warteg',
+    name: 'Raja Warteg Bahari',
+    subtitle: 'Stage 19 • Ikat Kepala + Tameng Wajan Baja 3D',
+    originTag: 'ID',
+    description:
+      'Tamengnya bukan vibranium tapi wajan besi 30 tahun—tahan api, tahan sambel, tahan segala kombo lawan!',
+    unlockHint: 'Kalahkan Stage 19 — Cak Budi "Orek Tempe"',
+    pattern: 'warteg_apron',
+    torsoColor: '#1b65b8',
+    accentColor: '#f4c438',
+    undershirtColor: '#f7f4ec',
+    pantsColor: '#1f2633',
+    pantsStyle: 'cargo',
+    shoeColor: '#1b1e24',
+    shoeStyle: 'combat_boots',
+    soleColor: '#15171c',
+    torsoRoughness: 0.84,
+    torsoMetalness: 0.06,
+    pantsRoughness: 0.88,
+    extras: {
+      propSet: 'warteg_king',
+      handWraps: '#f4c438',
+      gearKeys: ['HandWraps'],
+    },
+  },
+  {
+    id: 'raja-pasar-malam',
+    name: 'Sultan Agung Festival',
+    subtitle: 'Boss Stage 20 • Mahkota Emas + Mantel & Lambang Surya 3D',
+    originTag: 'ID',
+    description:
+      'Bos pamungkas 20 Stage! Pemilik seluruh ruko, parkiran, & bianglala—kalahkan dia untuk jadi legenda sejati.',
+    unlockHint: 'Kalahkan Boss Stage 20 — Raja Jaya "Sultan Festival"',
+    pattern: 'sultan_fest',
+    torsoColor: '#1a1d36',
+    accentColor: '#f6c438',
+    undershirtColor: '#b81a24',
+    pantsColor: '#16182c',
+    pantsStyle: 'long',
+    shoeColor: '#1b1824',
+    shoeStyle: 'combat_boots',
+    soleColor: '#f6c438',
+    torsoRoughness: 0.56,
+    torsoMetalness: 0.18,
+    pantsRoughness: 0.68,
+    extras: {
+      propSet: 'sultan_festival',
+      trenchTails: true,
+      collarColor: '#f6c438',
+      gloveColor: '#b81a24',
+      knuckleRings: true,
+      gearKeys: ['LongSleeves', 'JacketCollar', 'CoatTails', 'Gloves', 'KnuckleRings'],
     },
   },
   // ---------- EXCLUSIVE MYTHIC VIP COSTUMES (Saweria Rp 30.000 • Cosmetic Only!) ----------
