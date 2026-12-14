@@ -120,7 +120,7 @@ export class StreetCrowd {
       {
         x: -7.15, y: 0.2, z: 6.95, phase: 1.4, heightScale: 1.04, buildScale: 1.05,
         personality: 'fist_pump', shirtColor: '#4a3123', accentColor: '#c4965a', pattern: 'batik',
-        pantsColor: '#222120', skinColor: '#b98562', hairStyle: 'curly', hairColor: '#161514',
+        pantsColor: '#222120', skinColor: '#b98562', hairStyle: 'pompadour', hairColor: '#161514',
       },
       // 5: North center-right
       {
@@ -132,7 +132,7 @@ export class StreetCrowd {
       {
         x: 1.15, y: 0.2, z: 6.85, phase: 2.1, heightScale: 0.99, buildScale: 0.99,
         personality: 'record_phone', shirtColor: '#dcd7cc', accentColor: '#263344', pattern: 'cotton',
-        pantsColor: '#232732', skinColor: '#c3906b', hairStyle: 'curly', hairColor: '#191716',
+        pantsColor: '#232732', skinColor: '#c3906b', hairStyle: 'comma', hairColor: '#191716',
       },
       // 7: West left-back arc
       {
@@ -162,13 +162,13 @@ export class StreetCrowd {
       {
         x: 3.35, y: 0, z: 2.65, phase: 2.9, heightScale: 1.02, buildScale: 1.03,
         personality: 'cheer', shirtColor: '#253952', accentColor: '#e9e4d9', pattern: 'cotton',
-        pantsColor: '#1d2027', skinColor: '#e6c1a2', hairStyle: 'ponytail', hairColor: '#1a1816',
+        pantsColor: '#1d2027', skinColor: '#e6c1a2', hairStyle: 'wolfcut', hairColor: '#1a1816',
       },
       // 12: North center filming
       {
         x: -0.45, y: 0.2, z: -3.28, phase: 0.8, heightScale: 0.99, buildScale: 0.98,
         personality: 'record_phone', shirtColor: '#d97a32', accentColor: '#1c1f26', pattern: 'cotton',
-        pantsColor: '#222630', skinColor: '#c89570', hairStyle: 'spiky', hairColor: '#171513',
+        pantsColor: '#222630', skinColor: '#c89570', hairStyle: 'mullet', hairColor: '#171513',
       },
       // 13: South Pos Ronda hanging out right by the wooden hut!
       {
@@ -202,7 +202,7 @@ export class StreetCrowd {
       {
         x: -1.4, y: 0.2, z: 7.18, phase: 2.5, heightScale: 0.97, buildScale: 0.96,
         personality: 'clap', shirtColor: '#2b4059', accentColor: '#d9a44e', pattern: 'denim',
-        pantsColor: '#1e2128', skinColor: '#f0d2bc', hairStyle: 'curly', hairColor: '#4b3121',
+        pantsColor: '#1e2128', skinColor: '#f0d2bc', hairStyle: 'undercut', hairColor: '#4b3121',
       },
       // 18: North left-mid
       {
@@ -214,7 +214,7 @@ export class StreetCrowd {
       {
         x: 4.55, y: 0.2, z: 6.95, phase: 1.8, heightScale: 1.02, buildScale: 1.02,
         personality: 'hype_lean', shirtColor: '#7a2b34', accentColor: '#f0e7d8', pattern: 'cotton',
-        pantsColor: '#21242c', skinColor: '#5b3724', hairStyle: 'locs', hairColor: '#121317',
+        pantsColor: '#21242c', skinColor: '#5b3724', hairStyle: 'cornrows', hairColor: '#121317',
       },
       // 20: North far-right
       {
@@ -227,7 +227,7 @@ export class StreetCrowd {
       {
         x: -3.72, y: 0, z: 0.28, phase: 2.4, heightScale: 0.95, buildScale: 0.95,
         personality: 'record_phone', shirtColor: '#4a3123', accentColor: '#c4965a', pattern: 'batik',
-        pantsColor: '#23262e', skinColor: '#f3d7c2', hairStyle: 'spiky', hairColor: '#241812',
+        pantsColor: '#23262e', skinColor: '#f3d7c2', hairStyle: 'samurai_bun', hairColor: '#241812',
       },
     ];
 
