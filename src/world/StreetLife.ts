@@ -2,6 +2,11 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TimeOfDay } from '../data/stages';
 import { attachInkOutline, createToonMaterial } from './toon';
+import {
+  createIndonesianCar,
+  createMotorMatic,
+  type AnimatedVehicleHandle,
+} from './StreetVehicles';
 
 function prepGeo(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const out = g.index ? g.toNonIndexed() : g;
@@ -84,16 +89,6 @@ function createStandSignTexture(
   return tex;
 }
 
-interface PassingScooter {
-  group: THREE.Group;
-  dir: 1 | -1;
-  laneZ: number;
-  speed: number;
-  x: number;
-  phase: number;
-  headlight: THREE.Mesh;
-}
-
 interface StreetBird {
   group: THREE.Group;
   wingL: THREE.Mesh;
@@ -118,21 +113,23 @@ interface StreetBird {
 export class StreetLife {
   public readonly group = new THREE.Group();
 
-  private readonly scooters: PassingScooter[] = [];
+  private readonly vehicles: AnimatedVehicleHandle[] = [];
   private readonly birds: StreetBird[] = [];
   private readonly swayLines: { group: THREE.Group; phase: number }[] = [];
   private readonly nightBulbMat: THREE.MeshBasicMaterial;
   private readonly headlightMat: THREE.MeshBasicMaterial;
+  private readonly taillightMat: THREE.MeshBasicMaterial;
   private elapsed = 0;
 
   constructor() {
     this.nightBulbMat = new THREE.MeshBasicMaterial({ color: 0xffe49c });
     this.headlightMat = new THREE.MeshBasicMaterial({ color: 0xfff5d6 });
+    this.taillightMat = new THREE.MeshBasicMaterial({ color: 0xff2b2b });
 
     this.buildStaticSouthAndStreetProps();
     this.buildStandingBoards();
     this.buildOverheadPennantsAndLights();
-    this.buildPassingScooters();
+    this.buildPassingTraffic();
     this.buildCirclingBirds();
   }
 
@@ -235,12 +232,12 @@ export class StreetLife {
     addWaterGallon(-6.12, 0.2, 7.65);
     addWaterGallon(-6.28, 0.2, 7.32);
 
-    // ---- 3. PARKED MOTOR MATIC LINEUP OUTSIDE WARNET 24 JAM & COUNTER PULSA (z = 6.0, y = 0) ----
-    addParkedScooter(redPlasticGeos, -2.9, 0, 5.95, 2.45);
-    addParkedScooter(bluePlasticGeos, -1.85, 0, 5.98, 2.52);
-    addParkedScooter(whiteAccentGeos, -0.75, 0, 6.02, 2.42);
-    addParkedScooter(redPlasticGeos, 4.95, 0, 5.95, -2.55);
-    addParkedScooter(greenBinGeos, 6.05, 0, 5.95, -2.42); // Ojol parked bike!
+    // ---- 3. PARKED MOTOR MATIC LINEUP OUTSIDE WARNET 24 JAM & COUNTER PULSA (z = 6.12, y = 0) ----
+    addParkedScooter(redPlasticGeos, -2.9, 0, 6.12, 2.45);
+    addParkedScooter(bluePlasticGeos, -1.85, 0, 6.14, 2.52);
+    addParkedScooter(whiteAccentGeos, -0.75, 0, 6.16, 2.42);
+    addParkedScooter(redPlasticGeos, 4.95, 0, 6.12, -2.55);
+    addParkedScooter(greenBinGeos, 6.05, 0, 6.12, -2.42); // Ojol parked bike!
     // One more parked scooter on far west north curb near crosswalk
     addParkedScooter(bluePlasticGeos, -9.2, 0, -1.8, 0.62);
 
@@ -366,94 +363,97 @@ export class StreetLife {
     }
   }
 
-  private buildPassingScooters(): void {
-    const configs: {
-      dir: 1 | -1;
-      laneZ: number;
-      speed: number;
-      startX: number;
-      bodyColor: number;
-      jacketColor: number;
-      helmetColor: number;
-    }[] = [
-      // Ojol rider cruising along far south lane!
-      {
-        dir: 1,
-        laneZ: 4.15,
-        speed: 4.6,
-        startX: -14,
-        bodyColor: 0x1b2028,
-        jacketColor: 0x009c1a,
-        helmetColor: 0x00aa13,
-      },
-      // Red street scooter cruising opposite direction!
-      {
-        dir: -1,
-        laneZ: 4.95,
-        speed: 5.2,
-        startX: 15,
-        bodyColor: 0xc93530,
-        jacketColor: 0x2b4059,
-        helmetColor: 0x1c1f26,
-      },
-    ];
+  private buildPassingTraffic(): void {
+    // Lane 1 (+X, z = 3.18): Ojol Motor Matic + Silver Indonesian MPV (spaced 21m apart, same speed -> zero collision!)
+    const ojol = createMotorMatic({
+      bodyColor: 0x1b2028,
+      accentColor: 0x00b82e,
+      jacketColor: 0x009e1e,
+      helmetColor: 0x00aa15,
+      isOjol: true,
+      headlightMat: this.headlightMat,
+      taillightMat: this.taillightMat,
+    });
+    ojol.group.rotation.y = Math.PI / 2;
+    ojol.group.position.set(-14, 0, 3.18);
+    this.group.add(ojol.group);
+    this.vehicles.push({
+      group: ojol.group,
+      wheels: ojol.wheels,
+      dir: 1,
+      laneZ: 3.18,
+      speed: 4.8,
+      x: -14,
+      phase: 0.4,
+      wheelRadius: 0.25,
+      bounceAmp: 0.015,
+    });
 
-    for (let i = 0; i < configs.length; i++) {
-      const cfg = configs[i];
-      const g = new THREE.Group();
+    const mpv = createIndonesianCar({
+      bodyColor: 0xd8dee6,
+      style: 'mpv',
+      headlightMat: this.headlightMat,
+      taillightMat: this.taillightMat,
+    });
+    mpv.group.rotation.y = Math.PI / 2;
+    mpv.group.position.set(7.5, 0, 3.18);
+    this.group.add(mpv.group);
+    this.vehicles.push({
+      group: mpv.group,
+      wheels: mpv.wheels,
+      dir: 1,
+      laneZ: 3.18,
+      speed: 4.8,
+      x: 7.5,
+      phase: 1.9,
+      wheelRadius: 0.29,
+      bounceAmp: 0.008,
+    });
 
-      const bodyGeos = [
-        boxAt(0.42, 0.42, 0.78, 0, 0.54, -0.3),
-        boxAt(0.4, 0.6, 0.24, 0, 0.64, 0.44, 0, -0.18, 0),
-      ];
-      const darkGeos = [
-        cylAt(0.24, 0.24, 0.12, 10, 0, 0.24, 0.54, 0, 0, Math.PI / 2),
-        cylAt(0.24, 0.24, 0.12, 10, 0, 0.24, -0.54, 0, 0, Math.PI / 2),
-        boxAt(0.38, 0.1, 0.55, 0, 0.32, 0.08),
-        boxAt(0.36, 0.12, 0.68, 0, 0.78, -0.26),
-        boxAt(0.68, 0.06, 0.08, 0, 0.98, 0.4),
-        // Rider pants & boots
-        boxAt(0.34, 0.48, 0.34, 0, 0.78, -0.05),
-      ];
-      const riderJacketGeos = [
-        boxAt(0.42, 0.52, 0.28, 0, 1.18, -0.18, 0, 0.18, 0),
-        boxAt(0.14, 0.14, 0.56, -0.25, 1.12, 0.14, 0, 0.22, 0),
-        boxAt(0.14, 0.14, 0.56, 0.25, 1.12, 0.14, 0, 0.22, 0),
-      ];
-      const helmetGeo = prepGeo(new THREE.SphereGeometry(0.17, 10, 8));
-      helmetGeo.translate(0, 1.56, -0.12);
+    // Lane 2 (-X, z = 4.78): Red Street Motor Matic + Iconic Blue Indonesian Angkot!
+    const redBike = createMotorMatic({
+      bodyColor: 0xc93530,
+      accentColor: 0xf4efe4,
+      jacketColor: 0x263b56,
+      helmetColor: 0x1b1e26,
+      headlightMat: this.headlightMat,
+      taillightMat: this.taillightMat,
+    });
+    redBike.group.rotation.y = -Math.PI / 2;
+    redBike.group.position.set(15, 0, 4.78);
+    this.group.add(redBike.group);
+    this.vehicles.push({
+      group: redBike.group,
+      wheels: redBike.wheels,
+      dir: -1,
+      laneZ: 4.78,
+      speed: 5.2,
+      x: 15,
+      phase: 2.7,
+      wheelRadius: 0.25,
+      bounceAmp: 0.015,
+    });
 
-      const addPart = (geos: THREE.BufferGeometry[], col: number) => {
-        const m = mergeGeometries(geos, false);
-        for (const x of geos) x.dispose();
-        if (!m) return;
-        const mesh = new THREE.Mesh(m, createToonMaterial({ color: col }));
-        attachInkOutline(mesh, 0.014, 0x0d0e12);
-        g.add(mesh);
-      };
-
-      addPart(bodyGeos, cfg.bodyColor);
-      addPart(darkGeos, 0x191b22);
-      addPart(riderJacketGeos, cfg.jacketColor);
-      addPart([helmetGeo], cfg.helmetColor);
-
-      const headlight = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.08), this.headlightMat);
-      headlight.position.set(0, 0.94, 0.52);
-      g.add(headlight);
-
-      g.rotation.y = cfg.dir === 1 ? Math.PI / 2 : -Math.PI / 2;
-      g.position.set(cfg.startX, 0, cfg.laneZ);
-      this.group.add(g);
-      this.scooters.push({
-        group: g,
-        dir: cfg.dir,
-        laneZ: cfg.laneZ,
-        speed: cfg.speed,
-        x: cfg.startX,
-        phase: i * 2.5,
-        headlight,
-      });
-    }
+    const angkot = createIndonesianCar({
+      bodyColor: 0x1d78c2,
+      style: 'angkot',
+      headlightMat: this.headlightMat,
+      taillightMat: this.taillightMat,
+    });
+    angkot.group.rotation.y = -Math.PI / 2;
+    angkot.group.position.set(-6.5, 0, 4.78);
+    this.group.add(angkot.group);
+    this.vehicles.push({
+      group: angkot.group,
+      wheels: angkot.wheels,
+      dir: -1,
+      laneZ: 4.78,
+      speed: 5.2,
+      x: -6.5,
+      phase: 4.1,
+      wheelRadius: 0.29,
+      bounceAmp: 0.01,
+    });
   }
 
   private buildCirclingBirds(): void {
@@ -489,12 +489,15 @@ export class StreetLife {
     if (mode === 'night') {
       this.nightBulbMat.color.setHex(0xffdf82);
       this.headlightMat.color.setHex(0xfff5c8);
+      this.taillightMat.color.setHex(0xff3030);
     } else if (mode === 'dusk') {
       this.nightBulbMat.color.setHex(0xffc966);
       this.headlightMat.color.setHex(0xffe8b0);
+      this.taillightMat.color.setHex(0xf22828);
     } else {
       this.nightBulbMat.color.setHex(0xd8d3c8);
-      this.headlightMat.color.setHex(0xd6dee6);
+      this.headlightMat.color.setHex(0xe8eff5);
+      this.taillightMat.color.setHex(0xb82222);
     }
   }
 
@@ -506,13 +509,18 @@ export class StreetLife {
       s.group.rotation.z = Math.sin(this.elapsed * 1.85 + s.phase) * 0.032;
     }
 
-    // Passing scooters cruising along the far street lane
-    for (const sc of this.scooters) {
-      sc.x += sc.dir * sc.speed * dt;
-      if (sc.dir === 1 && sc.x > 21) sc.x = -21;
-      else if (sc.dir === -1 && sc.x < -21) sc.x = 21;
-      sc.group.position.x = sc.x;
-      sc.group.position.y = Math.abs(Math.sin(this.elapsed * 16 + sc.phase)) * 0.018;
+    // Passing motorcycles & Indonesian cars cruising smoothly with true spinning wheels!
+    for (const v of this.vehicles) {
+      const dist = v.speed * dt;
+      v.x += v.dir * dist;
+      if (v.dir === 1 && v.x > 22) v.x = -22;
+      else if (v.dir === -1 && v.x < -22) v.x = 22;
+      v.group.position.x = v.x;
+      v.group.position.y = Math.abs(Math.sin(this.elapsed * 16 + v.phase)) * v.bounceAmp;
+      const wheelSpin = dist / v.wheelRadius;
+      for (const w of v.wheels) {
+        w.rotation.x += wheelSpin;
+      }
     }
 
     // Street pigeons circling overhead

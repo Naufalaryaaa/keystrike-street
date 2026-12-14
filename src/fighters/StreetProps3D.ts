@@ -398,6 +398,8 @@ function buildCatOyenHead(): THREE.Group {
       sphere(0.165, 0, 0.132, 0.008, 1.12, 0.96, 1.05, 14, 10),
       cone(0.068, 0.145, -0.118, 0.285, 0.01, 0.05, 0, 0.34, 6),
       cone(0.068, 0.145, 0.118, 0.285, 0.01, 0.05, 0, -0.34, 6),
+      // Plush orange mascot neck sleeve sealing seamlessly down into red collar (zero human neck!)
+      cyl(0.098, 0.106, 0.105, 0, -0.025, 0.0, 0.04, 0, 0, 14),
     ],
     orangeMat,
     0.0075
@@ -957,12 +959,19 @@ function buildCleanChestProp(propSet: StreetPropSetId): THREE.Group {
     bowlSet.add(mallet);
     g.add(bowlSet);
   } else if (propSet === 'cat_oyen') {
-    // Cute red collar + gleaming golden jingle bell clearing upper chest cleanly!
+    // Plush orange fur collar seal + cute red collar + gleaming golden jingle bell (zero bare neck!)
+    const orangeMat = createToonMaterial({ color: 0xf28524 });
     const redMat = createToonMaterial({ color: 0xd92626 });
     const goldMat = createToonMaterial({ color: 0xf7c93e });
     addMerged(
       g,
-      [cyl(0.104, 0.11, 0.03, 0, 0.205, 0.008, 0.08, 0, 0, 14)],
+      [cyl(0.096, 0.114, 0.072, 0, 0.218, 0.004, 0.06, 0, 0, 14)],
+      orangeMat,
+      0.0048
+    );
+    addMerged(
+      g,
+      [cyl(0.106, 0.112, 0.032, 0, 0.205, 0.008, 0.08, 0, 0, 14)],
       redMat,
       0.0048
     );

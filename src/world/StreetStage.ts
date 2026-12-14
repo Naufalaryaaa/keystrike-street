@@ -1,23 +1,15 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ArenaId, TimeOfDay, WeatherMode } from '../data/stages';
 import {
   createAsphaltTexture,
-  createShopSignTexture,
   createSidewalkTexture,
 } from './textures';
-import { attachInkOutline, createToonMaterial } from './toon';
+import { createToonMaterial } from './toon';
 import { StreetCrowd } from './StreetCrowd';
 import { StreetLife } from './StreetLife';
+import { StreetRukoEnv, type RukoShutterHandle } from './StreetRukoEnv';
 import { PasarMalamEnv } from './PasarMalamEnv';
-
-interface ShutterHandle {
-  obj: THREE.Object3D;
-  baseZ: number;
-  x: number;
-  rattleEnergy: number;
-}
 
 function bakeBox(
   w: number,
@@ -52,13 +44,14 @@ export class StreetStage {
   private readonly wetOnlyMeshes: THREE.Object3D[] = [];
   private readonly shopSignMats: THREE.MeshBasicMaterial[] = [];
 
-  private readonly shutters: ShutterHandle[] = [];
+  private readonly shutters: RukoShutterHandle[] = [];
 
   private readonly rippleRings: { mesh: THREE.Mesh; age: number; maxAge: number; active: boolean }[] = [];
   private rippleCursor = 0;
 
   private readonly crowd: StreetCrowd;
   private readonly life: StreetLife;
+  private readonly rukoEnv: StreetRukoEnv;
   private readonly gangGroup = new THREE.Group();
   private readonly pasarMalam: PasarMalamEnv;
 
@@ -139,7 +132,11 @@ export class StreetStage {
 
     this.group.add(this.gangGroup);
     this.buildRoadAndCurbs();
-    this.buildShopSignsAndLampCones();
+    this.buildLampCones();
+    this.rukoEnv = new StreetRukoEnv(this.warmGlowMat);
+    this.gangGroup.add(this.rukoEnv.group);
+    this.shutters.push(...this.rukoEnv.shutters);
+    this.shopSignMats.push(...this.rukoEnv.signMats);
     this.buildRippleRings();
     this.crowd = new StreetCrowd();
     this.group.add(this.crowd.group);
@@ -148,7 +145,6 @@ export class StreetStage {
     this.pasarMalam = new PasarMalamEnv();
     this.pasarMalam.group.visible = false;
     this.group.add(this.pasarMalam.group);
-    void this.loadBlenderEnvironment();
 
     this.scene.add(this.group);
     this.setTimeOfDay('day');
@@ -166,72 +162,21 @@ export class StreetStage {
     }
   }
 
-  /**
-   * Loads our sculpted Blender 5.3.1 Indonesian street environment (street_env.glb, 468 KB):
-   * 5 multi-story ruko with kaki lima arcade, AC condensers, laundry line, 2 motor matic scooters,
-   * gerobak kaki lima + kursi bakso, sedan, PLN utility poles + coiled cables & rattling shutters.
-   */
-  private async loadBlenderEnvironment(): Promise<void> {
-    try {
-      const loader = new GLTFLoader();
-      const gltf = await loader.loadAsync('/models/street_env.glb');
-      const envRoot = gltf.scene;
-
-      const outlineSkip = new Set([
-        'Env_Skyline',
-        'Env_GlassDark',
-        'Env_WarmGlow',
-        'Env_White',
-        'Env_Rubber',
-        'Env_RustMetal',
-        'Env_LaundryA',
-        'Env_LaundryB',
-      ]);
-
-      // Collect meshes FIRST so attachInkOutline never mutates children during traverse()!
-      const meshes: THREE.Mesh[] = [];
-      envRoot.traverse((node) => {
-        if (node.name.startsWith('Shutter_')) {
-          this.shutters.push({
-            obj: node,
-            baseZ: node.position.z,
-            x: node.position.x,
-            rattleEnergy: 0,
-          });
-        }
-        if (node instanceof THREE.Mesh) {
-          meshes.push(node);
-        }
-      });
-
-      for (const node of meshes) {
-        const origMat = Array.isArray(node.material) ? node.material[0] : node.material;
-        const mName = origMat?.name ?? '';
-
-        if (mName === 'Env_WarmGlow') {
-          node.material = this.warmGlowMat;
-        } else if (mName === 'Env_GlassDark') {
-          node.material = new THREE.MeshBasicMaterial({ color: 0x1c2432 });
-        } else {
-          const baseColor =
-            origMat && 'color' in origMat && origMat.color instanceof THREE.Color
-              ? origMat.color.clone()
-              : new THREE.Color(0x9a968e);
-          node.material = createToonMaterial({ color: baseColor });
-        }
-
-        node.receiveShadow = true;
-        node.castShadow = false;
-
-        if (!outlineSkip.has(mName)) {
-          const thickness = mName.startsWith('Env_Wall') || mName === 'Env_Concrete' ? 0.02 : 0.014;
-          attachInkOutline(node, thickness, 0x0d0e12);
-        }
-      }
-
-      this.gangGroup.add(envRoot);
-    } catch (err) {
-      console.error('Failed to load Blender street_env.glb:', err);
+  private buildLampCones(): void {
+    // Night streetlamp volumetric cones aligned to PLN streetlamp cobra hoods
+    const coneMat = new THREE.MeshBasicMaterial({
+      color: 0xffc66e,
+      transparent: true,
+      opacity: 0.09,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+    });
+    for (const lampX of [-6.35, 6.35]) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(3.2, 6.9, 12, 1, true), coneMat);
+      cone.position.set(lampX, 3.55, -1.16);
+      this.nightOnlyMeshes.push(cone);
+      this.gangGroup.add(cone);
     }
   }
 
@@ -333,64 +278,7 @@ export class StreetStage {
     }
   }
 
-  private buildShopSignsAndLampCones(): void {
-    const signConfigs = [
-      { t: 'WARUNG KOPI 24H', s: 'KOPI TUBRUK • MIE REBUS', bg: '#193024', txt: '#f5ebd3', acc: '#e8a838' },
-      { t: 'BENGKEL MOTOR', s: 'SERVIS • TAMBAL BAN', bg: '#381e1c', txt: '#f5efe6', acc: '#e24a3b' },
-      { t: 'TOKO KELONTONG', s: 'SEMBAKO & MINUMAN', bg: '#1c2b40', txt: '#f6f3ec', acc: '#efb23d' },
-      { t: 'FOTOCOPY & ATK', s: 'PRINT • JILID • LAMINATING', bg: '#2c2924', txt: '#efe9da', acc: '#63b4cc' },
-      { t: 'BAKMI MALAM', s: 'BUKA 17.00 - 02.00', bg: '#381e18', txt: '#faecd6', acc: '#e88238' },
-    ];
-    const signGeo = new THREE.BoxGeometry(3.85, 0.88, 0.14);
-    for (let i = 0; i < 5; i++) {
-      const bx = -10.8 + i * 5.4;
-      const sc = signConfigs[i];
-      const mat = new THREE.MeshBasicMaterial({
-        map: createShopSignTexture(sc.t, sc.s, sc.bg, sc.txt, sc.acc),
-      });
-      this.shopSignMats.push(mat);
-      const mesh = new THREE.Mesh(signGeo, mat);
-      mesh.position.set(bx, 3.88, -3.98);
-      this.gangGroup.add(mesh);
-    }
-
-    // Opposite-side Indonesian shop signboards (visible when orbiting 360° in KO Replay / Photo Mode!)
-    const oppSigns = [
-      { t: 'WARTEG BAHARI', s: 'NASI RAMES • ES TEH', bg: '#1e3528', txt: '#f5ebd3', acc: '#e8a838' },
-      { t: 'WARNET 24 JAM', s: 'GAME ONLINE • PRINT', bg: '#1c2640', txt: '#f4f2ec', acc: '#5bc0eb' },
-      { t: 'PANGKAS RAMBUT', s: 'GAYA PRIA • RAPI', bg: '#381e1c', txt: '#f6f0e4', acc: '#e24a3b' },
-      { t: 'COUNTER PULSA', s: 'PAKET DATA • SERVIS HP', bg: '#2c2538', txt: '#f4f0e8', acc: '#f0b83a' },
-      { t: 'WARKOP SEBERANG', s: 'INDOMIE • KOPI SUSU', bg: '#2b241c', txt: '#f7ead6', acc: '#e88238' },
-    ];
-    for (let i = 0; i < oppSigns.length; i++) {
-      const bx = -8.1 + i * 5.4;
-      const sc = oppSigns[i];
-      const mat = new THREE.MeshBasicMaterial({
-        map: createShopSignTexture(sc.t, sc.s, sc.bg, sc.txt, sc.acc),
-      });
-      this.shopSignMats.push(mat);
-      const mesh = new THREE.Mesh(signGeo, mat);
-      mesh.position.set(bx, 3.88, 8.38);
-      mesh.rotation.y = Math.PI;
-      this.gangGroup.add(mesh);
-    }
-
-    // Night streetlamp volumetric cones aligned to Blender PLN streetlamp hoods
-    const coneMat = new THREE.MeshBasicMaterial({
-      color: 0xffc66e,
-      transparent: true,
-      opacity: 0.09,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-    });
-    for (const lampX of [-6.35, 6.35]) {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(3.2, 6.9, 12, 1, true), coneMat);
-      cone.position.set(lampX, 3.55, -2.52);
-      this.nightOnlyMeshes.push(cone);
-      this.gangGroup.add(cone);
-    }
-  }
+    // Build lamp cones separately (signs live directly on bespoke StreetRukoEnv buildings!)
 
   private buildRippleRings(): void {
     const ringGeo = new THREE.RingGeometry(0.18, 0.25, 16);
@@ -433,6 +321,7 @@ export class StreetStage {
 
   public setTimeOfDay(mode: TimeOfDay): void {
     this.currentTimeOfDay = mode;
+    this.rukoEnv.setTimeOfDay(mode);
     this.life.setTimeOfDay(mode);
     this.pasarMalam.setTimeOfDay(mode);
     this.applyAtmosphere();
@@ -572,6 +461,7 @@ export class StreetStage {
     if (this.currentArena === 'pasar-malam') {
       this.pasarMalam.update(dt);
     } else {
+      this.rukoEnv.update(dt);
       this.life.update(dt);
     }
 

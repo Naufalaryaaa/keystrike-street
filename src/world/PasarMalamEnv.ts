@@ -3,6 +3,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { TimeOfDay } from '../data/stages';
 import { createShopSignTexture } from './textures';
 import { attachInkOutline, createToonMaterial } from './toon';
+import {
+  createIndonesianBajaj,
+  createMotorMatic,
+  createOdongOdong,
+  type AnimatedVehicleHandle,
+} from './StreetVehicles';
 
 function prepGeo(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const out = g.index ? g.toNonIndexed() : g;
@@ -123,15 +129,6 @@ interface SteamPuff {
   driftX: number;
 }
 
-interface PassingFestivalCart {
-  group: THREE.Group;
-  dir: 1 | -1;
-  laneZ: number;
-  speed: number;
-  x: number;
-  phase: number;
-}
-
 interface ConfettiMote {
   mesh: THREE.Mesh;
   baseX: number;
@@ -160,6 +157,7 @@ export class PasarMalamEnv {
   private readonly wheelBulbMat: THREE.MeshBasicMaterial;
   private readonly neonCyanMat: THREE.MeshBasicMaterial;
   private readonly neonPinkMat: THREE.MeshBasicMaterial;
+  private readonly taillightMat: THREE.MeshBasicMaterial;
   private readonly stallSignMats: THREE.MeshBasicMaterial[] = [];
   private readonly nightGlowMeshes: THREE.Object3D[] = [];
 
@@ -168,7 +166,7 @@ export class PasarMalamEnv {
   private readonly swayLines: { group: THREE.Group; phase: number }[] = [];
   private readonly balloons: FloatingBalloon[] = [];
   private readonly steamPuffs: SteamPuff[] = [];
-  private readonly vehicles: PassingFestivalCart[] = [];
+  private readonly vehicles: AnimatedVehicleHandle[] = [];
   private readonly confetti: ConfettiMote[] = [];
   private tubeManParts: { torso: THREE.Group; armL: THREE.Mesh; armR: THREE.Mesh }[] = [];
 
@@ -184,6 +182,7 @@ export class PasarMalamEnv {
     this.wheelBulbMat = new THREE.MeshBasicMaterial({ color: 0xffe88c });
     this.neonCyanMat = new THREE.MeshBasicMaterial({ color: 0x3ef2ff });
     this.neonPinkMat = new THREE.MeshBasicMaterial({ color: 0xff4da6 });
+    this.taillightMat = new THREE.MeshBasicMaterial({ color: 0xff2b2b });
 
     this.buildPlazaFloorAndRing();
     this.buildFestivalStalls();
@@ -281,117 +280,386 @@ export class PasarMalamEnv {
     this.group.add(swMesh);
   }
 
+  /**
+   * 9 Bespoke Authentic Indonesian Pasar Malam Booths (ZERO generic template boxes!):
+   * - Sate Madura Boat-Prow Cart, Bakso Urat Blue Tenda Push-Cart, Martabak Teflon Counter,
+   *   Es Campur Tropical Aquarium Bar, Lempar Gelang Ring-Toss Carnival,
+   *   Takoyaki Yatai with Noren, Kerak Telor Betawi Pikulan & Ondel-Ondel,
+   *   Boneka Capit 3-Unit 3D Claw Machine Arcade, Kopi Keliling Street Barista Trike!
+   */
   private buildFestivalStalls(): void {
     const woodGeos: THREE.BufferGeometry[] = [];
-    const metalGeos: THREE.BufferGeometry[] = [];
-    const redCanopyGeos: THREE.BufferGeometry[] = [];
-    const goldCanopyGeos: THREE.BufferGeometry[] = [];
-    const blueCanopyGeos: THREE.BufferGeometry[] = [];
-    const whiteStripeGeos: THREE.BufferGeometry[] = [];
+    const darkMetalGeos: THREE.BufferGeometry[] = [];
+    const silverMetalGeos: THREE.BufferGeometry[] = [];
+    const redGeos: THREE.BufferGeometry[] = [];
+    const goldGeos: THREE.BufferGeometry[] = [];
+    const blueGeos: THREE.BufferGeometry[] = [];
+    const greenGeos: THREE.BufferGeometry[] = [];
+    const pinkGeos: THREE.BufferGeometry[] = [];
+    const creamGeos: THREE.BufferGeometry[] = [];
     const glassGeos: THREE.BufferGeometry[] = [];
-    const lanternAccGeos: THREE.BufferGeometry[] = [];
+    const lanternRedGeos: THREE.BufferGeometry[] = [];
+    const warmBulbGeos: THREE.BufferGeometry[] = [];
+    const neonPinkGeos: THREE.BufferGeometry[] = [];
+    const neonCyanGeos: THREE.BufferGeometry[] = [];
 
-    const addStall = (
-      x: number,
-      z: number,
-      facingSign: 1 | -1,
-      canopyColor: 'red' | 'gold' | 'blue'
-    ) => {
-      const canopyBucket =
-        canopyColor === 'red'
-          ? redCanopyGeos
-          : canopyColor === 'gold'
-            ? goldCanopyGeos
-            : blueCanopyGeos;
-      const y = 0.2;
-      // 4 sturdy corner poles
-      for (const sx of [-1.75, 1.75]) {
-        for (const sz of [-1.05, 1.05]) {
-          metalGeos.push(cylAt(0.05, 0.05, 3.05, 6, x + sx, y + 1.52, z + sz));
+    const y = 0.2;
+
+    const addFramePoles = (x: number, z: number, h = 3.05, hw = 1.78, hd = 1.05) => {
+      for (const sx of [-hw, hw]) {
+        for (const sz of [-hd, hd]) {
+          darkMetalGeos.push(cylAt(0.048, 0.048, h, 6, x + sx, y + h * 0.5, z + sz));
         }
       }
-      // Wooden counter front + side skirt + worktop
-      woodGeos.push(boxAt(3.4, 1.02, 0.85, x, y + 0.51, z + facingSign * 0.58));
-      whiteStripeGeos.push(boxAt(3.52, 0.09, 0.96, x, y + 1.05, z + facingSign * 0.58));
-      // Back wall backdrop
-      woodGeos.push(boxAt(3.55, 2.75, 0.16, x, y + 1.38, z - facingSign * 1.02));
-      // Glass food display cabinet (etalase gerobak!)
-      glassGeos.push(boxAt(1.25, 0.72, 0.52, x - 0.75, y + 1.46, z + facingSign * 0.56));
-      metalGeos.push(boxAt(1.3, 0.06, 0.56, x - 0.75, y + 1.84, z + facingSign * 0.56));
-      // Steaming metal pot / wok on right side of counter
-      metalGeos.push(cylAt(0.28, 0.24, 0.36, 10, x + 0.85, y + 1.28, z + facingSign * 0.56));
-      // Condiment bottles & snack jars
-      redCanopyGeos.push(cylAt(0.05, 0.05, 0.22, 6, x + 0.15, y + 1.2, z + facingSign * 0.62));
-      goldCanopyGeos.push(cylAt(0.05, 0.05, 0.22, 6, x + 0.32, y + 1.2, z + facingSign * 0.62));
-
-      // Striped slanted tent canopy (alternating color & cream stripes!)
-      const stripeCount = 7;
-      const totalW = 3.92;
-      const sw = totalW / stripeCount;
-      for (let i = 0; i < stripeCount; i++) {
-        const sx = x - totalW / 2 + sw * (i + 0.5);
-        const target = i % 2 === 0 ? canopyBucket : whiteStripeGeos;
-        // Main roof slope
-        target.push(boxAt(sw - 0.01, 0.14, 2.55, sx, y + 3.12, z, 0, facingSign * 0.16, 0));
-        // Scalloped front valance drop
-        target.push(boxAt(sw - 0.02, 0.36, 0.08, sx, y + 2.76, z + facingSign * 1.22));
-      }
-
-      // Plastic street stools in front of stall
-      for (const stX of [-1.05, 0.0, 1.05]) {
-        const stoolBucket = canopyColor === 'blue' ? redCanopyGeos : blueCanopyGeos;
-        stoolBucket.push(boxAt(0.36, 0.06, 0.36, x + stX, y + 0.44, z + facingSign * 1.48));
-        metalGeos.push(boxAt(0.04, 0.44, 0.04, x + stX - 0.12, y + 0.22, z + facingSign * 1.48 - 0.12));
-        metalGeos.push(boxAt(0.04, 0.44, 0.04, x + stX + 0.12, y + 0.22, z + facingSign * 1.48 + 0.12));
-      }
-
-      // Hanging glowing stall lantern pair
-      lanternAccGeos.push(sphereAt(0.14, x - 1.35, y + 2.42, z + facingSign * 1.12, 1.0, 1.25, 1.0, 8, 6));
-      lanternAccGeos.push(sphereAt(0.14, x + 1.35, y + 2.42, z + facingSign * 1.12, 1.0, 1.25, 1.0, 8, 6));
     };
 
-    const northStalls: { x: number; c: 'red' | 'gold' | 'blue'; t: string; s: string; bg: string; acc: string }[] = [
-      { x: -10.4, c: 'red', t: 'SATE MADURA', s: 'BUMBU KACANG • LONTONG', bg: '#381515', acc: '#f4c438' },
-      { x: -5.2, c: 'gold', t: 'BAKSO URAT BOSS', s: 'MIE AYAM • SAMBEL RAWIT', bg: '#212c1d', acc: '#f2b329' },
-      { x: 0.0, c: 'blue', t: 'MARTABAK SULTAN', s: 'COKLAT KEJU • PANDAN', bg: '#162542', acc: '#4ce8ff' },
-      { x: 5.2, c: 'red', t: 'ES CAMPUR SEGAR', s: 'DURIAN • ALPUKAT KOCOK', bg: '#3b1930', acc: '#ff70b8' },
-      { x: 10.4, c: 'gold', t: 'LEMPAR GELANG', s: 'HADIAH BONEKA & SNACK', bg: '#2c1e38', acc: '#f4c438' },
-    ];
+    const addStool = (bucket: THREE.BufferGeometry[], x: number, z: number) => {
+      bucket.push(boxAt(0.36, 0.06, 0.36, x, y + 0.44, z));
+      darkMetalGeos.push(boxAt(0.04, 0.44, 0.04, x - 0.12, y + 0.22, z - 0.12));
+      darkMetalGeos.push(boxAt(0.04, 0.44, 0.04, x + 0.12, y + 0.22, z + 0.12));
+    };
 
-    const southStalls: { x: number; c: 'red' | 'gold' | 'blue'; t: string; s: string; bg: string; acc: string }[] = [
-      { x: -8.6, c: 'blue', t: 'TAKOYAKI & CILOK', s: 'SAUS PEDAS • MAYO', bg: '#182b3b', acc: '#f2b329' },
-      { x: -3.4, c: 'red', t: 'KERAK TELOR', s: 'KHAS BETAWI ASLI', bg: '#381c14', acc: '#f6c43c' },
-      { x: 1.8, c: 'gold', t: 'BONEKA CAPIT', s: 'RP 2.000 / KOIN', bg: '#2c1836', acc: '#ff66b2' },
-      { x: 7.0, c: 'blue', t: 'KOPI KELILING', s: 'ES KOPI SUSU • GULA AREN', bg: '#1a2e25', acc: '#f2b329' },
-    ];
-
-    const signGeo = new THREE.BoxGeometry(3.45, 0.72, 0.12);
-    for (const st of northStalls) {
-      addStall(st.x, -4.95, 1, st.c);
+    const addSign = (
+      x: number,
+      yPos: number,
+      z: number,
+      ry: number,
+      w: number,
+      h: number,
+      t: string,
+      s: string,
+      bg: string,
+      acc: string
+    ) => {
       const mat = new THREE.MeshBasicMaterial({
-        map: createShopSignTexture(st.t, st.s, st.bg, '#fff6e4', st.acc),
+        map: createShopSignTexture(t, s, bg, '#fff6e4', acc),
       });
       this.stallSignMats.push(mat);
-      const sign = new THREE.Mesh(signGeo, mat);
-      sign.position.set(st.x, 3.68, -3.72);
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.12), mat);
+      sign.position.set(x, yPos, z);
+      sign.rotation.y = ry;
       attachInkOutline(sign, 0.014, 0x0d0e12);
       this.group.add(sign);
+    };
+
+    // =========================================================================
+    // NORTH ROW (z = -4.95, facing +Z toward fighters)
+    // =========================================================================
+
+    // 1. SATE MADURA (x = -10.4) — Iconic Curved Boat-Prow (Perahu) Sate Madura Cart + Charcoal Grill!
+    {
+      const x = -10.4;
+      const z = -4.95;
+      addFramePoles(x, z, 3.05);
+      // Iconic boat-hull wooden cart body with curved bow prows on left & right!
+      woodGeos.push(boxAt(2.4, 0.92, 0.84, x, y + 0.62, z + 0.42));
+      redGeos.push(boxAt(2.46, 0.26, 0.88, x, y + 0.34, z + 0.42));
+      goldGeos.push(boxAt(2.48, 0.12, 0.9, x, y + 0.68, z + 0.42));
+      // Raised boat-prow wooden bows curving upward on both ends!
+      redGeos.push(boxAt(0.55, 0.34, 0.72, x - 1.38, y + 0.88, z + 0.42, 0, 0, -0.45));
+      redGeos.push(boxAt(0.55, 0.34, 0.72, x + 1.38, y + 0.88, z + 0.42, 0, 0, 0.45));
+      goldGeos.push(boxAt(0.24, 0.48, 0.18, x - 1.62, y + 1.18, z + 0.42, 0, 0, -0.22));
+      goldGeos.push(boxAt(0.24, 0.48, 0.18, x + 1.62, y + 1.18, z + 0.42, 0, 0, 0.22));
+      // Long charcoal sate grill (panggangan) + glowing red embers on right!
+      darkMetalGeos.push(boxAt(1.15, 0.24, 0.36, x + 0.52, y + 1.2, z + 0.42));
+      lanternRedGeos.push(boxAt(1.04, 0.08, 0.26, x + 0.52, y + 1.33, z + 0.42)); // glowing embers!
+      // Glass skewer cabinet on left
+      glassGeos.push(boxAt(0.95, 0.68, 0.52, x - 0.58, y + 1.44, z + 0.42));
+      woodGeos.push(boxAt(1.0, 0.07, 0.56, x - 0.58, y + 1.8, z + 0.42));
+      // Cart wheels
+      darkMetalGeos.push(cylAt(0.26, 0.26, 0.1, 10, x - 0.85, y + 0.26, z + 0.86, Math.PI / 2));
+      darkMetalGeos.push(cylAt(0.26, 0.26, 0.1, 10, x + 0.85, y + 0.26, z + 0.86, Math.PI / 2));
+      // Traditional red-yellow pitched tarpaulin tent + long wooden eating bench in front
+      redGeos.push(boxAt(3.9, 0.14, 2.5, x, y + 3.12, z, 0, 0.16, 0));
+      goldGeos.push(boxAt(3.92, 0.34, 0.08, x, y + 2.78, z + 1.2));
+      woodGeos.push(boxAt(2.5, 0.09, 0.42, x, y + 0.45, z + 1.52)); // long bench
+      woodGeos.push(boxAt(0.1, 0.45, 0.36, x - 1.05, y + 0.22, z + 1.52));
+      woodGeos.push(boxAt(0.1, 0.45, 0.36, x + 1.05, y + 0.22, z + 1.52));
+      warmBulbGeos.push(sphereAt(0.11, x - 0.9, y + 2.52, z + 1.05));
+      warmBulbGeos.push(sphereAt(0.11, x + 0.9, y + 2.52, z + 1.05));
+      addSign(x, 3.68, -3.72, 0, 3.45, 0.74, 'SATE MADURA', 'GEROBAK PERAHU • BUMBU KACANG', '#381515', '#f4c438');
     }
 
-    for (const st of southStalls) {
-      addStall(st.x, 9.2, -1, st.c);
-      const mat = new THREE.MeshBasicMaterial({
-        map: createShopSignTexture(st.t, st.s, st.bg, '#fff6e4', st.acc),
-      });
-      this.stallSignMats.push(mat);
-      const sign = new THREE.Mesh(signGeo, mat);
-      sign.position.set(st.x, 3.68, 7.98);
-      sign.rotation.y = Math.PI;
-      attachInkOutline(sign, 0.014, 0x0d0e12);
-      this.group.add(sign);
+    // 2. BAKSO URAT BOSS (x = -5.2) — Classic Indonesian Blue-Tenda Push-Cart Bakso + Steaming Dandang!
+    {
+      const x = -5.2;
+      const z = -4.95;
+      addFramePoles(x, z, 3.05);
+      // Blue tarpaulin tenda canopy (tenda biru khas bakso!)
+      blueGeos.push(boxAt(3.96, 0.14, 2.56, x, y + 3.12, z, 0, 0.16, 0));
+      blueGeos.push(boxAt(3.96, 2.45, 0.12, x, y + 1.45, z - 1.05)); // blue back tarp wall
+      creamGeos.push(boxAt(3.96, 0.3, 0.08, x, y + 2.76, z + 1.22));
+      // Authentic wheeled wooden & glass Gerobak Bakso parked inside tent!
+      woodGeos.push(boxAt(2.15, 0.92, 0.86, x - 0.25, y + 0.68, z + 0.46));
+      blueGeos.push(boxAt(2.18, 0.34, 0.89, x - 0.25, y + 0.4, z + 0.46));
+      glassGeos.push(boxAt(1.02, 0.82, 0.64, x - 0.72, y + 1.56, z + 0.46)); // tall noodle glass cabinet
+      goldGeos.push(boxAt(0.28, 0.36, 0.28, x - 0.9, y + 1.44, z + 0.46)); // yellow mie packs inside
+      creamGeos.push(cylAt(0.12, 0.1, 0.24, 8, x - 0.48, y + 1.32, z + 0.46)); // stacked bowls
+      woodGeos.push(boxAt(1.08, 0.08, 0.68, x - 0.72, y + 2.0, z + 0.46));
+      // Big stainless steel steaming soup cauldron (dandang bakso) on right of cart
+      silverMetalGeos.push(cylAt(0.32, 0.28, 0.48, 12, x + 0.42, y + 1.38, z + 0.46));
+      redGeos.push(cylAt(0.045, 0.045, 0.22, 6, x + 0.02, y + 1.24, z + 0.65)); // sambal bottle
+      darkMetalGeos.push(cylAt(0.28, 0.28, 0.1, 10, x - 1.02, y + 0.28, z + 0.9, Math.PI / 2));
+      darkMetalGeos.push(cylAt(0.28, 0.28, 0.1, 10, x + 0.52, y + 0.28, z + 0.9, Math.PI / 2));
+      // Plastic dining table + stools beside cart
+      redGeos.push(boxAt(1.1, 0.06, 0.68, x + 1.15, y + 0.72, z + 1.2));
+      darkMetalGeos.push(boxAt(0.05, 0.72, 0.05, x + 0.68, y + 0.36, z + 1.2));
+      darkMetalGeos.push(boxAt(0.05, 0.72, 0.05, x + 1.62, y + 0.36, z + 1.2));
+      addStool(blueGeos, x + 0.82, z + 1.72);
+      addStool(blueGeos, x + 1.48, z + 1.72);
+      warmBulbGeos.push(sphereAt(0.12, x, y + 2.6, z + 0.92));
+      addSign(x, 3.68, -3.72, 0, 3.45, 0.74, 'BAKSO URAT BOSS', 'MIE AYAM • TETELAN • SAMBEL RAWIT', '#182b3b', '#f2b329');
     }
 
-    // Background silhouettes (distant trees, tents & festival skyline tents so background is lush!)
+    // 3. MARTABAK SULTAN (x = 0.0, CENTER HERO!) — Bright Stainless Teflon Booth + Twin Loyang Griddles!
+    {
+      const x = 0.0;
+      const z = -4.95;
+      addFramePoles(x, z, 3.12);
+      // Sleek illuminated stainless-and-yellow Martabak counter booth
+      goldGeos.push(boxAt(3.48, 1.02, 0.92, x, y + 0.51, z + 0.52));
+      blueGeos.push(boxAt(3.52, 0.24, 0.96, x, y + 0.22, z + 0.52));
+      silverMetalGeos.push(boxAt(3.56, 0.08, 0.98, x, y + 1.06, z + 0.52));
+      // Twin heavy round dark cast-iron Martabak griddles (loyang!)
+      darkMetalGeos.push(cylAt(0.32, 0.3, 0.16, 14, x - 0.92, y + 1.18, z + 0.54));
+      darkMetalGeos.push(cylAt(0.32, 0.3, 0.16, 14, x - 0.18, y + 1.18, z + 0.54));
+      goldGeos.push(cylAt(0.28, 0.28, 0.04, 12, x - 0.92, y + 1.27, z + 0.54)); // golden batter!
+      // Tall illuminated glass topping showcase with colorful topping jars (meses, keju, matcha, stroberi)
+      glassGeos.push(boxAt(1.38, 0.86, 0.52, x + 0.88, y + 1.52, z + 0.54));
+      silverMetalGeos.push(boxAt(1.44, 0.07, 0.58, x + 0.88, y + 1.98, z + 0.54));
+      redGeos.push(cylAt(0.08, 0.08, 0.28, 8, x + 0.48, y + 1.24, z + 0.56));
+      goldGeos.push(cylAt(0.08, 0.08, 0.28, 8, x + 0.76, y + 1.24, z + 0.56));
+      greenGeos.push(cylAt(0.08, 0.08, 0.28, 8, x + 1.04, y + 1.24, z + 0.56));
+      pinkGeos.push(cylAt(0.08, 0.08, 0.28, 8, x + 1.32, y + 1.24, z + 0.56));
+      // Clean blue & cream striped canopy + bright overhead cyan LED bar!
+      for (let i = 0; i < 6; i++) {
+        (i % 2 === 0 ? blueGeos : creamGeos).push(
+          boxAt(0.64, 0.14, 2.52, x - 1.6 + i * 0.64, y + 3.16, z, 0, 0.16, 0)
+        );
+      }
+      neonCyanGeos.push(boxAt(3.3, 0.07, 0.08, x, y + 2.86, z + 1.18));
+      addStool(redGeos, x - 0.85, z + 1.52);
+      addStool(redGeos, x + 0.85, z + 1.52);
+      addSign(x, 3.72, -3.72, 0, 3.6, 0.78, 'MARTABAK SULTAN', 'COKLAT KEJU • PANDAN • WISJMAN', '#142544', '#4ce8ff');
+    }
+
+    // 4. ES CAMPUR SEGAR (x = 5.2) — Tropical Fruit Display + 3 Glowing Acrylic Es Buah Aquariums!
+    {
+      const x = 5.2;
+      const z = -4.95;
+      addFramePoles(x, z, 3.05);
+      // Vibrant tropical green-and-pink counter
+      greenGeos.push(boxAt(3.45, 0.98, 0.86, x, y + 0.49, z + 0.52));
+      pinkGeos.push(boxAt(3.5, 0.22, 0.9, x, y + 0.88, z + 0.52));
+      creamGeos.push(boxAt(3.56, 0.08, 0.96, x, y + 1.02, z + 0.52));
+      // 3 Glowing Clear Acrylic Ice-Fruit Aquariums (Akuarium Es Buah!) filled with pink, green & mango!
+      const aqColors = [pinkGeos, greenGeos, goldGeos];
+      for (let ai = 0; ai < 3; ai++) {
+        const ax = x - 0.95 + ai * 0.95;
+        glassGeos.push(boxAt(0.68, 0.66, 0.52, ax, y + 1.38, z + 0.52));
+        aqColors[ai].push(boxAt(0.58, 0.42, 0.42, ax, y + 1.28, z + 0.52));
+        silverMetalGeos.push(boxAt(0.72, 0.06, 0.56, ax, y + 1.74, z + 0.52));
+      }
+      // Hanging tropical fruit net & watermelons on side shelf
+      greenGeos.push(sphereAt(0.18, x - 1.52, y + 1.24, z + 0.58, 1.1, 0.95, 1.0));
+      greenGeos.push(sphereAt(0.16, x + 1.52, y + 1.22, z + 0.58, 1.1, 0.95, 1.0));
+      // Scalloped pink-cream carnival canopy
+      for (let i = 0; i < 6; i++) {
+        (i % 2 === 0 ? pinkGeos : creamGeos).push(
+          boxAt(0.64, 0.14, 2.52, x - 1.6 + i * 0.64, y + 3.12, z, 0, 0.16, 0)
+        );
+      }
+      neonPinkGeos.push(boxAt(3.2, 0.07, 0.08, x, y + 2.82, z + 1.18));
+      addStool(pinkGeos, x - 0.85, z + 1.48);
+      addStool(greenGeos, x + 0.85, z + 1.48);
+      addSign(x, 3.68, -3.72, 0, 3.45, 0.74, 'ES CAMPUR SEGAR', 'ES BUAH • DURIAN • ALPUKAT KOCOK', '#3b1630', '#ff70b8');
+    }
+
+    // 5. LEMPAR GELANG (x = 10.4) — Authentic Carnival Ring-Toss Game Booth with Prize Wall & Bottles!
+    {
+      const x = 10.4;
+      const z = -4.95;
+      addFramePoles(x, z, 3.12);
+      // Red-and-gold stepped carnival counter
+      redGeos.push(boxAt(3.52, 0.96, 1.1, x, y + 0.48, z + 0.48));
+      goldGeos.push(boxAt(3.58, 0.14, 1.16, x, y + 0.98, z + 0.48));
+      // Stepped red-felt prize bottle pyramid in center!
+      redGeos.push(boxAt(2.4, 0.24, 0.62, x, y + 1.18, z + 0.36));
+      for (let bi = -3; bi <= 3; bi++) {
+        const bBucket = bi % 2 === 0 ? greenGeos : blueGeos;
+        bBucket.push(cylAt(0.055, 0.065, 0.34, 8, x + bi * 0.3, y + 1.47, z + 0.36));
+        creamGeos.push(cylAt(0.028, 0.04, 0.12, 6, x + bi * 0.3, y + 1.68, z + 0.36));
+      }
+      // Colorful ring-toss rings stacked on front lip
+      for (let ri = 0; ri < 4; ri++) {
+        (ri % 2 === 0 ? goldGeos : pinkGeos).push(cylAt(0.11, 0.11, 0.035, 10, x - 1.35 + ri * 0.26, y + 1.07, z + 0.92));
+      }
+      // Back prize pegboard hung with cute 3D plush teddy bears & snack packs!
+      woodGeos.push(boxAt(3.55, 2.75, 0.14, x, y + 1.38, z - 1.02));
+      for (const px of [-1.1, -0.35, 0.4, 1.15]) {
+        const pCol = px < -0.5 ? pinkGeos : px < 0 ? goldGeos : px < 0.8 ? blueGeos : creamGeos;
+        pCol.push(sphereAt(0.22, x + px, y + 2.05, z - 0.82)); // plush body
+        pCol.push(sphereAt(0.16, x + px, y + 2.36, z - 0.82)); // plush head
+        pCol.push(sphereAt(0.06, x + px - 0.12, y + 2.48, z - 0.82)); // ear L
+        pCol.push(sphereAt(0.06, x + px + 0.12, y + 2.48, z - 0.82)); // ear R
+      }
+      // Carnival gold-red roof + glowing marquee bulbs along front!
+      for (let i = 0; i < 6; i++) {
+        (i % 2 === 0 ? goldGeos : redGeos).push(
+          boxAt(0.64, 0.14, 2.52, x - 1.6 + i * 0.64, y + 3.16, z, 0, 0.16, 0)
+        );
+      }
+      for (let lx = -1.5; lx <= 1.51; lx += 0.5) {
+        warmBulbGeos.push(sphereAt(0.09, x + lx, y + 2.86, z + 1.22));
+      }
+      addSign(x, 3.72, -3.72, 0, 3.5, 0.76, 'LEMPAR GELANG', 'HADIAH BONEKA JUMBO • 5K', '#2c163a', '#f4c438');
+    }
+
+    // =========================================================================
+    // SOUTH ROW (z = +9.2, facing -Z toward fighters — visible behind player!)
+    // =========================================================================
+
+    // 6. TAKOYAKI & CILOK (x = -8.6) — Japanese-Indo Street Yatai Cart + Red Noren Curtains & Bamboo Steamers!
+    {
+      const x = -8.6;
+      const z = 9.2;
+      addFramePoles(x, z, 3.05);
+      // Warm timber yatai counter
+      woodGeos.push(boxAt(3.38, 1.0, 0.86, x, y + 0.5, z - 0.52));
+      creamGeos.push(boxAt(3.46, 0.08, 0.94, x, y + 1.04, z - 0.52));
+      // Dark cast-iron takoyaki griddle + stacked round bamboo steamers!
+      darkMetalGeos.push(boxAt(0.95, 0.16, 0.56, x - 0.72, y + 1.16, z - 0.52));
+      woodGeos.push(cylAt(0.24, 0.24, 0.18, 12, x + 0.72, y + 1.18, z - 0.52));
+      woodGeos.push(cylAt(0.24, 0.24, 0.18, 12, x + 0.72, y + 1.38, z - 0.52));
+      woodGeos.push(cylAt(0.24, 0.24, 0.18, 12, x + 0.72, y + 1.58, z - 0.52));
+      // Hanging Crimson Noren curtain flaps across upper front!
+      for (let ni = -2; ni <= 2; ni++) {
+        redGeos.push(boxAt(0.56, 0.62, 0.05, x + ni * 0.66, y + 2.52, z - 1.16));
+      }
+      // Dark angled tiled yatai roof + glowing red chochin paper lanterns
+      darkMetalGeos.push(boxAt(3.96, 0.16, 2.5, x, y + 3.12, z, 0, -0.18, 0));
+      lanternRedGeos.push(sphereAt(0.18, x - 1.48, y + 2.32, z - 1.18, 0.95, 1.35, 0.95));
+      lanternRedGeos.push(sphereAt(0.18, x + 1.48, y + 2.32, z - 1.18, 0.95, 1.35, 0.95));
+      addStool(woodGeos, x - 0.85, z - 1.48);
+      addStool(woodGeos, x + 0.85, z - 1.48);
+      addSign(x, 3.68, 7.98, Math.PI, 3.45, 0.74, 'TAKOYAKI & CILOK', 'KATSUOBUSHI • SAUS PEDAS', '#2b1414', '#f2b329');
+    }
+
+    // 7. KERAK TELOR BETAWI (x = -3.4) — Traditional Pikulan Baskets + Anglo Wok + Mini Ondel-Ondel & Gigi Balang!
+    {
+      const x = -3.4;
+      const z = 9.2;
+      addFramePoles(x, z, 3.05);
+      // Traditional Betawi green-yellow roof + iconic jagged Gigi Balang ornamental trim!
+      greenGeos.push(boxAt(3.96, 0.14, 2.52, x, y + 3.12, z, 0, -0.16, 0));
+      goldGeos.push(boxAt(3.96, 0.24, 0.08, x, y + 2.86, z - 1.22));
+      for (let ti = -5; ti <= 5; ti++) {
+        goldGeos.push(boxAt(0.18, 0.22, 0.08, x + ti * 0.34, y + 2.66, z - 1.22, 0, 0, Math.PI / 4));
+      }
+      // Traditional woven bamboo Pikulan twin baskets + carrying pole + clay anglo stove & wok!
+      woodGeos.push(cylAt(0.38, 0.32, 0.64, 10, x - 0.72, y + 0.32, z - 0.56));
+      woodGeos.push(cylAt(0.38, 0.32, 0.64, 10, x + 0.72, y + 0.32, z - 0.56));
+      goldGeos.push(boxAt(1.95, 0.08, 0.1, x, y + 0.96, z - 0.56)); // bamboo pikulan pole
+      // Clay charcoal anglo brazier & blackened kerak telor wok in center!
+      redGeos.push(cylAt(0.26, 0.22, 0.38, 10, x, y + 0.2, z - 0.65));
+      darkMetalGeos.push(cylAt(0.32, 0.18, 0.14, 12, x, y + 0.44, z - 0.65));
+      lanternRedGeos.push(cylAt(0.2, 0.2, 0.06, 10, x, y + 0.38, z - 0.65));
+      // Twin decorative festive Mini Ondel-Ondel Betawi flanking the booth!
+      for (const ox of [-1.52, 1.52]) {
+        const isMale = ox < 0;
+        (isMale ? blueGeos : pinkGeos).push(cylAt(0.24, 0.3, 1.15, 10, x + ox, y + 0.58, z - 0.85));
+        (isMale ? redGeos : creamGeos).push(sphereAt(0.24, x + ox, y + 1.38, z - 0.85));
+        goldGeos.push(cylAt(0.26, 0.22, 0.16, 10, x + ox, y + 1.62, z - 0.85)); // crown kembang kelapa!
+      }
+      addSign(x, 3.68, 7.98, Math.PI, 3.45, 0.74, 'KERAK TELOR', 'KHAS BETAWI ASLI • TELOR BEBEK', '#193822', '#f6c43c');
+    }
+
+    // 8. BONEKA CAPIT (x = 1.8) — REAL 3-UNIT 3D CLAW MACHINE ARCADE BOOTH (ZERO food counter!)
+    {
+      const x = 1.8;
+      const z = 9.2;
+      addFramePoles(x, z, 3.25);
+      // Glowing arcade ceiling canopy + neon pink/cyan strip trim!
+      darkMetalGeos.push(boxAt(3.98, 0.18, 2.55, x, y + 3.22, z, 0, -0.1, 0));
+      neonPinkGeos.push(boxAt(3.92, 0.1, 0.1, x, y + 3.06, z - 1.24));
+      neonCyanGeos.push(boxAt(3.92, 0.08, 0.1, x, y + 2.94, z - 1.24));
+      // Back arcade wall
+      darkMetalGeos.push(boxAt(3.75, 2.95, 0.16, x, y + 1.48, z + 1.02));
+
+      // 3 Side-by-Side 3D Claw Machines (Pink, Cyan-Blue, Gold)!
+      const cabBuckets = [pinkGeos, blueGeos, goldGeos];
+      const plushBuckets = [goldGeos, pinkGeos, creamGeos, redGeos, greenGeos];
+      for (let mi = 0; mi < 3; mi++) {
+        const mx = x - 1.12 + mi * 1.12;
+        const mz = z - 0.22;
+        const cab = cabBuckets[mi];
+        // Lower arcade cabinet base + prize drop chute + joystick panel
+        cab.push(boxAt(0.96, 1.02, 0.92, mx, y + 0.51, mz));
+        darkMetalGeos.push(boxAt(0.32, 0.34, 0.12, mx - 0.22, y + 0.32, mz - 0.44)); // prize chute
+        silverMetalGeos.push(boxAt(0.92, 0.1, 0.28, mx, y + 0.98, mz - 0.54, 0.24)); // control deck
+        redGeos.push(sphereAt(0.055, mx - 0.16, y + 1.1, mz - 0.58)); // joystick ball!
+        goldGeos.push(cylAt(0.04, 0.04, 0.04, 8, mx + 0.18, y + 1.05, mz - 0.58)); // drop button!
+        // Illuminated upper glass display box + 4 slim metal corner struts
+        glassGeos.push(boxAt(0.9, 1.18, 0.86, mx, y + 1.62, mz));
+        for (const cx of [-0.44, 0.44]) {
+          for (const cz of [-0.42, 0.42]) {
+            cab.push(boxAt(0.06, 1.22, 0.06, mx + cx, y + 1.62, mz + cz));
+          }
+        }
+        // Top arcade header cap
+        cab.push(boxAt(0.98, 0.26, 0.94, mx, y + 2.34, mz));
+        (mi % 2 === 0 ? neonPinkGeos : neonCyanGeos).push(boxAt(0.86, 0.12, 0.06, mx, y + 2.34, mz - 0.48));
+        // Pile of cute colorful 3D plushie dolls visible inside glass cabinet!
+        for (let di = 0; di < 4; di++) {
+          const dx = mx - 0.24 + (di % 2) * 0.46;
+          const dz = mz - 0.16 + Math.floor(di / 2) * 0.34;
+          const pB = plushBuckets[(mi + di) % plushBuckets.length];
+          pB.push(sphereAt(0.16, dx, y + 1.22, dz));
+          pB.push(sphereAt(0.11, dx, y + 1.42, dz));
+        }
+        // Overhead chrome claw gantry + hanging 3-prong mechanical claw inside glass!
+        silverMetalGeos.push(boxAt(0.82, 0.04, 0.06, mx, y + 2.12, mz));
+        silverMetalGeos.push(cylAt(0.015, 0.015, 0.36, 6, mx + (mi - 1) * 0.14, y + 1.92, mz));
+        silverMetalGeos.push(sphereAt(0.065, mx + (mi - 1) * 0.14, y + 1.72, mz));
+      }
+      addSign(x, 3.74, 7.98, Math.PI, 3.6, 0.78, 'BONEKA CAPIT', 'ARCADE CLAW • RP 2.000 / KOIN', '#2c1438', '#ff66b2');
+    }
+
+    // 9. KOPI KELILING (x = 7.0) — Authentic Street Coffee Cart Trike + Espresso Machine & Pergola Cafe!
+    {
+      const x = 7.0;
+      const z = 9.2;
+      // Sleek dark-wood pergola frame with warm hanging Edison bulbs (modern street coffee vibe!)
+      for (const sx of [-1.8, 1.8]) {
+        for (const sz of [-1.05, 1.05]) {
+          woodGeos.push(boxAt(0.11, 3.05, 0.11, x + sx, y + 1.52, z + sz));
+        }
+      }
+      darkMetalGeos.push(boxAt(3.92, 0.14, 2.48, x, y + 3.12, z, 0, -0.14, 0));
+      goldGeos.push(boxAt(3.92, 0.1, 0.08, x, y + 2.96, z - 1.22));
+      // Modified Coffee-Bike / Barista Cart parked cleanly under pergola!
+      greenGeos.push(boxAt(2.25, 0.94, 0.88, x - 0.15, y + 0.64, z - 0.42)); // vintage forest-green cart
+      woodGeos.push(boxAt(2.38, 0.09, 0.98, x - 0.15, y + 1.14, z - 0.42)); // warm butcher-block counter
+      // Bicycle front wheel & handlebars sticking out side of coffee trike!
+      darkMetalGeos.push(cylAt(0.32, 0.32, 0.09, 12, x + 1.38, y + 0.32, z - 0.42, Math.PI / 2));
+      darkMetalGeos.push(cylAt(0.28, 0.28, 0.09, 12, x - 0.85, y + 0.28, z - 0.88, Math.PI / 2));
+      darkMetalGeos.push(cylAt(0.28, 0.28, 0.09, 12, x + 0.55, y + 0.28, z - 0.88, Math.PI / 2));
+      silverMetalGeos.push(boxAt(0.1, 0.72, 0.55, x + 1.24, y + 0.85, z - 0.42)); // handlebar stem
+      // Chrome espresso machine + iced-coffee glass dispenser + stacked coffee cups on counter!
+      silverMetalGeos.push(boxAt(0.62, 0.48, 0.42, x - 0.68, y + 1.42, z - 0.42));
+      darkMetalGeos.push(boxAt(0.56, 0.12, 0.12, x - 0.68, y + 1.56, z - 0.6));
+      glassGeos.push(cylAt(0.16, 0.16, 0.44, 10, x + 0.25, y + 1.42, z - 0.42)); // iced coffee dispenser
+      creamGeos.push(cylAt(0.06, 0.05, 0.22, 8, x + 0.68, y + 1.28, z - 0.42)); // cup stack
+      // Warm hanging Edison string bulbs + cozy camping/cafe stools
+      for (const bx of [-1.2, -0.4, 0.4, 1.2]) {
+        warmBulbGeos.push(sphereAt(0.085, x + bx, y + 2.66, z - 1.05));
+      }
+      addStool(woodGeos, x - 0.9, z - 1.52);
+      addStool(woodGeos, x + 0.2, z - 1.52);
+      addSign(x, 3.68, 7.98, Math.PI, 3.5, 0.74, 'KOPI KELILING', 'ES KOPI SUSU • GULA AREN', '#162b22', '#f2b329');
+    }
+
+    // Background silhouettes (distant trees, tents & festival skyline so background is lush!)
     const skylineGeos: THREE.BufferGeometry[] = [];
     const tentHeights = [5.5, 4.2, 6.4, 4.8, 5.8, 4.4, 6.2, 4.9, 5.3];
     for (let i = 0; i < tentHeights.length; i++) {
@@ -412,11 +680,14 @@ export class PasarMalamEnv {
     };
 
     emit(woodGeos, 0x8c5a32, 0.014);
-    emit(metalGeos, 0x242833, 0.012);
-    emit(redCanopyGeos, 0xd62e2a, 0.014);
-    emit(goldCanopyGeos, 0xf2b52c, 0.014);
-    emit(blueCanopyGeos, 0x2368b8, 0.014);
-    emit(whiteStripeGeos, 0xf6efe2, 0.012);
+    emit(darkMetalGeos, 0x222630, 0.012);
+    emit(silverMetalGeos, 0xc2cbd6, 0.011);
+    emit(redGeos, 0xd62e2a, 0.014);
+    emit(goldGeos, 0xf2b52c, 0.014);
+    emit(blueGeos, 0x2368b8, 0.014);
+    emit(greenGeos, 0x1e7d4a, 0.014);
+    emit(pinkGeos, 0xe84894, 0.014);
+    emit(creamGeos, 0xf6efe2, 0.012);
     emit(skylineGeos, 0x353c52, 0);
 
     if (glassGeos.length > 0) {
@@ -425,20 +696,23 @@ export class PasarMalamEnv {
       if (gm) {
         const glassMesh = new THREE.Mesh(
           gm,
-          new THREE.MeshBasicMaterial({ color: 0xffe8a6, transparent: true, opacity: 0.72 })
+          new THREE.MeshBasicMaterial({ color: 0xfff0c4, transparent: true, opacity: 0.42 })
         );
         attachInkOutline(glassMesh, 0.01, 0x0d0e12);
         this.group.add(glassMesh);
       }
     }
 
-    if (lanternAccGeos.length > 0) {
-      const lm = mergeGeometries(lanternAccGeos, false);
-      for (const g of lanternAccGeos) g.dispose();
-      if (lm) {
-        this.group.add(new THREE.Mesh(lm, this.lampionRedMat));
-      }
-    }
+    const emitGlow = (geos: THREE.BufferGeometry[], mat: THREE.Material) => {
+      if (geos.length === 0) return;
+      const m = mergeGeometries(geos, false);
+      for (const g of geos) g.dispose();
+      if (m) this.group.add(new THREE.Mesh(m, mat));
+    };
+    emitGlow(lanternRedGeos, this.lampionRedMat);
+    emitGlow(warmBulbGeos, this.wheelBulbMat);
+    emitGlow(neonPinkGeos, this.neonPinkMat);
+    emitGlow(neonCyanGeos, this.neonCyanMat);
   }
 
   /** Giant Rotating Bianglala (Indonesian Pasar Malam Ferris Wheel) rising majestically in the background! */
@@ -777,77 +1051,65 @@ export class PasarMalamEnv {
     }
   }
 
-  /** Animated colorful Indonesian Bajaj & Tukang Bakso / Es Keliling cruising outer Pasar Malam lane! */
+  /** Polished Indonesian Bajaj, Illuminated Odong-Odong & Cruising Street Scooter along outer Pasar Malam lanes! */
   private buildPassingVehicles(): void {
-    // 1. Classic Iconic Orange-Blue Indonesian Bajaj!
-    const bajaj = new THREE.Group();
-    const bajajBody = mergeGeometries(
-      [
-        boxAt(1.05, 0.72, 1.48, 0, 0.62, -0.05),
-        boxAt(0.95, 0.62, 0.54, 0, 0.58, 0.88),
-        boxAt(0.98, 0.14, 1.45, 0, 1.56, -0.05),
-      ],
-      false
-    )!;
-    const bajajDark = mergeGeometries(
-      [
-        cylAt(0.24, 0.24, 0.16, 9, 0, 0.24, 0.92, 0, 0, Math.PI / 2),
-        cylAt(0.24, 0.24, 0.16, 9, -0.52, 0.24, -0.55, 0, 0, Math.PI / 2),
-        cylAt(0.24, 0.24, 0.16, 9, 0.52, 0.24, -0.55, 0, 0, Math.PI / 2),
-        boxAt(0.08, 0.68, 0.08, -0.44, 1.22, 0.58),
-        boxAt(0.08, 0.68, 0.08, 0.44, 1.22, 0.58),
-        boxAt(0.08, 0.68, 0.08, -0.44, 1.22, -0.68),
-        boxAt(0.08, 0.68, 0.08, 0.44, 1.22, -0.68),
-      ],
-      false
-    )!;
-    const bMesh = new THREE.Mesh(bajajBody, createToonMaterial({ color: 0xef5a24 }));
-    attachInkOutline(bMesh, 0.016, 0x0d0e12);
-    const dMesh = new THREE.Mesh(bajajDark, createToonMaterial({ color: 0x1d2029 }));
-    attachInkOutline(dMesh, 0.014, 0x0d0e12);
-    const headlamp = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), this.wheelBulbMat);
-    headlamp.position.set(0, 0.72, 1.18);
-    const roofStripe = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.1, 1.48), this.lampionGoldMat);
-    roofStripe.position.set(0, 1.64, -0.05);
-    bajaj.add(bMesh, dMesh, headlamp, roofStripe);
-    bajaj.rotation.y = Math.PI / 2;
-    bajaj.position.set(-16, 0, 4.35);
-    this.group.add(bajaj);
-    this.vehicles.push({ group: bajaj, dir: 1, laneZ: 4.35, speed: 3.6, x: -16, phase: 0.4 });
+    // 1. Polished Classic Indonesian Orange-Gold Bajaj (+X lane, z = 3.95)
+    const bajaj = createIndonesianBajaj(this.wheelBulbMat, this.taillightMat);
+    bajaj.group.rotation.y = Math.PI / 2;
+    bajaj.group.position.set(-16, 0, 3.95);
+    this.group.add(bajaj.group);
+    this.vehicles.push({
+      group: bajaj.group,
+      wheels: bajaj.wheels,
+      dir: 1,
+      laneZ: 3.95,
+      speed: 3.6,
+      x: -16,
+      phase: 0.4,
+      wheelRadius: 0.24,
+      bounceAmp: 0.018,
+    });
 
-    // 2. Colorful Lit-Up Odong-Odong Mini-Train Cart cruising opposite lane!
-    const odong = new THREE.Group();
-    const oBase = mergeGeometries(
-      [
-        boxAt(0.95, 0.52, 2.2, 0, 0.52, 0),
-        boxAt(0.98, 0.12, 2.28, 0, 1.62, 0),
-      ],
-      false
-    )!;
-    const oTrim = mergeGeometries(
-      [
-        cylAt(0.22, 0.22, 0.14, 8, -0.48, 0.22, 0.75, 0, 0, Math.PI / 2),
-        cylAt(0.22, 0.22, 0.14, 8, 0.48, 0.22, 0.75, 0, 0, Math.PI / 2),
-        cylAt(0.22, 0.22, 0.14, 8, -0.48, 0.22, -0.75, 0, 0, Math.PI / 2),
-        cylAt(0.22, 0.22, 0.14, 8, 0.48, 0.22, -0.75, 0, 0, Math.PI / 2),
-        boxAt(0.08, 0.9, 0.08, -0.44, 1.15, 0.98),
-        boxAt(0.08, 0.9, 0.08, 0.44, 1.15, 0.98),
-        boxAt(0.08, 0.9, 0.08, -0.44, 1.15, -0.98),
-        boxAt(0.08, 0.9, 0.08, 0.44, 1.15, -0.98),
-      ],
-      false
-    )!;
-    const obMesh = new THREE.Mesh(oBase, createToonMaterial({ color: 0x2299e8 }));
-    attachInkOutline(obMesh, 0.016, 0x0d0e12);
-    const otMesh = new THREE.Mesh(oTrim, createToonMaterial({ color: 0xf5c438 }));
-    attachInkOutline(otMesh, 0.014, 0x0d0e12);
-    const neonBar = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.08, 2.3), this.neonCyanMat);
-    neonBar.position.set(0, 1.7, 0);
-    odong.add(obMesh, otMesh, neonBar);
-    odong.rotation.y = -Math.PI / 2;
-    odong.position.set(16, 0, 5.25);
-    this.group.add(odong);
-    this.vehicles.push({ group: odong, dir: -1, laneZ: 5.25, speed: 3.1, x: 16, phase: 2.1 });
+    // 2. Polished Motor Matic cruising same +X lane spaced 21m away
+    const festBike = createMotorMatic({
+      bodyColor: 0x2368b8,
+      accentColor: 0xf4c438,
+      jacketColor: 0xc92c28,
+      helmetColor: 0xf6efe2,
+      headlightMat: this.wheelBulbMat,
+      taillightMat: this.taillightMat,
+    });
+    festBike.group.rotation.y = Math.PI / 2;
+    festBike.group.position.set(5.5, 0, 3.95);
+    this.group.add(festBike.group);
+    this.vehicles.push({
+      group: festBike.group,
+      wheels: festBike.wheels,
+      dir: 1,
+      laneZ: 3.95,
+      speed: 3.6,
+      x: 5.5,
+      phase: 1.8,
+      wheelRadius: 0.25,
+      bounceAmp: 0.014,
+    });
+
+    // 3. Polished Illuminated Pasar Malam Odong-Odong Mini-Train (-X lane, z = 5.3)
+    const odong = createOdongOdong(this.wheelBulbMat, this.taillightMat, this.neonCyanMat);
+    odong.group.rotation.y = -Math.PI / 2;
+    odong.group.position.set(16, 0, 5.3);
+    this.group.add(odong.group);
+    this.vehicles.push({
+      group: odong.group,
+      wheels: odong.wheels,
+      dir: -1,
+      laneZ: 5.3,
+      speed: 3.2,
+      x: 16,
+      phase: 2.1,
+      wheelRadius: 0.22,
+      bounceAmp: 0.014,
+    });
   }
 
   /** Gently drifting colorful Pasar Malam confetti / lantern fireflies! */
@@ -955,13 +1217,18 @@ export class PasarMalamEnv {
       (sp.mesh.material as THREE.MeshBasicMaterial).opacity = Math.sin(t * Math.PI) * 0.36;
     }
 
-    // 6. Cruising Bajaj & Odong-Odong along outer lane
+    // 6. Cruising Bajaj, Street Scooter & Odong-Odong with true spinning alloy wheels!
     for (const v of this.vehicles) {
-      v.x += v.dir * v.speed * dt;
+      const dist = v.speed * dt;
+      v.x += v.dir * dist;
       if (v.dir === 1 && v.x > 21) v.x = -21;
       else if (v.dir === -1 && v.x < -21) v.x = 21;
       v.group.position.x = v.x;
-      v.group.position.y = Math.abs(Math.sin(this.elapsed * 14 + v.phase)) * 0.022;
+      v.group.position.y = Math.abs(Math.sin(this.elapsed * 14 + v.phase)) * v.bounceAmp;
+      const wheelSpin = dist / v.wheelRadius;
+      for (const w of v.wheels) {
+        w.rotation.x += wheelSpin;
+      }
     }
 
     // 7. Drifting festive confetti / sparks

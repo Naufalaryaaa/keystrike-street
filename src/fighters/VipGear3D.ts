@@ -140,6 +140,8 @@ function buildBarongsaiHead(): THREE.Group {
     sphere(0.072, 0.175, 0.258, -0.005, 0.72, 1.25, 0.42, 9, 7),
     // Back crimson drape cap
     sphere(0.155, 0, 0.11, -0.075, 1.08, 1.02, 0.82, 11, 8),
+    // Seamless crimson silk lion-head neck curtain concealing 100% of neck down into collar!
+    cyl(0.115, 0.132, 0.12, 0, -0.015, -0.005, 0, 0, 0, 14),
   ];
   addMerged(g, redParts, redMat, 0.0085);
 
@@ -225,6 +227,8 @@ function buildBarongsaiChest(): THREE.Group {
     box(0.145, 0.024, 0.19, 0.185, 0.175, 0.0, 0, 0, -0.36),
     // Back lion spine mane capelet
     box(0.24, 0.32, 0.035, 0, 0.02, -0.148, 0.16, 0, 0),
+    // High crimson silk inner neck seal rising smoothly into Barongsai head curtain
+    cyl(0.095, 0.115, 0.095, 0, 0.225, 0.0, 0, 0, 0, 14),
   ];
   addMerged(g, redParts, redMat, 0.006);
 
@@ -235,14 +239,16 @@ function buildBarongsaiChest(): THREE.Group {
     // Gold shoulder trim ridges
     box(0.152, 0.012, 0.198, -0.185, 0.184, 0.0, 0, 0, 0.36),
     box(0.152, 0.012, 0.198, 0.185, 0.184, 0.0, 0, 0, -0.36),
+    // Imperial gold collar band framing the lion ruff
+    cyl(0.112, 0.122, 0.024, 0, 0.205, 0.0, 0, 0, 0, 14),
   ];
   addMerged(g, goldParts, goldMat, 0.005);
 
-  // Fluffy white collar ruff around shoulders
+  // Lush 360° fluffy white lion collar ruff sealing neck & shoulders seamlessly!
   const furParts: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    furParts.push(sphere(0.038, Math.sin(a) * 0.145, 0.2, Math.cos(a) * 0.115, 1.1, 0.82, 1.0, 7, 5));
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    furParts.push(sphere(0.044, Math.sin(a) * 0.122, 0.224, Math.cos(a) * 0.108, 1.08, 0.9, 1.0, 8, 6));
   }
   addMerged(g, furParts, furMat, 0.0045);
 
@@ -1042,17 +1048,21 @@ function buildIronStrikerHead(): THREE.Group {
   attachInkOutline(shellMesh, 0.006, 0x0b0c10);
   g.add(shellMesh);
 
-  // 2. Low-profile aerodynamic center crown ridge & circular side ear actuator pods
+  // 2. Low-profile aerodynamic center crown ridge, side ear actuator pods & sealed armored neck socket!
   const crimsonParts: THREE.BufferGeometry[] = [
     box(0.036, 0.018, 0.165, 0, 0.246, -0.006, -0.08, 0, 0),
     cyl(0.031, 0.031, 0.022, -0.121, 0.095, 0.0, 0, 0, Math.PI / 2, 12),
     cyl(0.031, 0.031, 0.022, 0.121, 0.095, 0.0, 0, 0, Math.PI / 2, 12),
+    // Armored crimson mechanical neck cowl sealing jaw down into chest gorget
+    cyl(0.082, 0.088, 0.085, 0, -0.035, -0.006, 0.06, 0, 0, 14),
   ];
   addMerged(g, crimsonParts, crimsonArmor, 0.005);
 
   const goldParts: THREE.BufferGeometry[] = [
     cyl(0.019, 0.019, 0.028, -0.124, 0.095, 0.0, 0, 0, Math.PI / 2, 12),
     cyl(0.019, 0.019, 0.028, 0.124, 0.095, 0.0, 0, 0, Math.PI / 2, 12),
+    // Mechanical gold throat ring segment
+    cyl(0.086, 0.088, 0.016, 0, -0.042, -0.004, 0.06, 0, 0, 14),
   ];
   addMerged(g, goldParts, goldPlate, 0.004);
 
@@ -1094,12 +1104,15 @@ function buildIronStrikerChest(): THREE.Group {
     // Twin angled wing-flap stabilizers on back pack
     box(0.115, 0.16, 0.02, -0.128, 0.155, -0.18, 0.14, -0.34, 0.38),
     box(0.115, 0.16, 0.02, 0.128, 0.155, -0.18, 0.14, 0.34, -0.38),
+    // Armored crimson chest-to-neck gorget sealing collar opening 360°!
+    cyl(0.096, 0.118, 0.068, 0, 0.214, 0.0, 0.05, 0, 0, 16),
   ];
   addMerged(g, crimsonParts, crimsonArmor, 0.006);
 
   // Gold Reactor Rim (front z = +0.168) + Collar Trim + Shoulder Accent Strips + Back Thrusters
   const goldParts: THREE.BufferGeometry[] = [
     cyl(0.058, 0.062, 0.022, 0, 0.088, 0.166, Math.PI / 2 - 0.12, 0, 0, 14),
+    cyl(0.098, 0.104, 0.018, 0, 0.238, 0.0, 0.05, 0, 0, 16),
     box(0.165, 0.028, 0.044, 0, 0.212, -0.132, 0.24, 0, 0),
     box(0.055, 0.022, 0.082, -0.206, 0.222, 0, 0, 0, 0.25),
     box(0.055, 0.022, 0.082, 0.206, 0.222, 0, 0, 0, -0.25),
@@ -1151,11 +1164,18 @@ function buildStreetArachnidHead(): THREE.Group {
   const CZ = 0.008;
   const TAPER = 0.1;
 
-  // 1. Sleek full-head crimson spiderweb mask completely enclosing chin, jaw, nose, ears & crown!
+  // 1. Sleek full-head crimson spiderweb mask completely enclosing chin, jaw, nose, ears, crown & webbed neck sleeve!
   const maskGeo = createSculptedHeadShell(RX, RY, RZ, CY, CZ, TAPER);
   const maskMesh = new THREE.Mesh(maskGeo, maskMat);
   attachInkOutline(maskMesh, 0.006, 0x0b0c10);
   g.add(maskMesh);
+
+  // Seamless webbed spandex neck sleeve extending down into torso collar (zero exposed neck!)
+  const neckGeo = new THREE.CylinderGeometry(0.081, 0.092, 0.105, 18);
+  neckGeo.translate(0, -0.042, -0.004);
+  const neckMesh = new THREE.Mesh(neckGeo, maskMat);
+  attachInkOutline(neckMesh, 0.005, 0x0b0c10);
+  g.add(neckMesh);
 
   // 2. Iconic expressive curved Spider-Man lenses projected smoothly onto the mask ellipsoid!
   const outerFrames: THREE.BufferGeometry[] = [];
@@ -1208,6 +1228,19 @@ function buildStreetArachnidChest(): THREE.Group {
 
   const inkBlack = createToonMaterial({ color: 0x111218, emissive: 0x0c347a, emissiveIntensity: 0.3 });
   const webCrimson = createToonMaterial({ color: 0xe61e28, emissive: 0xba121a, emissiveIntensity: 0.48 });
+
+  // Seamless webbed crimson spandex high-collar base rising smoothly into Spider-Man mask neck!
+  const collarMat = createToonMaterial({
+    color: 0xffffff,
+    map: getSpiderMaskTexture(),
+    emissive: 0x6b0b12,
+    emissiveIntensity: 0.24,
+  });
+  const collarGeo = new THREE.CylinderGeometry(0.092, 0.114, 0.068, 18);
+  collarGeo.translate(0, 0.212, 0.0);
+  const collarMesh = new THREE.Mesh(collarGeo, collarMat);
+  attachInkOutline(collarMesh, 0.0048, 0x0b0c10);
+  g.add(collarMesh);
 
   // Cleanly positioned OUTSIDE Mat_Torso front (z = +0.165) & back (z = -0.144) — ZERO clipping!
   const frontSpider: THREE.BufferGeometry[] = [

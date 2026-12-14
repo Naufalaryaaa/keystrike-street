@@ -520,11 +520,21 @@ export class FighterRig {
     }
   }
 
+  private getFullSuitSkinOverride(costume: CostumeDefinition): string | null {
+    const ex = costume.extras;
+    if (ex.fullGoldBody) return '#f5c842';
+    if (ex.vipSet === 'iron_striker') return '#8c121a';
+    if (ex.vipSet === 'street_arachnid') return '#c81820';
+    if (ex.propSet === 'cat_oyen') return '#f28524';
+    return null;
+  }
+
   public setAppearance(app: Partial<FighterAppearance>): void {
     let skinChanged = false;
     if (app.skinTone) {
       this.skinToneHex = app.skinTone;
-      if (!this.currentCostume.extras.fullGoldBody) this.skinMat.color.set(app.skinTone);
+      const suitSkin = this.getFullSuitSkinOverride(this.currentCostume);
+      this.skinMat.color.set(suitSkin ?? app.skinTone);
       skinChanged = true;
     }
     if (app.hairColor) {
@@ -626,7 +636,8 @@ export class FighterRig {
       g.coat.color.set('#eab428');
       g.collar.color.set('#ffe47a');
     } else {
-      this.skinMat.color.set(this.skinToneHex);
+      const suitSkin = this.getFullSuitSkinOverride(costume);
+      this.skinMat.color.set(suitSkin ?? this.skinToneHex);
       this.hairMat.color.set(this.hairColor);
       this.beltMat.color.set(0x15161a);
       g.glove.color.set(ex.gloveColor ?? '#17191e');
