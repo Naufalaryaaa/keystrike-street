@@ -646,6 +646,15 @@ const ui = new GameUI(uiRoot, {
     ui.syncSettings(profile, audio.isMuted());
   },
   onRedeemCode: async (code: string) => {
+    if (cloudService.isConfigured() && !cloudService.getUser()) {
+      return {
+        ok: false,
+        message:
+          profile.uiLang === 'id'
+            ? 'Masuk dengan Google dulu sebelum klaim VIP supaya paketmu tersimpan permanen di Cloud!'
+            : 'Sign in with Google first before claiming VIP so your pack stays permanently saved in the Cloud!',
+      };
+    }
     const res = await verifyRedeemCode(code, profile.redeemedCodes);
     if (!res.ok || !res.reward) {
       return { ok: false, message: res.message };
@@ -822,10 +831,28 @@ const ui = new GameUI(uiRoot, {
     ui.showMatchResult(lastResultSnapshot);
   },
   onPvpCreateRoom: () => {
+    if (cloudService.isConfigured() && !cloudService.getUser()) {
+      ui.showToast(
+        'ONLINE PVP',
+        profile.uiLang === 'id'
+          ? 'Masuk dengan Google dulu untuk main Online PvP!'
+          : 'Sign in with Google first to play Online PvP!'
+      );
+      return;
+    }
     audio.unlock();
     pvp.createRoom(buildLocalPvpPayload());
   },
   onPvpJoinRoom: (code: string) => {
+    if (cloudService.isConfigured() && !cloudService.getUser()) {
+      ui.showToast(
+        'ONLINE PVP',
+        profile.uiLang === 'id'
+          ? 'Masuk dengan Google dulu untuk gabung Room PvP!'
+          : 'Sign in with Google first to join a PvP Room!'
+      );
+      return;
+    }
     audio.unlock();
     pvp.joinRoom(code, buildLocalPvpPayload());
   },
@@ -867,14 +894,52 @@ const ui = new GameUI(uiRoot, {
     }
   },
   onGoogleLogout: async () => {
+    setGuestModeSaved(false);
+    pvp.disconnect(true);
+    activePvpOpponent = null;
     await cloudService.signOut();
-    ui.setAuthState(true, null, profile);
-    ui.showToast('SIGNED OUT', 'Silakan login kembali dengan Google untuk melanjutkan.');
+    ui.setAuthState(true, null, profile, false);
+    ui.showToast(
+      'SIGNED OUT',
+      profile.uiLang === 'id'
+        ? 'Berhasil keluar. Masuk Google atau coba Mode Tamu kapan saja.'
+        : 'Signed out. Sign in with Google or try Guest Mode anytime.'
+    );
+  },
+  onContinueAsGuest: () => {
+    setGuestModeSaved(true);
+    ui.setAuthState(true, null, profile, true);
+    ui.showToast(
+      profile.uiLang === 'id' ? 'MODE TAMU AKTIF' : 'GUEST MODE ACTIVE',
+      profile.uiLang === 'id'
+        ? 'Progres tersimpan lokal & otomatis tergabung saat kamu masuk Google nanti!'
+        : 'Progress saves locally & auto-merges whenever you sign in with Google!'
+    );
   },
 });
 
+const GUEST_MODE_KEY = 'keystrike_guest_mode_v1';
+
+function isGuestModeSaved(): boolean {
+  try {
+    return localStorage.getItem(GUEST_MODE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function setGuestModeSaved(active: boolean): void {
+  try {
+    if (active) localStorage.setItem(GUEST_MODE_KEY, '1');
+    else localStorage.removeItem(GUEST_MODE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 async function handleCloudSignedIn(user: CloudUser): Promise<void> {
-  ui.setAuthState(true, user, profile);
+  setGuestModeSaved(false);
+  ui.setAuthState(true, user, profile, false);
   const { merged, restoredFromCloud } = await cloudService.loadAndMergeProfile(profile);
   if (merged) {
     playerFighter.applyCostume(getEquippedCostume());
@@ -887,7 +952,7 @@ async function handleCloudSignedIn(user: CloudUser): Promise<void> {
     });
     particles.setHitFxTheme(profile.hitFxTheme);
     audio.setHitFxTheme(profile.hitFxTheme);
-    ui.setAuthState(true, user, profile);
+    ui.setAuthState(true, user, profile, false);
     ui.syncSettings(profile, audio.isMuted());
     if (pvp.isConnected()) pvp.setLocalFighter(buildLocalPvpPayload());
     ui.showToast(
@@ -896,25 +961,6 @@ async function handleCloudSignedIn(user: CloudUser): Promise<void> {
     );
   }
 }
-
-// Show auth gate immediately while verifying session so unauthenticated players sign in first
-ui.setAuthState(false, null, profile);
-
-void cloudService
-  .init((user) => {
-    if (user) {
-      void handleCloudSignedIn(user);
-    } else {
-      ui.setAuthState(true, null, profile);
-    }
-  })
-  .then((initialUser) => {
-    if (initialUser) {
-      void handleCloudSignedIn(initialUser);
-    } else {
-      ui.setAuthState(true, null, profile);
-    }
-  });
 
 // Check URL (or post-OAuth sessionStorage) for ?room=XXXXX invite link!
 let pendingRoom = new URLSearchParams(window.location.search).get('room');
@@ -929,6 +975,25 @@ if (!pendingRoom) {
 if (pendingRoom && pendingRoom.trim().length >= 4) {
   ui.setInitialPvpCode(pendingRoom);
 }
+
+// Show auth gate while verifying session unless returning Guest without a pending PvP invite
+ui.setAuthState(false, null, profile, isGuestModeSaved() && !pendingRoom);
+
+void cloudService
+  .init((user) => {
+    if (user) {
+      void handleCloudSignedIn(user);
+    } else {
+      ui.setAuthState(true, null, profile, isGuestModeSaved() && !pendingRoom);
+    }
+  })
+  .then((initialUser) => {
+    if (initialUser) {
+      void handleCloudSignedIn(initialUser);
+    } else {
+      ui.setAuthState(true, null, profile, isGuestModeSaved() && !pendingRoom);
+    }
+  });
 
 pvp.onStatusChange((st) => {
   ui.updatePvpStatus(st);

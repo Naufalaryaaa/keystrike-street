@@ -96,6 +96,7 @@ export interface UIActions {
   onMobileTypeChar: (ch: string) => void;
   onGoogleLogin: () => Promise<void>;
   onGoogleLogout: () => Promise<void>;
+  onContinueAsGuest: () => void;
 }
 
 const RING_CIRCUMFERENCE = 2 * Math.PI * 22;
@@ -172,6 +173,7 @@ export class GameUI {
   private cloudUser: CloudUser | null = null;
   private authChecked = false;
   private authLoggingIn = false;
+  private guestMode = false;
   private worldRows: LeaderboardEntry[] = [];
   private worldLoading = false;
   private worldError: string | null = null;
@@ -390,10 +392,20 @@ export class GameUI {
     }
   }
 
-  public setAuthState(checked: boolean, user: CloudUser | null, profile?: PlayerProfile): void {
+  public setAuthState(
+    checked: boolean,
+    user: CloudUser | null,
+    profile?: PlayerProfile,
+    guestMode?: boolean
+  ): void {
     this.authChecked = checked;
     this.cloudUser = user;
-    if (user) this.authLoggingIn = false;
+    if (user) {
+      this.authLoggingIn = false;
+      this.guestMode = false;
+    } else if (guestMode !== undefined) {
+      this.guestMode = guestMode;
+    }
     if (profile) this.latestProfile = profile;
 
     this.renderAuthGate();
@@ -401,12 +413,19 @@ export class GameUI {
     if (this.view === 'menu' && this.latestProfile) {
       this.renderMenu(this.latestProfile, this.latestMuted);
     }
+    if (this.supportOpen) {
+      this.renderSupportModal();
+    }
     if (this.leaderboardOpen) {
       this.renderLeaderboardModal();
       if (this.leaderboardTab === 'world') {
         void this.refreshWorldLeaderboard();
       }
     }
+  }
+
+  private isGuestOnlineLocked(): boolean {
+    return cloudService.isConfigured() && !this.cloudUser;
   }
 
   public resetAuthLoginSpinner(): void {
@@ -420,7 +439,7 @@ export class GameUI {
   }
 
   private renderAuthGate(): void {
-    if (!cloudService.isConfigured() || this.cloudUser) {
+    if (!cloudService.isConfigured() || this.cloudUser || this.guestMode) {
       this.authGateOverlay.style.display = 'none';
       return;
     }
@@ -468,6 +487,10 @@ export class GameUI {
           <span>${escHtml(this.authLoggingIn ? t.authCtaLoading : t.authCta)}</span>
         </button>
 
+        <button class="btn auth-gate-guest-btn" id="btn-auth-gate-guest" ${this.authLoggingIn ? 'disabled' : ''}>
+          ${escHtml(t.authGuestCta)}
+        </button>
+
         <div class="auth-gate-footnote">${escHtml(t.authFootnote)}</div>
       </div>
     `;
@@ -477,6 +500,11 @@ export class GameUI {
       this.authLoggingIn = true;
       this.renderAuthGate();
       void this.actions.onGoogleLogin();
+    });
+
+    this.authGateOverlay.querySelector('#btn-auth-gate-guest')?.addEventListener('click', () => {
+      if (this.authLoggingIn) return;
+      this.actions.onContinueAsGuest();
     });
   }
 
@@ -621,24 +649,44 @@ export class GameUI {
 
         <div class="settings-section">
           <div class="settings-section-title">${escHtml(t.vipClaimTitle)}</div>
-          <div class="redeem-row">
-            <input
-              type="text"
-              id="inp-redeem-code"
-              class="text-input"
-              maxlength="80"
-              placeholder="${escHtml(t.vipClaimPlaceholder)}"
-              value="${escHtml(this.redeemDraftCode)}"
-            />
-            <button class="btn btn-primary" id="btn-redeem-submit">${escHtml(t.vipClaimBtn)}</button>
-          </div>
-          ${feedbackHtml}
-          <div class="redeem-note">${t.vipClaimNote()}</div>
+          ${
+            this.isGuestOnlineLocked()
+              ? `
+                <div class="guest-lock-banner">
+                  <div class="glb-text">
+                    <strong>${escHtml(t.vipGuestTitle)}</strong>
+                    <span>${escHtml(t.vipGuestDesc)}</span>
+                  </div>
+                  <button class="btn btn-google" id="btn-vip-google-login">
+                    ${GOOGLE_G_ICON}
+                    <span>${escHtml(t.vipGuestBtn)}</span>
+                  </button>
+                </div>
+              `
+              : `
+                <div class="redeem-row">
+                  <input
+                    type="text"
+                    id="inp-redeem-code"
+                    class="text-input"
+                    maxlength="80"
+                    placeholder="${escHtml(t.vipClaimPlaceholder)}"
+                    value="${escHtml(this.redeemDraftCode)}"
+                  />
+                  <button class="btn btn-primary" id="btn-redeem-submit">${escHtml(t.vipClaimBtn)}</button>
+                </div>
+                ${feedbackHtml}
+                <div class="redeem-note">${t.vipClaimNote()}</div>
+              `
+          }
         </div>
       </div>
     `;
 
     this.supportOverlay.querySelector('#btn-support-close')?.addEventListener('click', () => this.closeSupport());
+    this.supportOverlay.querySelector('#btn-vip-google-login')?.addEventListener('click', () => {
+      void this.actions.onGoogleLogin();
+    });
     this.supportOverlay.querySelectorAll<HTMLButtonElement>('[data-vip-preview]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const cid = btn.dataset.vipPreview!;
@@ -708,6 +756,38 @@ export class GameUI {
           ? `<img class="lb-avatar" src="${escHtml(r.avatarUrl)}" alt="" referrerpolicy="no-referrer" />`
           : `<div class="lb-avatar lb-avatar-fallback">${escHtml((r.name[0] || 'K').toUpperCase())}</div>`
         : '';
+      const waveDisplay = r.bestEndlessWave > 0 ? `W${r.bestEndlessWave}` : '—';
+      let statColsHtml = '';
+      if (this.leaderboardSort === 'endless') {
+        statColsHtml = `
+          <div class="lb-stat lb-stat-wpm">${r.bestWpm}<span>WPM</span></div>
+          <div class="lb-stat lb-stat-stg">${r.stagesCleared}/10<span>STG</span></div>
+          <div class="lb-stat lb-stat-pvp">${r.powerScore}<span>PTS</span></div>
+          <div class="lb-score">${waveDisplay}<span>MAX WAVE</span></div>
+        `;
+      } else if (this.leaderboardSort === 'wpm') {
+        statColsHtml = `
+          <div class="lb-stat lb-stat-wpm">${r.powerScore}<span>PTS</span></div>
+          <div class="lb-stat lb-stat-stg">${r.stagesCleared}/10<span>STG</span></div>
+          <div class="lb-stat lb-stat-pvp">${waveDisplay}<span>WAVE</span></div>
+          <div class="lb-score">${r.bestWpm}<span>BEST WPM</span></div>
+        `;
+      } else if (this.leaderboardSort === 'pvp') {
+        statColsHtml = `
+          <div class="lb-stat lb-stat-wpm">${r.bestWpm}<span>WPM</span></div>
+          <div class="lb-stat lb-stat-stg">${r.stagesCleared}/10<span>STG</span></div>
+          <div class="lb-stat lb-stat-pvp">${r.powerScore}<span>PTS</span></div>
+          <div class="lb-score">${r.pvpWins}<span>PVP WIN</span></div>
+        `;
+      } else {
+        statColsHtml = `
+          <div class="lb-stat lb-stat-wpm">${r.bestWpm}<span>WPM</span></div>
+          <div class="lb-stat lb-stat-stg">${r.stagesCleared}/10<span>STG</span></div>
+          <div class="lb-stat lb-stat-pvp">${r.pvpWins}<span>PVP</span></div>
+          <div class="lb-score">${r.powerScore}<span>PTS</span></div>
+        `;
+      }
+
       return `
         <div class="lb-row ${isWorld ? 'lb-world-row' : ''} ${isYou ? 'lb-you' : ''}">
           <div class="lb-rank ${medal}">#${rank}</div>
@@ -720,10 +800,7 @@ export class GameUI {
             </div>
             <div class="lb-outfit">${escHtml(r.outfitName)}</div>
           </div>
-          <div class="lb-stat lb-stat-wpm">${r.bestWpm}<span>WPM</span></div>
-          <div class="lb-stat lb-stat-stg">${r.stagesCleared}/10<span>STG</span></div>
-          <div class="lb-stat lb-stat-pvp">${r.pvpWins}<span>PVP</span></div>
-          <div class="lb-score">${r.powerScore}<span>PTS</span></div>
+          ${statColsHtml}
         </div>
       `;
     };
@@ -1201,9 +1278,15 @@ export class GameUI {
             <button class="mode-nav-btn" data-open-page="pvp">
               <div class="mnb-main">
                 <span class="mnb-title">${escHtml(t.onlinePvp)}</span>
-                <span class="mnb-sub">${escHtml(this.pvpStatus.state === 'connected' ? t.pvpSubConnected : t.pvpSubIdle)}</span>
+                <span class="mnb-sub">${escHtml(
+                  this.isGuestOnlineLocked()
+                    ? t.pvpSubGuest
+                    : this.pvpStatus.state === 'connected'
+                      ? t.pvpSubConnected
+                      : t.pvpSubIdle
+                )}</span>
               </div>
-              <span class="mnb-arrow">→</span>
+              <span class="mnb-arrow">${this.isGuestOnlineLocked() ? '🔒' : '→'}</span>
             </button>
 
             <button class="mode-nav-btn" data-open-page="endless">
@@ -1280,6 +1363,28 @@ export class GameUI {
         </div>
       `;
     } else if (this.menuPage === 'pvp') {
+      if (this.isGuestOnlineLocked()) {
+        leftPanelHtml = `
+          <div class="dock-panel left-menu-card pointer-on">
+            <div class="subpage-head">
+              <div>
+                <div class="subpage-title">${escHtml(t.onlinePvp)}</div>
+                <div class="subpage-sub">${escHtml(t.pvpSubGuest)}</div>
+              </div>
+              <button class="btn btn-sm" id="btn-menu-back">${escHtml(t.backArrow)}</button>
+            </div>
+            <div class="guest-lock-card">
+              <div class="glc-icon">⚔️</div>
+              <div class="glc-title">${escHtml(t.pvpGuestTitle)}</div>
+              <p class="glc-desc">${escHtml(t.pvpGuestDesc)}</p>
+              <button class="btn btn-google auth-gate-cta" id="btn-pvp-google-login">
+                ${GOOGLE_G_ICON}
+                <span>${escHtml(t.lbGoogleLogin)}</span>
+              </button>
+            </div>
+          </div>
+        `;
+      } else {
       const ps = this.pvpStatus;
       const isConn = ps.state === 'connected' || ps.state === 'in_match';
       const isWaiting = ps.state === 'waiting' || ps.state === 'creating';
@@ -1367,6 +1472,7 @@ export class GameUI {
           </div>
         </div>
       `;
+      }
     } else if (this.menuPage === 'endless') {
       leftPanelHtml = `
         <div class="dock-panel left-menu-card pointer-on">
@@ -1443,7 +1549,7 @@ export class GameUI {
         <div class="menu-topbar">
           <div class="brand-block">
             <h1 class="brand-title">KEYSTRIKE</h1>
-            <div class="brand-pill">${profile.isSupporter ? '★ VIP • ' : ''}${escHtml(profile.playerName.toUpperCase())} • ${escHtml(t.brandTagline)}</div>
+            <div class="brand-pill">${profile.isSupporter ? '★ VIP • ' : this.isGuestOnlineLocked() ? `${escHtml(t.guestTag)} • ` : ''}${escHtml(profile.playerName.toUpperCase())} • ${escHtml(t.brandTagline)}</div>
           </div>
 
           <div class="topbar-right pointer-on">
@@ -1554,6 +1660,16 @@ export class GameUI {
     });
 
     // Online PvP buttons
+    this.root.querySelector('#btn-pvp-google-login')?.addEventListener('click', () => {
+      if (this.joinCodeInput.trim().length >= 4) {
+        try {
+          sessionStorage.setItem('keystrike_pending_room', this.joinCodeInput.trim().toUpperCase());
+        } catch {
+          // ignore storage error
+        }
+      }
+      void this.actions.onGoogleLogin();
+    });
     this.root.querySelector('#btn-pvp-create')?.addEventListener('click', () => this.actions.onPvpCreateRoom());
     this.root.querySelector('#btn-pvp-join')?.addEventListener('click', () => {
       const inp = this.root.querySelector<HTMLInputElement>('#inp-pvp-code');

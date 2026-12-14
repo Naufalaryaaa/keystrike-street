@@ -312,6 +312,10 @@ export const UI_TEXT = {
     fightStage: (stageNum: number) => `LAWAN STAGE ${stageNum}`,
 
     // PvP subpage
+    pvpSubGuest: '🔒 Masuk Google untuk Duel 1v1',
+    pvpGuestTitle: 'MASUK GOOGLE UNTUK ONLINE PVP',
+    pvpGuestDesc:
+      'Duel 1v1 real-time bareng teman membutuhkan akun Google agar rekor menang PvP & progresmu aman di Cloud. Progres Mode Tamu otomatis ikut terbawa!',
     pvpRecord: (w: number, l: number) => `Rekor: ${w} Menang - ${l} Kalah`,
     hostRoom: 'Buat Room',
     copyLink: 'Salin Link',
@@ -339,19 +343,22 @@ export const UI_TEXT = {
     enterPractice: 'MASUK LATIHAN',
 
     // Auth Gate
+    guestTag: 'TAMU',
     authKicker: 'GAME ADU KETIK JALANAN • ONLINE',
     authChecking: 'Memeriksa sesi akun Google...',
     authSub:
-      'Masuk dengan Google dulu untuk mulai bertarung, masuk <strong>World Top 100</strong>, dan simpan progresmu otomatis.',
-    authPerk1Title: 'World Top 100 Pemain Asli',
-    authPerk1Sub: 'Skor WPM, Combo & PvP langsung masuk peringkat dunia.',
+      'Masuk dengan Google untuk masuk <strong>World Top 100</strong>, Online PvP, dan Cloud Save — atau coba dulu lewat Mode Tamu.',
+    authPerk1Title: 'World Top 100 Global',
+    authPerk1Sub: 'Skor WPM, Endless Wave & PvP langsung masuk peringkat dunia.',
     authPerk2Title: 'Online PvP 1v1 & 10 Stage',
     authPerk2Sub: 'Duel ketik real-time bareng teman + buka kostum 3D.',
     authPerk3Title: 'Cloud Save Permanen',
     authPerk3Sub: 'Stage, kostum DIY, Sovereign 24K & ★ VIP aman lintas perangkat.',
     authCta: 'Lanjut dengan Google',
     authCtaLoading: 'Membuka Login Google...',
-    authFootnote: 'Gratis 100% • Tanpa password baru • Langsung masuk arena setelah login',
+    authGuestCta: 'Coba Dulu (Mode Tamu)',
+    authFootnote:
+      'Mode Tamu: Latihan, 10 Stage & Endless (simpan lokal) • Login Google: Top 100 Dunia, PvP, Cloud Save & ★ VIP',
 
     // Settings
     settingsTitle: 'PENGATURAN',
@@ -383,8 +390,8 @@ export const UI_TEXT = {
 
     // Leaderboard
     lbTitle: 'PERINGKAT DUNIA',
-    lbSub: 'Top 100 pemain asli seluruh dunia + peringkat teman Online PvP!',
-    lbTabWorld: '🌍 TOP 100 DUNIA (ASLI)',
+    lbSub: 'Top 100 petarung seluruh dunia + peringkat teman Online PvP!',
+    lbTabWorld: '🌍 TOP 100 DUNIA',
     lbTabLocal: '🤝 TEMAN & LOKAL',
     lbSortPower: 'Keseluruhan',
     lbSortWpm: 'WPM Terbaik',
@@ -396,8 +403,8 @@ export const UI_TEXT = {
     lbCloudSub: (email: string) => `${email} • Skor & ★ VIP tersimpan otomatis`,
     lbSyncBtn: '↻ Segarkan',
     lbSignOut: 'Keluar',
-    lbGuestTitle: 'MASUK TOP 100 DUNIA & AKTIFKAN CLOUD SAVE',
-    lbGuestSub: 'Masuk Google untuk masuk peringkat pemain asli dunia + simpan progres & ★ VIP lintas perangkat!',
+    lbGuestTitle: 'MODE TAMU • MASUK UNTUK TOP 100 DUNIA',
+    lbGuestSub: 'Masuk Google agar skormu tampil di Top 100 Dunia & progres Mode Tamu otomatis tersimpan ke Cloud!',
     lbGoogleLogin: 'Masuk dengan Google',
     lbSetupTitle: 'PERINGKAT DUNIA & LOGIN GOOGLE SIAP DIAKTIFKAN',
     lbSetupSub: 'Isi <code>VITE_SUPABASE_URL</code> & <code>VITE_SUPABASE_ANON_KEY</code> di Vercel.',
@@ -405,13 +412,13 @@ export const UI_TEXT = {
     lbNotConnectedTitle: 'Server Peringkat Dunia Belum Terhubung',
     lbNotConnectedSub: 'Hubungkan Supabase + Login Google agar pemain seluruh dunia tampil di sini.',
     lbLoadingTitle: 'Memuat Top 100 Dunia...',
-    lbLoadingSub: 'Mengambil peringkat terbaru pemain seluruh dunia...',
+    lbLoadingSub: 'Mengambil peringkat terbaru petarung seluruh dunia...',
     lbErrorTitle: 'Gagal Memuat Peringkat Dunia',
     lbRetry: 'Coba Lagi',
-    lbEmptyTitle: 'Belum Ada Pemain di Peringkat Dunia!',
+    lbEmptyTitle: 'Belum Ada Petarung di Peringkat Dunia!',
     lbEmptySub: 'Mainkan 1 match untuk jadi peringkat #1 Dunia pertama!',
     lbTagYou: 'KAMU',
-    lbTagWorld: 'ASLI',
+    lbTagWorld: 'GLOBAL',
     lbTagFriend: 'TEMAN',
     lbTagRival: 'RIVAL',
 
@@ -438,6 +445,10 @@ export const UI_TEXT = {
     vipClaimBtn: 'Klaim Paket',
     vipClaimNote: () =>
       `Bayar nominal pas di Saweria (<strong>Rp 30.000</strong> Mythic / <strong>Rp 35.000</strong> Superhero / <strong>Rp 50.000</strong> All-In Bundle) pakai email aktif, lalu masukkan <strong>Email Saweria</strong> kamu di atas!`,
+    vipGuestTitle: 'MASUK GOOGLE UNTUK KLAIM & SIMPAN VIP',
+    vipGuestDesc:
+      'Kamu tetap bisa preview semua kostum 3D di atas. Masuk Google dulu sebelum klaim paket Saweria agar ★ VIP tersimpan permanen lintas perangkat!',
+    vipGuestBtn: 'Masuk Google untuk Klaim',
     btnUnlockHero: '★ Buka Paket Superhero',
 
     // Studio / Locker
@@ -576,6 +587,10 @@ export const UI_TEXT = {
     fightStage: (stageNum: number) => `FIGHT STAGE ${stageNum}`,
 
     // PvP subpage
+    pvpSubGuest: '🔒 Sign in with Google for 1v1 Duel',
+    pvpGuestTitle: 'SIGN IN WITH GOOGLE FOR ONLINE PVP',
+    pvpGuestDesc:
+      'Real-time 1v1 friend duels require a Google account so your PvP win record & progress stay safely synced in the Cloud. Your Guest progress merges automatically!',
     pvpRecord: (w: number, l: number) => `Record: ${w}W - ${l}L`,
     hostRoom: 'Host a Room',
     copyLink: 'Copy Link',
@@ -603,19 +618,22 @@ export const UI_TEXT = {
     enterPractice: 'ENTER PRACTICE',
 
     // Auth Gate
+    guestTag: 'GUEST',
     authKicker: 'INDONESIAN STREET TYPING BRAWLER • ONLINE',
     authChecking: 'Checking Google session...',
     authSub:
-      'Sign in with Google first to fight, compete on the <strong>World Top 100</strong>, and automatically sync your progress.',
-    authPerk1Title: 'World Top 100 Real Players',
-    authPerk1Sub: 'Your WPM, Combo & PvP scores rank globally.',
+      'Sign in with Google to enter the <strong>World Top 100</strong>, play Online PvP, and enable Cloud Save — or try first as a Guest.',
+    authPerk1Title: 'World Top 100 Global',
+    authPerk1Sub: 'Your WPM, Endless Wave & PvP scores rank worldwide.',
     authPerk2Title: 'Online PvP 1v1 & 10-Stage Ladder',
     authPerk2Sub: 'Battle friends live + unlock custom 3D outfits.',
     authPerk3Title: 'Permanent Cloud Save',
     authPerk3Sub: 'Stages, DIY fits, Sovereign 24K & ★ VIP synced across devices.',
     authCta: 'Continue with Google',
     authCtaLoading: 'Opening Google Sign-In...',
-    authFootnote: '100% Free • No new password • Jump straight into the street after sign-in',
+    authGuestCta: 'Try First (Guest Mode)',
+    authFootnote:
+      'Guest Mode: Practice, 10 Stages & Endless (local save) • Google: World Top 100, PvP, Cloud Save & ★ VIP',
 
     // Settings
     settingsTitle: 'SETTINGS',
@@ -647,8 +665,8 @@ export const UI_TEXT = {
 
     // Leaderboard
     lbTitle: 'GLOBAL LEADERBOARD',
-    lbSub: 'World Top 100 real players + Online PvP friends!',
-    lbTabWorld: '🌍 WORLD TOP 100 (REAL)',
+    lbSub: 'World Top 100 fighters + Online PvP friends!',
+    lbTabWorld: '🌍 WORLD TOP 100',
     lbTabLocal: '🤝 FRIENDS & LOCAL',
     lbSortPower: 'Overall',
     lbSortWpm: 'Best WPM',
@@ -660,22 +678,22 @@ export const UI_TEXT = {
     lbCloudSub: (email: string) => `${email} • Scores & ★ VIP auto-synced`,
     lbSyncBtn: '↻ Sync',
     lbSignOut: 'Sign Out',
-    lbGuestTitle: 'JOIN WORLD TOP 100 & ENABLE CLOUD SAVE',
-    lbGuestSub: 'Sign in with Google to enter the global real-player ranks & sync progress across devices!',
+    lbGuestTitle: 'GUEST MODE • SIGN IN FOR WORLD TOP 100',
+    lbGuestSub: 'Sign in with Google to submit your score to World Top 100 & auto-merge your Guest progress to Cloud!',
     lbGoogleLogin: 'Login with Google',
     lbSetupTitle: 'WORLD LEADERBOARD & GOOGLE LOGIN READY',
     lbSetupSub: 'Add <code>VITE_SUPABASE_URL</code> & <code>VITE_SUPABASE_ANON_KEY</code> in Vercel.',
     lbGotoLocal: 'View Local',
     lbNotConnectedTitle: 'Global Leaderboard Server Not Connected',
-    lbNotConnectedSub: 'Connect Supabase + Google Auth to show real players worldwide here.',
+    lbNotConnectedSub: 'Connect Supabase + Google Auth to show fighters worldwide here.',
     lbLoadingTitle: 'Loading World Top 100...',
-    lbLoadingSub: 'Fetching latest global player rankings...',
+    lbLoadingSub: 'Fetching latest global fighter rankings...',
     lbErrorTitle: 'Failed to Load World Leaderboard',
     lbRetry: 'Retry',
-    lbEmptyTitle: 'No Players on World Leaderboard Yet!',
+    lbEmptyTitle: 'No Fighters on World Leaderboard Yet!',
     lbEmptySub: 'Play 1 match to claim the very first #1 World rank!',
     lbTagYou: 'YOU',
-    lbTagWorld: 'REAL',
+    lbTagWorld: 'GLOBAL',
     lbTagFriend: 'FRIEND',
     lbTagRival: 'RIVAL',
 
@@ -702,6 +720,10 @@ export const UI_TEXT = {
     vipClaimBtn: 'Claim Pack',
     vipClaimNote: () =>
       `Send exact amount on Saweria (<strong>Rp 30.000</strong> Mythic / <strong>Rp 35.000</strong> Superhero / <strong>Rp 50.000</strong> All-In Bundle) with your active email, then enter your <strong>Saweria Email</strong> above!`,
+    vipGuestTitle: 'SIGN IN WITH GOOGLE TO CLAIM & SAVE VIP',
+    vipGuestDesc:
+      'You can preview all 3D outfits above right now. Sign in with Google before claiming Saweria so your ★ VIP pack stays saved permanently across devices!',
+    vipGuestBtn: 'Sign in with Google to Claim',
     btnUnlockHero: '★ Unlock Superhero Pack',
 
     // Studio / Locker
