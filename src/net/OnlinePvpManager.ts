@@ -36,15 +36,25 @@ export type PvpPacket =
       anim: FighterAnimState;
       combo: number;
       wpm: number;
+      overdrive?: number;
     }
   | {
       type: 'parry_counter';
       damage: number;
       anim: FighterAnimState;
       wpm: number;
+      overdrive?: number;
     }
-  | { type: 'typo' }
-  | { type: 'hp_sync'; hp: number; maxHp: number; wpm: number; combo: number; roundsWon: number }
+  | { type: 'typo'; overdrive?: number }
+  | {
+      type: 'hp_sync';
+      hp: number;
+      maxHp: number;
+      wpm: number;
+      combo: number;
+      roundsWon: number;
+      overdrive?: number;
+    }
   | { type: 'round_lost'; killingBlow: FighterAnimState }
   | { type: 'rematch_request' };
 

@@ -18,6 +18,7 @@ export interface ActivePrompt {
   timeTotal: number;
   flicker: boolean;
   doubleParryRemaining: number;
+  isOverdriveGuard?: boolean;
 }
 
 export interface CombatSnapshot {
@@ -35,6 +36,7 @@ export interface CombatSnapshot {
   enemyHp: number;
   enemyMaxHp: number;
   overdrive: number; // 0..100
+  enemyOverdrive: number; // 0..100 (live rival Overdrive in PvP, strike charge in SP)
   comboWords: number;
   maxCombo: number;
   wpm: number;
@@ -57,6 +59,7 @@ export type CombatEvent =
   | { type: 'player_strike'; kind: 'light' | 'heavy' | 'finisher'; damage: number; combo: number }
   | { type: 'enemy_telegraph'; urgency: number }
   | { type: 'parry_success'; damage: number; isDoubleChain: boolean }
+  | { type: 'overdrive_guarded'; chipDamage: number; localKo: boolean }
   | { type: 'player_hit'; damage: number }
   | { type: 'round_ko'; playerWonRound: boolean; matchOver: boolean; playerWonMatch: boolean }
   | { type: 'countdown_tick'; value: 3 | 2 | 1 | 0 }
@@ -89,6 +92,7 @@ export class TypingCombatEngine {
   private enemyHp = 110;
   private pendingPvpIncomingDmg = 16;
   private overdrive = 0;
+  private pvpEnemyOverdrive = 0;
 
   private comboWords = 0;
   private maxCombo = 0;
@@ -208,6 +212,7 @@ export class TypingCombatEngine {
     this.activeTypingSeconds = 0;
     this.typingGraceTimer = 0;
     this.overdrive = 0;
+    this.pvpEnemyOverdrive = 0;
 
     this.resetRoundState(true);
     this.emit({ type: 'stage_ready', stage: this.stage });
@@ -221,11 +226,12 @@ export class TypingCombatEngine {
     if (!this.active || this.mode !== 'pvp' || this.ended || this.roundResetTimer > 0 || this.countdownTimer > 0) {
       return { triggeredParry: false, localKo: false };
     }
-    // Heavy strikes from your friend give you a tense real-time Parry window;
-    // OVERDRIVE FINISHER is 100% UNBLOCKABLE (Guard-Breaker) and deals full immediate damage!
-    if (kind === 'heavy' && this.prompt.kind !== 'parry') {
+    // Heavy strikes give a full Parry window (0 dmg + counter).
+    // OVERDRIVE FINISHER gives a tense Guard window that cuts damage by 50% (cannot be parried to 0 or countered!).
+    if ((kind === 'heavy' || kind === 'finisher') && this.prompt.kind !== 'parry') {
       this.pendingPvpIncomingDmg = damage;
-      const winSec = 2.45;
+      const isOd = kind === 'finisher';
+      const winSec = isOd ? 2.05 : 2.45;
       this.prompt = {
         text: this.pickWord('parry'),
         typedIndex: 0,
@@ -234,25 +240,24 @@ export class TypingCombatEngine {
         timeTotal: winSec,
         flicker: false,
         doubleParryRemaining: 0,
+        isOverdriveGuard: isOd,
       };
-      this.setCallout('HEAVY INCOMING — PARRY!', 'crimson', 0.95);
+      this.setCallout(isOd ? 'OVERDRIVE — GUARD (-50%)!' : 'HEAVY INCOMING — PARRY!', 'crimson', 0.95);
       this.emit({ type: 'enemy_telegraph', urgency: 1.0 });
       return { triggeredParry: true, localKo: false };
     }
 
-    // Light attack, Overdrive Finisher (Unblockable!), or already parrying -> direct damage!
+    // Light attack (or already busy parrying/guarding): direct damage!
     this.playerHp = Math.max(0, this.playerHp - damage);
     this.comboWords = 0;
-    if (kind === 'finisher') {
-      this.setCallout(`OVERDRIVE HIT! -${damage}`, 'crimson', 1.15);
-      if (this.prompt.kind === 'parry' && this.playerHp > 0) {
-        this.advanceToNextAttackPrompt();
-      }
-    } else {
-      this.setCallout(`HIT -${damage}`, 'crimson', 0.7);
-    }
+    this.setCallout(kind === 'finisher' ? `OVERDRIVE HIT! -${damage}` : `HIT -${damage}`, 'crimson', kind === 'finisher' ? 1.15 : 0.7);
     const localKo = this.checkLocalPlayerKo();
     return { triggeredParry: false, localKo };
+  }
+
+  public syncPvpEnemyOverdrive(od: number): void {
+    if (this.mode !== 'pvp') return;
+    this.pvpEnemyOverdrive = Math.max(0, Math.min(100, Math.round(od)));
   }
 
   public receivePvpParryCounter(damage: number): boolean {
@@ -449,6 +454,21 @@ export class TypingCombatEngine {
     const comboBonus = 1 + Math.min(0.65, this.comboWords * 0.045);
 
     if (completed.kind === 'parry') {
+      if (completed.isOverdriveGuard && this.mode === 'pvp') {
+        // Guarded PvP Overdrive: reduces incoming Overdrive damage by 50% (chip damage still lands, NO counter!)
+        const chipDmg = Math.max(1, Math.round(this.pendingPvpIncomingDmg * 0.5));
+        this.playerHp = Math.max(0, this.playerHp - chipDmg);
+        this.overdrive = Math.min(100, this.overdrive + 10);
+        this.setCallout(`GUARDED! -50% (-${chipDmg})`, 'gold', 1.15);
+        const willKo = this.playerHp <= 0;
+        this.emit({ type: 'overdrive_guarded', chipDamage: chipDmg, localKo: willKo });
+        const localKo = this.checkLocalPlayerKo();
+        if (!localKo) {
+          this.advanceToNextAttackPrompt();
+        }
+        return;
+      }
+
       this.perfectParries += 1;
       const counterDmg = Math.round(16 * speedBonus);
       if (this.mode !== 'pvp') {
@@ -473,7 +493,7 @@ export class TypingCombatEngine {
     }
 
     if (completed.kind === 'finisher') {
-      const dmg = Math.round((this.mode === 'pvp' ? 32 : 48) * speedBonus);
+      const dmg = Math.round((this.mode === 'pvp' ? 28 : 48) * speedBonus);
       if (this.mode !== 'pvp') {
         this.enemyHp = Math.max(0, this.enemyHp - dmg);
       }
@@ -682,6 +702,17 @@ export class TypingCombatEngine {
       enemyHp: this.enemyHp,
       enemyMaxHp: this.stage.maxHp,
       overdrive: this.overdrive,
+      enemyOverdrive:
+        this.mode === 'pvp'
+          ? this.pvpEnemyOverdrive
+          : this.prompt.kind === 'parry'
+            ? 100
+            : Math.round(
+                Math.max(
+                  0,
+                  Math.min(100, (1 - this.enemyAttackCooldown / Math.max(0.5, this.stage.attackIntervalSec)) * 100)
+                )
+              ),
       comboWords: this.comboWords,
       maxCombo: this.maxCombo,
       wpm: this.getWpm(),

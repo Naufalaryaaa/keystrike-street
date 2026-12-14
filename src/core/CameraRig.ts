@@ -26,6 +26,10 @@ export class CameraRig {
   private focusBoost = 0;
   private koOrbitAngle = 0;
   private koElapsed = 0;
+  private koLoserX = 0.9;
+  private koWinnerX = -0.9;
+  private koDir = 1;
+  private koIsMatchOver = false;
 
   // Dynamic action-camera state (non-stiff combat sweeps!)
   private dynamicYaw = -0.28;
@@ -114,7 +118,11 @@ export class CameraRig {
     } else if (mode === 'ko_replay') {
       this.koOrbitAngle = 0.55;
       this.koElapsed = 0;
-      this.orbitTarget.set(focusX, 0.68, 0.1);
+      this.koLoserX = focusX;
+      this.koWinnerX = focusX;
+      this.koDir = focusX >= 0 ? 1 : -1;
+      this.koIsMatchOver = true;
+      this.orbitTarget.set(focusX, 0.72, 0.1);
       this.targetFov = 31;
       this.targetDynamicRoll = 0.06;
     } else if (mode === 'photo_mode') {
@@ -130,6 +138,30 @@ export class CameraRig {
 
   public getMode(): CameraMode {
     return this.mode;
+  }
+
+  /**
+   * 3-phase fighting-game KO Cutscene:
+   * 1) Tight Dutch-tilt crash-zoom on the knocked-out loser on impact
+   * 2) Sweeping ~105° street orbit panning from fallen rival over to the victor
+   * 3) Heroic low-angle close-up framing the winner's victory pose
+   */
+  public startKoCutscene(
+    winnerX: number,
+    loserX: number,
+    playerWon: boolean,
+    isMatchOver: boolean
+  ): void {
+    this.mode = 'ko_replay';
+    this.koElapsed = 0;
+    this.koWinnerX = winnerX;
+    this.koLoserX = loserX;
+    this.koDir = playerWon ? 1 : -1;
+    this.koIsMatchOver = isMatchOver;
+    this.koOrbitAngle = this.koDir * 0.62;
+    this.orbitTarget.set(loserX, 0.78, 0.08);
+    this.targetFov = 26;
+    this.targetDynamicRoll = this.koDir * 0.135;
   }
 
   public addTrauma(amount: number): void {
@@ -280,20 +312,62 @@ export class CameraRig {
       }
     } else if (this.mode === 'ko_replay') {
       this.koElapsed += dt;
-      // Fast dramatic initial whip-zoom during launch, then silky cinematic street orbit!
-      const pullOut = Math.min(1, this.koElapsed / 1.45);
-      const easePull = 1 - Math.pow(1 - pullOut, 3);
-      this.koOrbitAngle += dt * (0.95 - easePull * 0.42);
-      const r = THREE.MathUtils.lerp(2.7, 3.7, easePull);
-      const camY = THREE.MathUtils.lerp(1.02, 1.88, easePull) + Math.sin(this.koOrbitAngle * 0.8) * 0.2;
-      this.targetFov = THREE.MathUtils.lerp(30, 36.5, easePull);
-      this.targetDynamicRoll = THREE.MathUtils.lerp(0.085, 0, easePull);
-      this.desiredPos.set(
-        this.orbitTarget.x + Math.sin(this.koOrbitAngle) * r,
-        camY,
-        this.orbitTarget.z + Math.cos(this.koOrbitAngle) * r
-      );
-      this.desiredLook.copy(this.orbitTarget);
+      const t = this.koElapsed;
+
+      if (t < 0.52) {
+        // Phase 1: Dramatic low-angle crash zoom + Dutch tilt right onto the KO'd fighter!
+        const p = Math.min(1, t / 0.52);
+        const ease = 1 - Math.pow(1 - p, 3);
+        const yaw = this.koDir * THREE.MathUtils.lerp(0.68, 0.42, ease);
+        const r = THREE.MathUtils.lerp(2.35, 2.75, ease);
+        this.koOrbitAngle = yaw;
+        this.targetFov = THREE.MathUtils.lerp(25.5, 28.5, ease);
+        this.targetDynamicRoll = this.koDir * THREE.MathUtils.lerp(0.145, 0.095, ease);
+        this.orbitTarget.set(this.koLoserX, THREE.MathUtils.lerp(0.92, 0.54, ease), 0.05);
+        this.desiredPos.set(
+          this.orbitTarget.x + Math.sin(yaw) * r,
+          THREE.MathUtils.lerp(0.88, 1.08, ease),
+          this.orbitTarget.z + Math.cos(yaw) * r
+        );
+        this.desiredLook.copy(this.orbitTarget);
+      } else if (t < 1.52) {
+        // Phase 2: Sweeping ~105° anime camera pan from fallen loser across to the standing winner!
+        const p = Math.min(1, (t - 0.52) / 1.0);
+        const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        const startYaw = this.koDir * 0.42;
+        const endYaw = -this.koDir * 0.52;
+        const yaw = THREE.MathUtils.lerp(startYaw, endYaw, ease);
+        this.koOrbitAngle = yaw;
+        const r = THREE.MathUtils.lerp(3.15, 2.72, ease) + Math.sin(p * Math.PI) * 0.58;
+        const camY = THREE.MathUtils.lerp(1.15, 1.12, ease) + Math.sin(p * Math.PI) * 0.48;
+        const lookX = THREE.MathUtils.lerp(this.koLoserX, this.koWinnerX, ease);
+        const lookY = THREE.MathUtils.lerp(0.54, 1.18, ease);
+        this.targetFov = THREE.MathUtils.lerp(28.5, 32.5, ease);
+        this.targetDynamicRoll = THREE.MathUtils.lerp(this.koDir * 0.095, -this.koDir * 0.03, ease);
+        this.orbitTarget.set(lookX, lookY, 0.08);
+        this.desiredPos.set(
+          lookX + Math.sin(yaw) * r,
+          camY,
+          this.orbitTarget.z + Math.cos(yaw) * r
+        );
+        this.desiredLook.copy(this.orbitTarget);
+      } else {
+        // Phase 3: Heroic low-angle victory pose showcase orbiting gently around the winner!
+        const post = t - 1.52;
+        const driftSpeed = this.koIsMatchOver ? 0.32 : 0.24;
+        this.koOrbitAngle += dt * (-this.koDir * driftSpeed);
+        const r = this.koIsMatchOver ? 2.82 + Math.sin(post * 0.8) * 0.14 : 2.68;
+        const camY = 1.12 + Math.sin(post * 0.9) * 0.12;
+        this.targetFov = 33;
+        this.targetDynamicRoll = THREE.MathUtils.lerp(this.targetDynamicRoll, 0, Math.min(1, dt * 4));
+        this.orbitTarget.set(this.koWinnerX, 1.16, 0.08);
+        this.desiredPos.set(
+          this.orbitTarget.x + Math.sin(this.koOrbitAngle) * r,
+          camY,
+          this.orbitTarget.z + Math.cos(this.koOrbitAngle) * r
+        );
+        this.desiredLook.copy(this.orbitTarget);
+      }
     } else {
       const horiz = Math.cos(this.orbitPitch) * this.orbitDistance;
       this.desiredPos.set(

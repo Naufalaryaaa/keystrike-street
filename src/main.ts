@@ -391,19 +391,62 @@ function executeKoSequence(
   const vPose = pickVariedAnim(victoryPoses, lastVictoryPose);
   lastVictoryPose = vPose;
 
+  const snapNow = combat.getSnapshot();
+  const winnerX = ev.playerWonRound ? playerFighter.getWorldX() : enemyFighter.getWorldX();
+  const loserX = ev.playerWonRound ? enemyFighter.getWorldX() : playerFighter.getWorldX();
+  cameraRig.startKoCutscene(winnerX, loserX, ev.playerWonRound, ev.matchOver);
+
+  const isId = profile.uiLang === 'id';
+  const winnerName = (ev.playerWonRound ? profile.playerName : snapNow.stage.name).toUpperCase();
+  const moveLabel = lastKillingBlow.replace(/_/g, ' ').toUpperCase();
+  const koKicker =
+    ev.matchOver
+      ? isId
+        ? `SERANGAN PAMUNGKAS • ${moveLabel}`
+        : `FINAL BLOW • ${moveLabel}`
+      : `${moveLabel} • IMPACT`;
+  const koTitle = ev.matchOver
+    ? ev.playerWonMatch
+      ? 'FINAL K.O.!'
+      : isId
+        ? 'KALAH K.O.!'
+        : 'DEFEATED!'
+    : snapNow.mode === 'endless' && ev.playerWonRound
+      ? `WAVE ${snapNow.endlessWave} CLEAR!`
+      : ev.playerWonRound
+        ? 'ROUND K.O.!'
+        : isId
+          ? 'RONDE KALAH!'
+          : 'DOWN!';
+  const koSubtitle = ev.playerWonRound
+    ? isId
+      ? `${winnerName} MENANG!`
+      : `${winnerName} WINS!`
+    : isId
+      ? `${winnerName} MENJATUHKANMU!`
+      : `${winnerName} TAKES IT!`;
+
+  ui.triggerKoCutscene({
+    kicker: koKicker,
+    title: koTitle,
+    subtitle: koSubtitle,
+    tone: ev.playerWonRound ? 'gold' : 'crimson',
+    isMatchOver: ev.matchOver,
+  });
+
   if (ev.playerWonRound) {
     enemyFighter.triggerAnim(koAnim);
     victoryDelayTimeout = window.setTimeout(() => {
-      if (ui.getView() === 'fight') playerFighter.triggerAnim(vPose, 2.5);
-    }, 1050);
-    particles.emitImpactSpray(contactPos ?? enemyFighter.getImpactPointWorld(), 1, 34, 1.7, 'finisher');
+      if (ui.getView() === 'fight') playerFighter.triggerAnim(vPose, 2.8);
+    }, 820);
+    particles.emitImpactSpray(contactPos ?? enemyFighter.getImpactPointWorld(), 1, 38, 1.78, 'finisher');
     particles.emitFootScuff(enemyFighter.root.position.x, 0, 14);
   } else {
     playerFighter.triggerAnim(koAnim);
     victoryDelayTimeout = window.setTimeout(() => {
-      if (ui.getView() === 'fight') enemyFighter.triggerAnim(vPose, 2.5);
-    }, 1050);
-    particles.emitImpactSpray(contactPos ?? playerFighter.getImpactPointWorld(), -1, 28, 1.55, 'player_hit');
+      if (ui.getView() === 'fight') enemyFighter.triggerAnim(vPose, 2.8);
+    }, 820);
+    particles.emitImpactSpray(contactPos ?? playerFighter.getImpactPointWorld(), -1, 32, 1.62, 'player_hit');
     particles.emitFootScuff(playerFighter.root.position.x, 0, 14);
   }
 
@@ -436,10 +479,9 @@ function executeKoSequence(
       );
     }
 
-    cameraRig.setMode('ko_replay', ev.playerWonMatch ? 0.95 : -0.95);
     resultModalTimeout = window.setTimeout(() => {
       if (ui.getView() === 'fight') ui.showMatchResult(lastResultSnapshot);
-    }, 1850);
+    }, 2550);
   } else if (ev.playerWonRound) {
     // Endless Survival: checkpoint & sync wave + peak WPM/combo after EVERY wave cleared!
     const snap = combat.getSnapshot();
@@ -503,6 +545,7 @@ function syncPvpHpToPeer(): void {
     wpm: s.wpm,
     combo: s.comboWords,
     roundsWon: s.playerRoundsWon,
+    overdrive: Math.round(s.overdrive),
   });
 }
 
@@ -1134,16 +1177,19 @@ pvp.onPacket((pkt) => {
 
   if (pkt.type === 'hp_sync') {
     combat.syncPvpEnemyHp(pkt.hp);
+    if (typeof pkt.overdrive === 'number') combat.syncPvpEnemyOverdrive(pkt.overdrive);
     return;
   }
 
   if (pkt.type === 'typo') {
+    if (typeof pkt.overdrive === 'number') combat.syncPvpEnemyOverdrive(pkt.overdrive);
     enemyFighter.triggerAnim('whiff', 0.34);
     particles.emitFootScuff(enemyFighter.root.position.x, 0, 5);
     return;
   }
 
   if (pkt.type === 'attack') {
+    if (typeof pkt.overdrive === 'number') combat.syncPvpEnemyOverdrive(pkt.overdrive);
     lastEnemyStrike = pkt.anim;
     lastKillingBlow = pkt.anim;
     const res = combat.receivePvpIncomingAttack(pkt.kind, pkt.damage);
@@ -1181,6 +1227,7 @@ pvp.onPacket((pkt) => {
   }
 
   if (pkt.type === 'parry_counter') {
+    if (typeof pkt.overdrive === 'number') combat.syncPvpEnemyOverdrive(pkt.overdrive);
     lastEnemyStrike = pkt.anim;
     lastKillingBlow = pkt.anim;
     const localKo = combat.receivePvpParryCounter(pkt.damage);
@@ -1223,6 +1270,7 @@ combat.onEvent((ev) => {
       enemyFighter.setTelegraph(0);
       slowMoTimer = 0;
       slowMoMinScale = 1.0;
+      ui.clearKoCutscene();
       cameraRig.setMode('fight');
       if (currentMode !== 'pvp') {
         audio.playRoundBell();
@@ -1246,7 +1294,9 @@ combat.onEvent((ev) => {
       cameraRig.addTrauma(0.24);
       ui.triggerTypoShake();
       particles.emitFootScuff(playerFighter.root.position.x, 0, 5);
-      if (currentMode === 'pvp') pvp.send({ type: 'typo' });
+      if (currentMode === 'pvp') {
+        pvp.send({ type: 'typo', overdrive: Math.round(combat.getSnapshot().overdrive) });
+      }
       break;
 
     case 'player_strike': {
@@ -1271,6 +1321,7 @@ combat.onEvent((ev) => {
           anim,
           combo: ev.combo,
           wpm: snap.wpm,
+          overdrive: Math.round(snap.overdrive),
         });
       }
 
@@ -1331,11 +1382,13 @@ combat.onEvent((ev) => {
       lastKillingBlow = pMove;
 
       if (currentMode === 'pvp') {
+        const snap = combat.getSnapshot();
         pvp.send({
           type: 'parry_counter',
           damage: ev.damage,
           anim: pMove,
-          wpm: combat.getSnapshot().wpm,
+          wpm: snap.wpm,
+          overdrive: Math.round(snap.overdrive),
         });
       }
 
@@ -1358,6 +1411,44 @@ combat.onEvent((ev) => {
         stage.exciteCrowd(1.0);
         particles.emitImpactSpray(contactPos, 1, 22, 1.32, 'parry');
         stage.addPuddleRipple(contactPos.x, 0, 1.0);
+      });
+      break;
+    }
+
+    case 'overdrive_guarded': {
+      enemyFighter.setTelegraph(0);
+      const odAnim = lastEnemyStrike || 'dragon_upper';
+      lastKillingBlow = odAnim;
+
+      if (currentMode === 'pvp') {
+        syncPvpHpToPeer();
+        if (ev.localKo) {
+          pvp.send({ type: 'round_lost', killingBlow: odAnim });
+        }
+      }
+
+      enemyFighter.triggerStrike(odAnim, playerFighter.getWorldX(), (contactPos) => {
+        if (pendingKoEvent && !pendingKoEvent.playerWonRound) {
+          const koEv = pendingKoEvent;
+          pendingKoEvent = null;
+          executeKoSequence(koEv, contactPos);
+          return;
+        }
+        if (!isKoAnimState(playerFighter.getAnimState())) {
+          playerFighter.triggerAnim('stagger', 0.46);
+        }
+        audio.playParryDeflect();
+        audio.playImpact('heavy');
+        hitStopTimer = 0.082;
+        startSlowMo(0.26, 0.42);
+        cameraRig.addTrauma(0.55);
+        cameraRig.triggerFocusPush(0.75);
+        cameraRig.triggerActionBeat('player_hit');
+        stage.exciteCrowd(0.85);
+        particles.emitImpactSpray(contactPos, -1, 22, 1.25, 'parry');
+        particles.emitFootScuff(playerFighter.root.position.x, 0, 8);
+        stage.addPuddleRipple(playerFighter.root.position.x, 0, 0.9);
+        stage.triggerShutterRattle(playerFighter.root.position.x, 0.85);
       });
       break;
     }

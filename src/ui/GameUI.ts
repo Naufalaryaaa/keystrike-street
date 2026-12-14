@@ -217,6 +217,7 @@ export class GameUI {
     acc: -1,
     combo: -1,
     overdrive: -1,
+    eOverdrive: -1,
     paused: false,
     muted: false,
   };
@@ -224,8 +225,14 @@ export class GameUI {
   private hudRefs: {
     pHp: HTMLElement;
     pTrail: HTMLElement;
+    pOdWrap: HTMLElement;
+    pOdFill: HTMLElement;
+    pOdLabel: HTMLElement;
     eHp: HTMLElement;
     eTrail: HTMLElement;
+    eOdWrap: HTMLElement;
+    eOdFill: HTMLElement;
+    eOdLabel: HTMLElement;
     pPips: HTMLElement;
     ePips: HTMLElement;
     round: HTMLElement;
@@ -241,6 +248,10 @@ export class GameUI {
     wpm: HTMLElement;
     acc: HTMLElement;
     overdrive: HTMLElement;
+    koCutscene: HTMLElement;
+    koKicker: HTMLElement;
+    koTitle: HTMLElement;
+    koSub: HTMLElement;
     pauseOverlay: HTMLElement;
     resultOverlay: HTMLElement;
     countdownOverlay: HTMLElement;
@@ -2534,6 +2545,10 @@ export class GameUI {
             <div class="hp-trail" id="hud-p-trail"></div>
             <div class="hp-fill" id="hud-p-hp"></div>
           </div>
+          <div class="hud-od-row" id="hud-p-od-wrap">
+            <div class="hud-od-track"><div class="hud-od-fill" id="hud-p-od-fill"></div></div>
+            <span class="hud-od-label" id="hud-p-od-label">OD 0%</span>
+          </div>
           <div class="round-row" id="hud-p-pips"></div>
         </div>
 
@@ -2555,7 +2570,23 @@ export class GameUI {
             <div class="hp-trail" id="hud-e-trail"></div>
             <div class="hp-fill enemy" id="hud-e-hp"></div>
           </div>
+          <div class="hud-od-row right" id="hud-e-od-wrap">
+            <span class="hud-od-label" id="hud-e-od-label">${snapshot.mode === 'pvp' ? 'OD 0%' : 'CHARGE'}</span>
+            <div class="hud-od-track"><div class="hud-od-fill enemy" id="hud-e-od-fill"></div></div>
+          </div>
           <div class="round-row" id="hud-e-pips"></div>
+        </div>
+      </div>
+
+      <div class="ko-cutscene-overlay" id="hud-ko-cutscene" aria-hidden="true">
+        <div class="ko-letterbox ko-letterbox-top"></div>
+        <div class="ko-letterbox ko-letterbox-bottom"></div>
+        <div class="ko-speedlines"></div>
+        <div class="ko-flash-burst"></div>
+        <div class="ko-stamp-wrap">
+          <div class="ko-stamp-kicker" id="hud-ko-kicker">OVERDRIVE FINISH</div>
+          <div class="ko-stamp-title" id="hud-ko-title">K.O.!</div>
+          <div class="ko-stamp-sub" id="hud-ko-sub"></div>
         </div>
       </div>
 
@@ -2634,8 +2665,14 @@ export class GameUI {
     this.hudRefs = {
       pHp: this.root.querySelector('#hud-p-hp')!,
       pTrail: this.root.querySelector('#hud-p-trail')!,
+      pOdWrap: this.root.querySelector('#hud-p-od-wrap')!,
+      pOdFill: this.root.querySelector('#hud-p-od-fill')!,
+      pOdLabel: this.root.querySelector('#hud-p-od-label')!,
       eHp: this.root.querySelector('#hud-e-hp')!,
       eTrail: this.root.querySelector('#hud-e-trail')!,
+      eOdWrap: this.root.querySelector('#hud-e-od-wrap')!,
+      eOdFill: this.root.querySelector('#hud-e-od-fill')!,
+      eOdLabel: this.root.querySelector('#hud-e-od-label')!,
       pPips: this.root.querySelector('#hud-p-pips')!,
       ePips: this.root.querySelector('#hud-e-pips')!,
       round: this.root.querySelector('#hud-round')!,
@@ -2651,6 +2688,10 @@ export class GameUI {
       wpm: this.root.querySelector('#hud-wpm')!,
       acc: this.root.querySelector('#hud-acc')!,
       overdrive: this.root.querySelector('#hud-overdrive')!,
+      koCutscene: this.root.querySelector('#hud-ko-cutscene')!,
+      koKicker: this.root.querySelector('#hud-ko-kicker')!,
+      koTitle: this.root.querySelector('#hud-ko-title')!,
+      koSub: this.root.querySelector('#hud-ko-sub')!,
       pauseOverlay: this.root.querySelector('#hud-pause-overlay')!,
       resultOverlay: this.root.querySelector('#hud-result-overlay')!,
       countdownOverlay: this.root.querySelector('#hud-countdown-overlay')!,
@@ -2716,9 +2757,33 @@ export class GameUI {
       acc: -1,
       combo: -1,
       overdrive: -1,
+      eOverdrive: -1,
       paused: false,
       muted: false,
     };
+  }
+
+  public triggerKoCutscene(opts: {
+    kicker: string;
+    title: string;
+    subtitle: string;
+    tone: 'gold' | 'crimson';
+    isMatchOver: boolean;
+  }): void {
+    if (!this.hudRefs) return;
+    const el = this.hudRefs.koCutscene;
+    this.hudRefs.koKicker.textContent = opts.kicker;
+    this.hudRefs.koTitle.textContent = opts.title;
+    this.hudRefs.koSub.textContent = opts.subtitle;
+    el.classList.remove('active', 'gold', 'crimson', 'match-over', 'stamp-hidden');
+    void el.offsetWidth;
+    el.classList.add('active', opts.tone);
+    if (opts.isMatchOver) el.classList.add('match-over');
+  }
+
+  public clearKoCutscene(): void {
+    if (!this.hudRefs) return;
+    this.hudRefs.koCutscene.classList.remove('active', 'gold', 'crimson', 'match-over', 'stamp-hidden');
   }
 
   public focusMobileKeyboard(): void {
@@ -2818,17 +2883,20 @@ export class GameUI {
     }
 
     const p = snap.prompt;
-    const kindKey = `${p.kind}|${p.doubleParryRemaining}|${p.flicker}|${this.getUiLang()}`;
+    const kindKey = `${p.kind}|${p.doubleParryRemaining}|${p.flicker}|${p.isOverdriveGuard ? 1 : 0}|${this.getUiLang()}`;
     if (kindKey !== c.promptKind) {
       c.promptKind = kindKey;
       r.promptShell.classList.toggle('parry', p.kind === 'parry');
+      r.promptShell.classList.toggle('overdrive-guard', p.kind === 'parry' && !!p.isOverdriveGuard);
       r.promptShell.classList.toggle('finisher', p.kind === 'finisher');
       r.promptWord.classList.toggle('flicker', p.flicker);
       r.promptKind.textContent =
         p.kind === 'parry'
-          ? p.doubleParryRemaining > 0
-            ? t.promptParryDouble
-            : t.promptParry
+          ? p.isOverdriveGuard
+            ? t.promptOverdriveGuard
+            : p.doubleParryRemaining > 0
+              ? t.promptParryDouble
+              : t.promptParry
           : p.kind === 'finisher'
             ? t.promptFinisher
             : p.kind === 'heavy'
@@ -2892,7 +2960,30 @@ export class GameUI {
     }
     if (snap.overdrive !== c.overdrive) {
       c.overdrive = snap.overdrive;
-      r.overdrive.style.transform = `scaleX(${Math.min(1, snap.overdrive / 100)})`;
+      const odScale = Math.min(1, Math.max(0, snap.overdrive / 100));
+      r.overdrive.style.transform = `scaleX(${odScale})`;
+      r.pOdFill.style.transform = `scaleX(${odScale})`;
+      const pOdMax = snap.overdrive >= 100;
+      r.overdrive.classList.toggle('max', pOdMax);
+      r.pOdWrap.classList.toggle('max', pOdMax);
+      r.pOdLabel.textContent = pOdMax ? 'OVERDRIVE MAX!' : `OD ${Math.round(snap.overdrive)}%`;
+    }
+
+    const eOdVal = Math.round(snap.enemyOverdrive ?? 0);
+    if (eOdVal !== c.eOverdrive) {
+      c.eOverdrive = eOdVal;
+      const eOdScale = Math.min(1, Math.max(0, eOdVal / 100));
+      r.eOdFill.style.transform = `scaleX(${eOdScale})`;
+      const eOdMax = eOdVal >= 100;
+      r.eOdWrap.classList.toggle('max', eOdMax);
+      r.eOdLabel.textContent =
+        snap.mode === 'pvp'
+          ? eOdMax
+            ? 'OVERDRIVE MAX!'
+            : `OD ${eOdVal}%`
+          : eOdMax
+            ? 'STRIKE!'
+            : `CHARGE ${eOdVal}%`;
     }
 
     const showPause = snap.paused && !snap.ended;
@@ -2905,6 +2996,7 @@ export class GameUI {
 
   public showMatchResult(snap: CombatSnapshot): void {
     if (!this.hudRefs) return;
+    this.hudRefs.koCutscene.classList.add('stamp-hidden');
     this.blurMobileKeyboard();
     const t = getUiText(this.getUiLang());
     const overlay = this.hudRefs.resultOverlay;
