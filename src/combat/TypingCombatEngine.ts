@@ -221,10 +221,11 @@ export class TypingCombatEngine {
     if (!this.active || this.mode !== 'pvp' || this.ended || this.roundResetTimer > 0 || this.countdownTimer > 0) {
       return { triggeredParry: false, localKo: false };
     }
-    // Heavy & Finisher strikes from your friend give you a tense real-time Parry window!
-    if ((kind === 'heavy' || kind === 'finisher') && this.prompt.kind !== 'parry') {
+    // Heavy strikes from your friend give you a tense real-time Parry window;
+    // OVERDRIVE FINISHER is 100% UNBLOCKABLE (Guard-Breaker) and deals full immediate damage!
+    if (kind === 'heavy' && this.prompt.kind !== 'parry') {
       this.pendingPvpIncomingDmg = damage;
-      const winSec = kind === 'finisher' ? 2.15 : 2.45;
+      const winSec = 2.45;
       this.prompt = {
         text: this.pickWord('parry'),
         typedIndex: 0,
@@ -234,15 +235,22 @@ export class TypingCombatEngine {
         flicker: false,
         doubleParryRemaining: 0,
       };
-      this.setCallout(kind === 'finisher' ? 'FINISHER — PARRY NOW!' : 'HEAVY INCOMING — PARRY!', 'crimson', 0.95);
+      this.setCallout('HEAVY INCOMING — PARRY!', 'crimson', 0.95);
       this.emit({ type: 'enemy_telegraph', urgency: 1.0 });
       return { triggeredParry: true, localKo: false };
     }
 
-    // Light attack (or already parrying): direct damage!
+    // Light attack, Overdrive Finisher (Unblockable!), or already parrying -> direct damage!
     this.playerHp = Math.max(0, this.playerHp - damage);
     this.comboWords = 0;
-    this.setCallout(`HIT -${damage}`, 'crimson', 0.7);
+    if (kind === 'finisher') {
+      this.setCallout(`OVERDRIVE HIT! -${damage}`, 'crimson', 1.15);
+      if (this.prompt.kind === 'parry' && this.playerHp > 0) {
+        this.advanceToNextAttackPrompt();
+      }
+    } else {
+      this.setCallout(`HIT -${damage}`, 'crimson', 0.7);
+    }
     const localKo = this.checkLocalPlayerKo();
     return { triggeredParry: false, localKo };
   }
@@ -472,7 +480,7 @@ export class TypingCombatEngine {
       this.overdrive = 0;
       this.enemyStaggerTimer = 2.8;
       this.enemyAttackCooldown = this.stage.attackIntervalSec;
-      this.setCallout('OVERDRIVE BREAKER!', 'gold', 1.35);
+      this.setCallout(`OVERDRIVE BREAKER! • ${dmg}`, 'gold', 1.35);
       this.emit({ type: 'player_strike', kind: 'finisher', damage: dmg, combo: this.comboWords });
       if (this.mode !== 'pvp' && this.checkEnemyKO()) return;
       this.advanceToNextAttackPrompt();

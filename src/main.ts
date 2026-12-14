@@ -1154,13 +1154,23 @@ pvp.onPacket((pkt) => {
           playerFighter.triggerAnim(getMatchedReaction(pkt.anim, pkt.kind !== 'light'), 0.44);
         }
         audio.triggerMuffledPlayerHit();
-        hitStopTimer = pkt.kind === 'light' ? 0.036 : 0.068;
-        cameraRig.addTrauma(pkt.kind === 'light' ? 0.34 : 0.72);
+        hitStopTimer = pkt.kind === 'finisher' ? 0.095 : pkt.kind === 'light' ? 0.036 : 0.068;
+        cameraRig.addTrauma(pkt.kind === 'finisher' ? 0.88 : pkt.kind === 'light' ? 0.34 : 0.72);
         cameraRig.triggerActionBeat('player_hit');
-        flashHitVignette(false);
-        particles.emitImpactSpray(contactPos, -1, pkt.kind === 'light' ? 10 : 18, 1.15, 'player_hit');
-        particles.emitFootScuff(playerFighter.root.position.x, 0, 6);
-        stage.addPuddleRipple(playerFighter.root.position.x, 0, 0.85);
+        flashHitVignette(pkt.kind === 'finisher');
+        particles.emitImpactSpray(
+          contactPos,
+          -1,
+          pkt.kind === 'finisher' ? 24 : pkt.kind === 'light' ? 10 : 18,
+          pkt.kind === 'finisher' ? 1.45 : 1.15,
+          pkt.kind === 'finisher' ? 'finisher' : 'player_hit'
+        );
+        particles.emitFootScuff(playerFighter.root.position.x, 0, pkt.kind === 'finisher' ? 10 : 6);
+        stage.addPuddleRipple(playerFighter.root.position.x, 0, pkt.kind === 'finisher' ? 1.1 : 0.85);
+        if (pkt.kind === 'finisher') {
+          stage.triggerShutterRattle(playerFighter.root.position.x, 1.1);
+          audio.playShutterRattle();
+        }
       });
       syncPvpHpToPeer();
       if (res.localKo) {
