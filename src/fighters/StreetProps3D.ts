@@ -539,8 +539,11 @@ export function buildStreetPropHipsGear(propSet: StreetPropSetId): THREE.Group |
 export function buildStreetPropRightHandWeapon(propSet: StreetPropSetId): THREE.Group | null {
   const g = new THREE.Group();
   g.name = `StreetWeaponR_${propSet}`;
-  // Anchor weapon grip right inside the fighter's closed right fist
-  g.position.set(0, 0.058, 0.02);
+  // Calibrated to fighter_base.glb Hand_R local axes:
+  // +Y = along forearm/knuckles (up-forward), +Z = backward toward shoulder, -Z = forward toward opponent.
+  // Rotating X by -2.05 rad maps our +Z weapon shaft cleanly to (0, +0.89, -0.46) = UP & FORWARD (~42° fighting grip)!
+  g.position.set(0, 0.06, -0.01);
+  g.rotation.set(-2.05, 0, 0);
 
   if (propSet === 'hansip_cap') {
     // Legendary Hansip Wooden Pentungan (Baton) held firmly in Right Hand!
@@ -596,7 +599,7 @@ export function buildStreetPropRightHandWeapon(propSet: StreetPropSetId): THREE.
       [
         cyl(0.013, 0.015, 0.34, 0, 0, 0.27, Math.PI / 2, 0, 0, 9),
         // Deep shiny steel soup scoop bowl at the tip!
-        sphere(0.088, 0, -0.032, 0.46, 1.0, 0.65, 1.0, 12, 8),
+        sphere(0.088, 0, 0.028, 0.46, 1.0, 0.65, 1.0, 12, 8),
         cyl(0.092, 0.086, 0.018, 0, -0.002, 0.46, 0, 0, 0, 12),
       ],
       steelMat,
@@ -680,10 +683,11 @@ export function buildStreetPropRightHandWeapon(propSet: StreetPropSetId): THREE.
 
 export function buildStreetPropLeftHandWeapon(propSet: StreetPropSetId): THREE.Group | null {
   if (propSet === 'pawang_bowl') {
-    // Iconic Gleaming Golden Singing Bowl (Mangkok Kuningan) cradled neatly in Left Hand!
+    // Iconic Gleaming Golden Singing Bowl (Mangkok Kuningan) cradled upright in Left Hand!
     const g = new THREE.Group();
     g.name = 'StreetWeaponL_PawangBowl';
-    g.position.set(0.02, 0.068, 0.055);
+    g.position.set(0.0, 0.082, -0.02);
+    g.rotation.set(-Math.PI / 2, 0, 0);
 
     const goldMat = createToonMaterial({
       color: 0xf4c438,
@@ -711,10 +715,11 @@ export function buildStreetPropLeftHandWeapon(propSet: StreetPropSetId): THREE.G
   }
 
   if (propSet === 'bakso_chef') {
-    // Iconic Mini Mangkok Ayam Jago cradled neatly in Left Hand (balances the giant Centong in Right Hand!)
+    // Iconic Mini Mangkok Ayam Jago cradled upright in Left Hand (balances the giant Centong in Right Hand!)
     const g = new THREE.Group();
     g.name = 'StreetWeaponL_BaksoBowl';
-    g.position.set(0.02, 0.068, 0.05);
+    g.position.set(0.0, 0.082, -0.02);
+    g.rotation.set(-Math.PI / 2, 0, 0);
 
     const whiteMat = createToonMaterial({ color: 0xf7f4ec });
     const redMat = createToonMaterial({ color: 0xd42626 });

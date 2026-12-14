@@ -153,9 +153,9 @@ const STRIKE_SPECS: Partial<Record<FighterAnimState, StrikeContactSpec>> = {
   flying_knee: { duration: 0.56, impactT: 0.38, contactDist: 0.78, endBone: 'Shin_R', endOffset: [0, 0.06, 0.08] },
   hurricane_kick: { duration: 0.62, impactT: 0.42, contactDist: 1.04, endBone: 'Foot_R', endOffset: [0, 0.06, 0.04] },
   dragon_upper: { duration: 0.62, impactT: 0.35, contactDist: 0.74, endBone: 'Hand_R', endOffset: [0, 0.09, 0.02] },
-  weapon_bonk: { duration: 0.48, impactT: 0.36, contactDist: 1.02, endBone: 'Hand_R', endOffset: [0, 0.08, 0.36] },
-  weapon_slash: { duration: 0.44, impactT: 0.34, contactDist: 1.04, endBone: 'Hand_R', endOffset: [0, 0.08, 0.38] },
-  weapon_whip: { duration: 0.58, impactT: 0.4, contactDist: 1.08, endBone: 'Hand_R', endOffset: [0, 0.08, 0.42] },
+  weapon_bonk: { duration: 0.48, impactT: 0.36, contactDist: 1.02, endBone: 'Hand_R', endOffset: [0, 0.36, -0.18] },
+  weapon_slash: { duration: 0.44, impactT: 0.34, contactDist: 1.04, endBone: 'Hand_R', endOffset: [0, 0.38, -0.19] },
+  weapon_whip: { duration: 0.58, impactT: 0.4, contactDist: 1.08, endBone: 'Hand_R', endOffset: [0, 0.4, -0.2] },
   parry: { duration: 0.42, impactT: 0.26, contactDist: 0.8, endBone: 'Hand_L', endOffset: [0, 0.07, 0.02] },
   parry_low: { duration: 0.44, impactT: 0.27, contactDist: 0.78, endBone: 'Hand_R', endOffset: [0, 0.07, 0.02] },
 };
