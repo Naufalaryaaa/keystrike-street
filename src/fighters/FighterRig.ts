@@ -4,7 +4,10 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { CostumeDefinition, GearKey, getCostumeById } from '../data/costumes';
 import {
   buildBandanaGroup,
+  buildBeanieGroup,
   buildCustomHairMesh,
+  buildCyberVisorGroup,
+  buildHeadphonesGroup,
   buildShadesGroup,
   buildStreetCapGroup,
   HairStyleId,
@@ -598,7 +601,12 @@ export class FighterRig {
     const soleHex =
       shoeStyle === 'barefoot'
         ? this.skinToneHex
-        : costume.soleColor ?? (shoeStyle === 'combat_boots' || shoeStyle === 'sandals' ? '#17181c' : '#eee9df');
+        : costume.soleColor ??
+          (shoeStyle === 'combat_boots' || shoeStyle === 'sandals' || shoeStyle === 'loafers'
+            ? '#17181c'
+            : shoeStyle === 'cyber_kicks'
+              ? '#242938'
+              : '#eee9df');
     this.soleMat.color.set(soleHex);
 
     // Hide leather street belt when wearing elastic satin Boxer / Muay Thai trunks!
@@ -624,9 +632,11 @@ export class FighterRig {
     for (const o of this.sleeveOutlines) o.visible = !longSleeves;
     for (const o of this.armSkinParts) o.visible = !longSleeves;
 
+    const hasBeanie = Boolean(ex.headAccessories?.includes('beanie')) && !on.has('Helmet_Ojol') && !on.has('Hood');
     this.hairHiddenByGear =
       on.has('Helmet_Ojol') ||
       on.has('Hood') ||
+      hasBeanie ||
       Boolean(ex.vipSet) ||
       Boolean(ex.propSet && streetPropHidesHair(ex.propSet));
     const useDefault = this.hairStyle === 'swept';
@@ -758,14 +768,29 @@ export class FighterRig {
       if (rWeapon) this.handRExtras.add(rWeapon);
       const lWeapon = buildStreetPropLeftHandWeapon(ex.propSet);
       if (lWeapon) this.handLExtras.add(lWeapon);
-    } else if (ex.headAccessories && !on.has('Helmet_Ojol')) {
+    }
+
+    // Head accessories (Shades, Bandana, Cap, Headphones, Beanie, Cyber Visor)
+    // Can layer freely unless wearing a full VIP helmet, Ojol Helmet, or hair-hiding Mascot Prop!
+    const headBlocked =
+      Boolean(ex.vipSet) ||
+      on.has('Helmet_Ojol') ||
+      Boolean(ex.propSet && streetPropHidesHair(ex.propSet));
+    if (ex.headAccessories && !headBlocked) {
+      const accCol = ex.headAccessoryColor ?? costume.accentColor;
       for (const acc of ex.headAccessories) {
         if (acc === 'shades') {
           this.headExtras.add(buildShadesGroup());
+        } else if (acc === 'cyber_visor') {
+          this.headExtras.add(buildCyberVisorGroup('#141722', accCol));
+        } else if (acc === 'headphones' && !on.has('Hood')) {
+          this.headExtras.add(buildHeadphonesGroup(accCol, costume.accentColor));
         } else if (acc === 'bandana' && !on.has('Hood')) {
-          this.headExtras.add(buildBandanaGroup(ex.headAccessoryColor ?? costume.accentColor));
+          this.headExtras.add(buildBandanaGroup(accCol));
         } else if (acc === 'cap' && !on.has('Hood')) {
-          this.headExtras.add(buildStreetCapGroup(ex.headAccessoryColor ?? costume.torsoColor, costume.accentColor));
+          this.headExtras.add(buildStreetCapGroup(accCol, costume.accentColor));
+        } else if (acc === 'beanie' && !on.has('Hood')) {
+          this.headExtras.add(buildBeanieGroup(accCol, costume.accentColor));
         }
       }
     }

@@ -839,7 +839,9 @@ const ui = new GameUI(uiRoot, {
     if (equipNow) profile.equippedCostume = clean.id;
     saveProfile(profile);
     cloudService.scheduleSync(profile);
-    playerFighter.applyCostume(customDataToCostume(clean));
+    const built = customDataToCostume(clean);
+    playerFighter.applyCostume(built);
+    if (equipNow) particles.setActiveVipSet(built.extras.vipSet ?? null);
     ui.showToast('CUSTOM FIT SAVED', clean.name || 'Custom Street Fit');
     if (pvp.isConnected()) pvp.setLocalFighter(buildLocalPvpPayload());
   },

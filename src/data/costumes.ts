@@ -51,12 +51,22 @@ export type GearKey =
   | 'WaistSash'
   | 'CoatTails';
 
-export type HeadAccessoryKey = 'shades' | 'bandana' | 'cap';
+export type HeadAccessoryKey =
+  | 'shades'
+  | 'bandana'
+  | 'cap'
+  | 'headphones'
+  | 'beanie'
+  | 'cyber_visor';
 
 export type PantsStyle = 'cargo' | 'long' | 'jeans' | 'track' | 'shorts' | 'boxer' | 'muaythai';
 export type ShoeStyle =
   | 'sneakers'
+  | 'skate'
+  | 'hightops'
   | 'runners'
+  | 'cyber_kicks'
+  | 'loafers'
   | 'boxing_boots'
   | 'combat_boots'
   | 'sandals'
@@ -74,11 +84,41 @@ export const PANTS_STYLE_OPTIONS: { id: PantsStyle; label: string }[] = [
 
 export const SHOE_STYLE_OPTIONS: { id: ShoeStyle; label: string }[] = [
   { id: 'sneakers', label: 'Street Sneakers' },
-  { id: 'runners', label: 'Sport Runners' },
+  { id: 'skate', label: 'Skate Low-Tops' },
+  { id: 'hightops', label: 'Retro High-Tops' },
+  { id: 'runners', label: 'Tech Runners' },
+  { id: 'cyber_kicks', label: 'Cyber Kicks' },
+  { id: 'loafers', label: 'Boss Loafers' },
   { id: 'boxing_boots', label: 'Boxing Boots' },
   { id: 'combat_boots', label: 'Combat Boots' },
   { id: 'sandals', label: 'Street Slides' },
-  { id: 'barefoot', label: 'Barefoot Wrap' },
+  { id: 'barefoot', label: 'Foot Wraps' },
+];
+
+export interface Special3DGearOption {
+  kind: 'prop' | 'vip';
+  id: StreetPropSetId | VipGearSetId;
+  label: string;
+}
+
+export const SPECIAL_3D_GEAR_OPTIONS: Special3DGearOption[] = [
+  { kind: 'prop', id: 'bakso_chef', label: 'Chef Bakso 3D' },
+  { kind: 'prop', id: 'peci_sultan', label: 'Peci & Sarung 3D' },
+  { kind: 'prop', id: 'pawang_bowl', label: 'Pawang Hujan 3D' },
+  { kind: 'prop', id: 'cat_oyen', label: 'Kepala & Ekor Oyen' },
+  { kind: 'prop', id: 'hansip_cap', label: 'Helm & Pentungan Hansip' },
+  { kind: 'prop', id: 'jukir_vest', label: 'Topi & Bendera Jukir' },
+  { kind: 'prop', id: 'warkop_barista', label: 'Peci & Gelas Warkop' },
+  { kind: 'prop', id: 'pocong_street', label: 'Tali Pocong Gaul' },
+  { kind: 'prop', id: 'warteg_king', label: 'Wajan & Spatula Warteg' },
+  { kind: 'prop', id: 'sultan_festival', label: 'Mahkota Sultan 3D' },
+  { kind: 'vip', id: 'barongsai', label: '★ Barongsai 3D' },
+  { kind: 'vip', id: 'gatotkaca', label: '★ Sayap Gatotkaca' },
+  { kind: 'vip', id: 'oni_shogun', label: '★ Oni & Katana' },
+  { kind: 'vip', id: 'iron_striker', label: '⚡ Armor MK-88' },
+  { kind: 'vip', id: 'street_arachnid', label: '⚡ Topeng Laba-Laba' },
+  { kind: 'vip', id: 'captain_sentinel', label: '⚡ Helm & Perisai' },
+  { kind: 'vip', id: 'gold_sovereign', label: '★ Aura 24K Gold' },
 ];
 
 export interface CostumeExtras {
@@ -163,6 +203,13 @@ export const PATTERN_OPTIONS: { id: FabricPattern; label: string }[] = [
   { id: 'pocong_hoodie', label: 'Hoodie Pocong' },
   { id: 'warteg_apron', label: 'Setelan Warteg' },
   { id: 'sultan_fest', label: 'Jubah Sultan' },
+  { id: 'barongsai', label: '★ Tunik Barongsai' },
+  { id: 'wayang', label: '★ Zirah Gatotkaca' },
+  { id: 'samurai', label: '★ Zirah Oni Shogun' },
+  { id: 'iron_armor', label: '⚡ Armor MK-88' },
+  { id: 'arachnid_web', label: '⚡ Suit Laba-Laba' },
+  { id: 'sentinel_hero', label: '⚡ Suit Sentinel' },
+  { id: 'gold24k', label: '★ Sovereign 24K' },
 ];
 
 export const COSTUMES: CostumeDefinition[] = [
@@ -236,7 +283,7 @@ export const COSTUMES: CostumeDefinition[] = [
     pantsColor: '#26282e',
     pantsStyle: 'track',
     shoeColor: '#18181b',
-    shoeStyle: 'sneakers',
+    shoeStyle: 'skate',
     soleColor: '#ece7dc',
     torsoRoughness: 0.96,
     torsoMetalness: 0.0,
@@ -263,7 +310,7 @@ export const COSTUMES: CostumeDefinition[] = [
     pantsColor: '#262421',
     pantsStyle: 'long',
     shoeColor: '#2b2019',
-    shoeStyle: 'combat_boots',
+    shoeStyle: 'loafers',
     soleColor: '#191614',
     torsoRoughness: 0.88,
     torsoMetalness: 0.03,
@@ -289,7 +336,7 @@ export const COSTUMES: CostumeDefinition[] = [
     pantsColor: '#212328',
     pantsStyle: 'jeans',
     shoeColor: '#1e1f22',
-    shoeStyle: 'sneakers',
+    shoeStyle: 'skate',
     soleColor: '#ede8dc',
     torsoRoughness: 0.86,
     torsoMetalness: 0.05,
@@ -298,6 +345,8 @@ export const COSTUMES: CostumeDefinition[] = [
       openShirtOverSinglet: true,
       collarColor: '#365678',
       handWraps: '#2c2c30',
+      headAccessories: ['beanie'],
+      headAccessoryColor: '#1e222b',
       gearKeys: ['LongSleeves', 'JacketCollar', 'HandWraps'],
     },
   },
@@ -343,7 +392,7 @@ export const COSTUMES: CostumeDefinition[] = [
     pantsColor: '#232732',
     pantsStyle: 'jeans',
     shoeColor: '#6b1d28',
-    shoeStyle: 'sneakers',
+    shoeStyle: 'hightops',
     soleColor: '#f0eadb',
     torsoRoughness: 0.88,
     torsoMetalness: 0.02,
@@ -351,7 +400,7 @@ export const COSTUMES: CostumeDefinition[] = [
     extras: {
       collarColor: '#1c1e24',
       handWraps: '#ece4d0',
-      headAccessories: ['bandana'],
+      headAccessories: ['bandana', 'headphones'],
       headAccessoryColor: '#c92a2a',
       gearKeys: ['LongSleeves', 'JacketCollar', 'HandWraps'],
     },
@@ -505,7 +554,7 @@ export const COSTUMES: CostumeDefinition[] = [
     pantsColor: '#1a1d21',
     pantsStyle: 'cargo',
     shoeColor: '#16181b',
-    shoeStyle: 'runners',
+    shoeStyle: 'cyber_kicks',
     soleColor: '#363b44',
     torsoRoughness: 0.5,
     torsoMetalness: 0.1,
@@ -587,7 +636,7 @@ export const COSTUMES: CostumeDefinition[] = [
     pantsColor: '#161a24',
     pantsStyle: 'track',
     shoeColor: '#12151d',
-    shoeStyle: 'runners',
+    shoeStyle: 'cyber_kicks',
     soleColor: '#38e8ff',
     torsoRoughness: 0.48,
     torsoMetalness: 0.16,
@@ -596,7 +645,8 @@ export const COSTUMES: CostumeDefinition[] = [
       collarColor: '#181e29',
       gloveColor: '#131822',
       bagColor: '#161b26',
-      headAccessories: ['shades'],
+      headAccessories: ['cyber_visor'],
+      headAccessoryColor: '#38e8ff',
       gearKeys: ['LongSleeves', 'JacketCollar', 'NeckGaiter', 'SlingBag', 'Gloves'],
     },
   },
@@ -615,7 +665,7 @@ export const COSTUMES: CostumeDefinition[] = [
     pantsColor: '#e2dcd0',
     pantsStyle: 'long',
     shoeColor: '#1a1513',
-    shoeStyle: 'combat_boots',
+    shoeStyle: 'loafers',
     soleColor: '#141110',
     torsoRoughness: 0.78,
     torsoMetalness: 0.05,
@@ -642,7 +692,7 @@ export const COSTUMES: CostumeDefinition[] = [
     pantsColor: '#18181b',
     pantsStyle: 'long',
     shoeColor: '#1c1714',
-    shoeStyle: 'combat_boots',
+    shoeStyle: 'loafers',
     soleColor: '#141110',
     torsoRoughness: 0.84,
     torsoMetalness: 0.06,
@@ -1152,6 +1202,8 @@ export interface CustomCostumeData {
   sleeveless: boolean;
   gearKeys: GearKey[];
   headAccessories: HeadAccessoryKey[];
+  propSet?: StreetPropSetId;
+  vipSet?: VipGearSetId;
 }
 
 export function createDefaultCustomCostume(): CustomCostumeData {
@@ -1182,20 +1234,24 @@ export interface UnlockedDiyParts {
   shoeStyles: Set<ShoeStyle>;
   gear: Set<GearKey>;
   headAccessories: Set<HeadAccessoryKey>;
+  propSets: Set<StreetPropSetId>;
+  vipSets: Set<VipGearSetId>;
   sleeveless: boolean;
 }
 
 /**
- * Computes which DIY Studio patterns, pants, footwear, 3D gear layers, and head accessories are unlocked
- * based strictly on the costumes the player has earned through stages & milestones.
+ * Computes which DIY Studio patterns, pants, footwear, 3D gear layers, head accessories,
+ * and sculpted 3D Street/VIP/Hero sets are unlocked based on the player's earned costumes.
  */
 export function getUnlockedDiyParts(unlockedCostumeIds: string[]): UnlockedDiyParts {
   const unlockedSet = new Set(['kaos-polos', ...unlockedCostumeIds]);
   const patterns = new Set<FabricPattern>(['cotton']);
   const pantsStyles = new Set<PantsStyle>(['cargo']);
-  const shoeStyles = new Set<ShoeStyle>(['sneakers']);
+  const shoeStyles = new Set<ShoeStyle>(['sneakers', 'skate']);
   const gear = new Set<GearKey>(['HandWraps']);
   const headAccessories = new Set<HeadAccessoryKey>();
+  const propSets = new Set<StreetPropSetId>();
+  const vipSets = new Set<VipGearSetId>();
   let sleeveless = false;
 
   for (const c of COSTUMES) {
@@ -1209,14 +1265,16 @@ export function getUnlockedDiyParts(unlockedCostumeIds: string[]): UnlockedDiyPa
     if (c.extras.headAccessories) {
       for (const a of c.extras.headAccessories) headAccessories.add(a);
     }
+    if (c.extras.propSet) propSets.add(c.extras.propSet);
+    if (c.extras.vipSet) vipSets.add(c.extras.vipSet);
     if (c.extras.sleeveless) sleeveless = true;
   }
 
-  return { patterns, pantsStyles, shoeStyles, gear, headAccessories, sleeveless };
+  return { patterns, pantsStyles, shoeStyles, gear, headAccessories, propSets, vipSets, sleeveless };
 }
 
 export function getDiyPartUnlockHint(
-  kind: 'pattern' | 'pantsStyle' | 'shoeStyle' | 'gear' | 'headAccessory' | 'sleeveless',
+  kind: 'pattern' | 'pantsStyle' | 'shoeStyle' | 'gear' | 'headAccessory' | 'propSet' | 'vipSet' | 'sleeveless',
   value: string,
   uiLang: UiLang = 'id'
 ): string {
@@ -1226,6 +1284,8 @@ export function getDiyPartUnlockHint(
     if (kind === 'shoeStyle') return c.shoeStyle === value;
     if (kind === 'gear') return c.extras.gearKeys?.includes(value as GearKey);
     if (kind === 'headAccessory') return c.extras.headAccessories?.includes(value as HeadAccessoryKey);
+    if (kind === 'propSet') return c.extras.propSet === value;
+    if (kind === 'vipSet') return c.extras.vipSet === value;
     return Boolean(c.extras.sleeveless);
   });
   if (matching.length === 0) {
@@ -1249,6 +1309,8 @@ export function sanitizeCustomCostume(
   const shoeStyle = draft.shoeStyle && parts.shoeStyles.has(draft.shoeStyle) ? draft.shoeStyle : 'sneakers';
   const gearKeys = draft.gearKeys.filter((g) => parts.gear.has(g));
   const headAccessories = draft.headAccessories.filter((a) => parts.headAccessories.has(a));
+  const propSet = draft.propSet && parts.propSets.has(draft.propSet) ? draft.propSet : undefined;
+  const vipSet = !propSet && draft.vipSet && parts.vipSets.has(draft.vipSet) ? draft.vipSet : undefined;
   const sleeveless = parts.sleeveless && draft.sleeveless && !gearKeys.includes('LongSleeves');
   return {
     ...draft,
@@ -1258,6 +1320,8 @@ export function sanitizeCustomCostume(
     soleColor: draft.soleColor ?? '#eee9df',
     gearKeys,
     headAccessories,
+    propSet,
+    vipSet,
     sleeveless,
   };
 }
@@ -1279,8 +1343,8 @@ export function customDataToCostume(data: CustomCostumeData): CostumeDefinition 
     shoeColor: data.shoeColor,
     shoeStyle: data.shoeStyle ?? 'sneakers',
     soleColor: data.soleColor ?? '#eee9df',
-    torsoRoughness: 0.82,
-    torsoMetalness: 0.06,
+    torsoRoughness: data.pattern === 'gold24k' || data.pattern === 'iron_armor' ? 0.3 : 0.82,
+    torsoMetalness: data.pattern === 'gold24k' || data.pattern === 'iron_armor' ? 0.32 : 0.06,
     pantsRoughness: 0.86,
     isCustom: true,
     extras: {
@@ -1293,6 +1357,9 @@ export function customDataToCostume(data: CustomCostumeData): CostumeDefinition 
       headAccessories: [...data.headAccessories],
       headAccessoryColor: data.headAccessoryColor,
       gearKeys: [...data.gearKeys],
+      propSet: data.propSet,
+      vipSet: data.vipSet,
+      fullGoldBody: data.vipSet === 'gold_sovereign' && data.pattern === 'gold24k',
     },
   };
 }

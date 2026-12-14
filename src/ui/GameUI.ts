@@ -12,9 +12,12 @@ import {
   PATTERN_OPTIONS,
   SHOE_STYLE_OPTIONS,
   ShoeStyle,
+  SPECIAL_3D_GEAR_OPTIONS,
   createDefaultCustomCostume,
   sanitizeCustomCostume,
 } from '../data/costumes';
+import type { StreetPropSetId } from '../fighters/StreetProps3D';
+import type { VipGearSetId } from '../fighters/VipGear3D';
 import { CombatSnapshot } from '../combat/TypingCombatEngine';
 import { ArenaId, GameMode, STREET_LADDER, TimeOfDay, WeatherMode } from '../data/stages';
 import { WordLang } from '../data/words';
@@ -138,6 +141,9 @@ const HEAD_ACCESSORY_ITEMS: { key: HeadAccessoryKey; label: string }[] = [
   { key: 'shades', label: 'Shades' },
   { key: 'bandana', label: 'Bandana' },
   { key: 'cap', label: 'Street Cap' },
+  { key: 'beanie', label: 'Beanie' },
+  { key: 'headphones', label: 'Headphones' },
+  { key: 'cyber_visor', label: 'Cyber Visor' },
 ];
 
 function escHtml(str: string): string {
@@ -2153,6 +2159,21 @@ export class GameUI {
         return `<button class="chip-btn ${d.headAccessories.includes(a.key) ? 'active' : ''} ${isUnlocked ? '' : 'locked-chip'}" data-st-acc="${a.key}" data-locked="${isUnlocked ? '0' : '1'}" title="${escHtml(hint)}">${isUnlocked ? '' : '🔒 '}${a.label}</button>`;
       }).join('');
 
+      const special3dChips =
+        `<button class="chip-btn ${!d.propSet && !d.vipSet ? 'active' : ''}" data-st-special-kind="none" data-st-special-id="" data-locked="0">${profile.uiLang === 'id' ? 'Polos (Tanpa Set 3D)' : 'None'}</button>` +
+        SPECIAL_3D_GEAR_OPTIONS.map((sp) => {
+          const isUnlocked =
+            sp.kind === 'prop'
+              ? unlockedParts.propSets.has(sp.id as StreetPropSetId)
+              : unlockedParts.vipSets.has(sp.id as VipGearSetId);
+          const isActive =
+            sp.kind === 'prop' ? d.propSet === sp.id : d.vipSet === sp.id;
+          const hint = isUnlocked
+            ? sp.label
+            : getDiyPartUnlockHint(sp.kind === 'prop' ? 'propSet' : 'vipSet', sp.id, profile.uiLang);
+          return `<button class="chip-btn ${isActive ? 'active' : ''} ${isUnlocked ? '' : 'locked-chip'}" data-st-special-kind="${sp.kind}" data-st-special-id="${sp.id}" data-locked="${isUnlocked ? '0' : '1'}" title="${escHtml(hint)}">${isUnlocked ? '' : '🔒 '}${sp.label}</button>`;
+        }).join('');
+
       const helmetUnlocked = unlockedParts.gear.has('Helmet_Ojol');
       const anyHeadAccUnlocked = unlockedParts.headAccessories.size > 0;
 
@@ -2221,6 +2242,11 @@ export class GameUI {
           <div class="studio-group">
             <label class="studio-label">${escHtml(t.diyHeadAccLabel)}</label>
             <div class="chip-grid">${accChips}</div>
+          </div>
+
+          <div class="studio-group">
+            <label class="studio-label">${profile.uiLang === 'id' ? 'SET AKSESORI 3D KHUSUS (STAGE 11–20, VIP & HERO)' : 'SPECIAL 3D GEAR SETS (STAGES 11–20, VIP & HERO)'}</label>
+            <div class="chip-grid">${special3dChips}</div>
           </div>
         </div>
       `;
@@ -2498,6 +2524,31 @@ export class GameUI {
         const idx = this.studioDraft.headAccessories.indexOf(key);
         if (idx >= 0) this.studioDraft.headAccessories.splice(idx, 1);
         else this.studioDraft.headAccessories.push(key);
+        this.actions.onPreviewCustomDraft(this.studioDraft);
+        this.renderLocker(profile);
+      });
+    });
+    this.root.querySelectorAll<HTMLButtonElement>('[data-st-special-kind]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const kind = btn.dataset.stSpecialKind as 'none' | 'prop' | 'vip';
+        const id = btn.dataset.stSpecialId ?? '';
+        if (btn.dataset.locked === '1') {
+          this.showToast(
+            profile.uiLang === 'id' ? 'SET 3D TERKUNCI' : '3D SET LOCKED',
+            getDiyPartUnlockHint(kind === 'prop' ? 'propSet' : 'vipSet', id, profile.uiLang)
+          );
+          return;
+        }
+        if (kind === 'none') {
+          this.studioDraft.propSet = undefined;
+          this.studioDraft.vipSet = undefined;
+        } else if (kind === 'prop') {
+          this.studioDraft.propSet = this.studioDraft.propSet === id ? undefined : (id as StreetPropSetId);
+          this.studioDraft.vipSet = undefined;
+        } else {
+          this.studioDraft.vipSet = this.studioDraft.vipSet === id ? undefined : (id as VipGearSetId);
+          this.studioDraft.propSet = undefined;
+        }
         this.actions.onPreviewCustomDraft(this.studioDraft);
         this.renderLocker(profile);
       });

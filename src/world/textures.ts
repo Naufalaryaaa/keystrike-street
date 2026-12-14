@@ -203,7 +203,7 @@ export function getCostumeGarmentTextures(
   const [cT, ctx] = createCanvas(W, H);
   const [cS, ctxS] = createCanvas(256, 256);
   const [cP, ctxP] = createCanvas(256, 256);
-  const [cSh, ctxSh] = createCanvas(256, 256);
+  const [cSh, ctxSh] = createCanvas(512, 512);
 
   const mainCol = costume.torsoColor;
   const darkCol = shadeHex(mainCol, 0.76);
@@ -2258,122 +2258,532 @@ export function getCostumeGarmentTextures(
   }
 
   // ============================================================================
-  // FOOTWEAR TEXTURE (Mat_Shoe: y=0 ankle collar -> y=256 sole line)
+  // POLISHED 512x512 MANGA-INKED FOOTWEAR TEXTURE SYSTEM
+  // UV Layout on fighter_base.glb Mat_Shoe:
+  //   y=0..85 ankle collar -> y=85..355 upper/vamp -> y=355..445 mudguard/toecap -> y=445..512 foxing/midsole
+  //   x≈354 front vamp/tongue/laces, x≈60..170 heel counter, flanks on both sides!
   // ============================================================================
-  const shoeDark = shadeHex(costume.shoeColor, 0.72);
-  const shoeLight = shadeHex(costume.shoeColor, 1.22);
+  const SW = 512;
+  const SH = 512;
+  const shoeMain = costume.shoeColor;
+  const shoeDark = shadeHex(shoeMain, 0.68);
+  const shoeMid = shadeHex(shoeMain, 0.85);
+  const shoeLight = shadeHex(shoeMain, 1.24);
+  const soleDark = shadeHex(soleCol, 0.78);
+
+  const drawShoeShading = (gloss = false) => {
+    // Soft cel-highlight across upper vamp + subtle AO gradient near sole & collar
+    const topHi = ctxSh.createLinearGradient(0, 0, 0, 180);
+    topHi.addColorStop(0, gloss ? 'rgba(255,255,255,0.28)' : 'rgba(255,250,242,0.13)');
+    topHi.addColorStop(1, 'rgba(255,255,255,0)');
+    ctxSh.fillStyle = topHi;
+    ctxSh.fillRect(0, 0, SW, 180);
+
+    const botAo = ctxSh.createLinearGradient(0, 390, 0, SH);
+    botAo.addColorStop(0, 'rgba(10,11,16,0)');
+    botAo.addColorStop(1, 'rgba(10,11,16,0.26)');
+    ctxSh.fillStyle = botAo;
+    ctxSh.fillRect(0, 390, SW, 122);
+  };
+
+  const drawShoeLaces = (
+    laceColor: string,
+    yStart: number,
+    yEnd: number,
+    rows: number,
+    crissCross = true,
+    eyeletColor = '#d2dae4'
+  ) => {
+    const cx = 354;
+    const halfW = 54;
+    // Recessed tongue backing
+    ctxSh.fillStyle = shoeDark;
+    ctxSh.fillRect(cx - halfW - 10, yStart - 22, (halfW + 10) * 2, yEnd - yStart + 42);
+    ctxSh.strokeStyle = '#0c0d12';
+    ctxSh.lineWidth = 4;
+    ctxSh.strokeRect(cx - halfW - 10, yStart - 22, (halfW + 10) * 2, yEnd - yStart + 42);
+
+    // Eyestay panels left & right
+    ctxSh.fillStyle = shoeMid;
+    ctxSh.fillRect(cx - halfW - 22, yStart - 16, 24, yEnd - yStart + 32);
+    ctxSh.fillRect(cx + halfW - 2, yStart - 16, 24, yEnd - yStart + 32);
+    ctxSh.strokeStyle = '#0c0d12';
+    ctxSh.lineWidth = 3.5;
+    ctxSh.strokeRect(cx - halfW - 22, yStart - 16, 24, yEnd - yStart + 32);
+    ctxSh.strokeRect(cx + halfW - 2, yStart - 16, 24, yEnd - yStart + 32);
+
+    const step = (yEnd - yStart) / Math.max(1, rows - 1);
+    for (let i = 0; i < rows; i++) {
+      const y = yStart + i * step;
+      // Metallic eyelet grommets
+      for (const ex of [cx - halfW - 9, cx + halfW + 9]) {
+        ctxSh.beginPath();
+        ctxSh.arc(ex, y, 6.5, 0, Math.PI * 2);
+        ctxSh.fillStyle = eyeletColor;
+        ctxSh.fill();
+        ctxSh.strokeStyle = '#0c0d12';
+        ctxSh.lineWidth = 2.5;
+        ctxSh.stroke();
+      }
+      // Crisp inked laces
+      if (crissCross && i < rows - 1) {
+        const y2 = y + step;
+        for (const [x1, ya, x2, yb] of [
+          [cx - halfW, y, cx + halfW, y2],
+          [cx + halfW, y, cx - halfW, y2],
+        ]) {
+          ctxSh.strokeStyle = '#0c0d12';
+          ctxSh.lineWidth = 11;
+          ctxSh.lineCap = 'round';
+          ctxSh.beginPath(); ctxSh.moveTo(x1, ya); ctxSh.lineTo(x2, yb); ctxSh.stroke();
+          ctxSh.strokeStyle = laceColor;
+          ctxSh.lineWidth = 6.5;
+          ctxSh.beginPath(); ctxSh.moveTo(x1, ya); ctxSh.lineTo(x2, yb); ctxSh.stroke();
+        }
+      } else {
+        ctxSh.strokeStyle = '#0c0d12';
+        ctxSh.lineWidth = 12;
+        ctxSh.lineCap = 'round';
+        ctxSh.beginPath(); ctxSh.moveTo(cx - halfW, y); ctxSh.lineTo(cx + halfW, y); ctxSh.stroke();
+        ctxSh.strokeStyle = laceColor;
+        ctxSh.lineWidth = 7.5;
+        ctxSh.beginPath(); ctxSh.moveTo(cx - halfW, y); ctxSh.lineTo(cx + halfW, y); ctxSh.stroke();
+      }
+    }
+  };
+
+  const drawFoxingMidsole = (foxColor: string, stripeColor: string, height = 74) => {
+    const y0 = SH - height;
+    ctxSh.fillStyle = foxColor;
+    ctxSh.fillRect(0, y0, SW, height);
+    // Subtle vertical toe-bumper ribbing around front vamp
+    ctxSh.strokeStyle = 'rgba(12, 13, 18, 0.22)';
+    ctxSh.lineWidth = 2.5;
+    for (let rx = 264; rx <= 444; rx += 12) {
+      ctxSh.beginPath(); ctxSh.moveTo(rx, y0 + 6); ctxSh.lineTo(rx, SH - 14); ctxSh.stroke();
+    }
+    // Crisp foxing pin-stripe
+    ctxSh.fillStyle = stripeColor;
+    ctxSh.fillRect(0, y0 + 18, SW, 10);
+    // Bottom tread notch bar
+    ctxSh.fillStyle = soleDark;
+    ctxSh.fillRect(0, SH - 16, SW, 16);
+    // Heavy manga ink rim
+    ctxSh.fillStyle = '#0c0d12';
+    ctxSh.fillRect(0, y0 - 4, SW, 7);
+  };
 
   if (shoeStyle === 'barefoot') {
-    // Bare foot in exact fighter skinTone + athletic ankle/instep tape!
+    // Martial Arts Muay Thai / Silat Foot Wraps: realistic skin shading + layered diagonal athletic bandages!
     ctxSh.fillStyle = skinTone;
-    ctxSh.fillRect(0, 0, 256, 256);
-    ctxSh.fillStyle = costume.extras.handWraps ?? '#ece7dc';
-    ctxSh.fillRect(0, 0, 256, 98);
-    ctxSh.fillStyle = accCol;
-    ctxSh.fillRect(0, 0, 256, 16);
-    ctxSh.strokeStyle = '#0d0e12';
-    ctxSh.lineWidth = 4;
-    ctxSh.beginPath(); ctxSh.moveTo(0, 98); ctxSh.lineTo(256, 98); ctxSh.stroke();
-  } else if (shoeStyle === 'sandals') {
-    // Street Slides / Sendal Jalanan: bare foot skin + bold colored slide strap across midfoot!
-    ctxSh.fillStyle = skinTone;
-    ctxSh.fillRect(0, 0, 256, 256);
-    // Bold cushioned street slide strap across middle instep
-    ctxSh.fillStyle = costume.shoeColor;
-    ctxSh.fillRect(0, 96, 256, 92);
-    ctxSh.fillStyle = accCol;
-    ctxSh.fillRect(0, 128, 256, 24);
-    ctxSh.strokeStyle = '#0d0e12';
-    ctxSh.lineWidth = 5;
-    ctxSh.strokeRect(0, 96, 256, 92);
-  } else if (shoeStyle === 'combat_boots') {
-    // Heavy leather biker / work boots with toe-cap, ankle buckle & metal eyelets
-    ctxSh.fillStyle = costume.shoeColor;
-    ctxSh.fillRect(0, 0, 256, 256);
-    ctxSh.fillStyle = shoeDark;
-    ctxSh.fillRect(0, 186, 256, 70);
-    ctxSh.fillRect(0, 0, 256, 40);
-    // Ankle leather buckle strap + chrome buckle
-    ctxSh.fillStyle = shoeLight;
-    ctxSh.fillRect(0, 54, 256, 30);
-    ctxSh.strokeStyle = '#0b0c10';
-    ctxSh.lineWidth = 4;
-    ctxSh.strokeRect(0, 54, 256, 30);
-    ctxSh.strokeStyle = '#d4dce6';
-    ctxSh.lineWidth = 4;
-    ctxSh.strokeRect(112, 58, 32, 22);
-    // Boot lace eyelets
-    ctxSh.fillStyle = '#c8d0da';
-    for (let y = 104; y <= 172; y += 22) {
-      ctxSh.beginPath(); ctxSh.arc(154, y, 4.5, 0, Math.PI * 2); ctxSh.fill();
-      ctxSh.beginPath(); ctxSh.arc(194, y, 4.5, 0, Math.PI * 2); ctxSh.fill();
+    ctxSh.fillRect(0, 0, SW, SH);
+    const skinDark = shadeHex(skinTone, 0.8);
+    // Subtle foot contour & toe crease details
+    ctxSh.fillStyle = skinDark;
+    ctxSh.fillRect(0, 466, SW, 46);
+    ctxSh.strokeStyle = 'rgba(20,12,8,0.45)';
+    ctxSh.lineWidth = 3.5;
+    for (const tx of [318, 342, 366, 390]) {
+      ctxSh.beginPath(); ctxSh.moveTo(tx, 412); ctxSh.lineTo(tx, 456); ctxSh.stroke();
     }
-  } else if (shoeStyle === 'boxing_boots') {
-    // Sleek laced championship boxing boots with contrast side racing trim!
-    ctxSh.fillStyle = costume.shoeColor;
-    ctxSh.fillRect(0, 0, 256, 256);
-    ctxSh.fillStyle = accCol;
-    ctxSh.fillRect(0, 0, 256, 28);
-    ctxSh.fillRect(0, 206, 256, 26);
-    // Crisp white criss-cross laces
-    ctxSh.strokeStyle = '#f4efe2';
+    // Layered athletic cloth ankle/instep wrap
+    const wrapCol = costume.extras.handWraps ?? '#ece7dc';
+    const wrapShade = shadeHex(wrapCol, 0.85);
+    ctxSh.fillStyle = wrapCol;
+    ctxSh.fillRect(0, 0, SW, 245);
+    // Overlapping angled wrap bands
+    ctxSh.strokeStyle = '#0d0e12';
     ctxSh.lineWidth = 4;
-    for (let y = 44; y <= 184; y += 24) {
+    for (let wy = 34; wy <= 228; wy += 36) {
+      ctxSh.fillStyle = wy % 72 === 34 ? wrapCol : wrapShade;
+      ctxSh.fillRect(0, wy, SW, 34);
       ctxSh.beginPath();
-      ctxSh.moveTo(148, y); ctxSh.lineTo(206, y + 14);
-      ctxSh.moveTo(206, y); ctxSh.lineTo(148, y + 14);
+      ctxSh.moveTo(0, wy);
+      ctxSh.lineTo(SW, wy + 12);
       ctxSh.stroke();
     }
-    ctxSh.strokeStyle = '#0d0e12';
-    ctxSh.lineWidth = 4;
-    ctxSh.beginPath(); ctxSh.moveTo(0, 204); ctxSh.lineTo(256, 204); ctxSh.stroke();
-  } else if (shoeStyle === 'runners') {
-    // Modern Sport Running Shoes with dynamic speed chevron & bright heel counter!
-    ctxSh.fillStyle = costume.shoeColor;
-    ctxSh.fillRect(0, 0, 256, 256);
+    // Accent championship ankle trim
+    ctxSh.fillStyle = accCol;
+    ctxSh.fillRect(0, 0, SW, 28);
+    ctxSh.fillStyle = '#0d0e12';
+    ctxSh.fillRect(0, 26, SW, 5);
+    ctxSh.fillRect(0, 242, SW, 6);
+    drawShoeShading(false);
+  } else if (shoeStyle === 'sandals') {
+    // Polished Street Slides / Sendal Hype: shaded foot + contoured thick slide strap + embossed stripes + cast shadow!
+    ctxSh.fillStyle = skinTone;
+    ctxSh.fillRect(0, 0, SW, SH);
+    const skinDark = shadeHex(skinTone, 0.78);
+    // Subtle toe lines at front & heel contour
+    ctxSh.strokeStyle = 'rgba(20,12,8,0.42)';
+    ctxSh.lineWidth = 3.5;
+    for (const tx of [316, 340, 364, 388]) {
+      ctxSh.beginPath(); ctxSh.moveTo(tx, 405); ctxSh.lineTo(tx, 444); ctxSh.stroke();
+    }
+    // Soft cast shadow under slide strap onto skin
+    ctxSh.fillStyle = 'rgba(10,11,16,0.28)';
+    ctxSh.fillRect(0, 362, SW, 22);
+    // Thick cushioned street slide strap across midfoot
+    ctxSh.fillStyle = shoeMain;
+    ctxSh.fillRect(0, 184, SW, 178);
+    ctxSh.fillStyle = shoeLight;
+    ctxSh.fillRect(0, 184, SW, 30);
+    // Triple embossed sporty slide stripes
+    ctxSh.fillStyle = accCol;
+    ctxSh.fillRect(0, 232, SW, 22);
+    ctxSh.fillRect(0, 268, SW, 22);
+    ctxSh.fillRect(0, 304, SW, 22);
+    ctxSh.fillStyle = '#0c0d12';
+    ctxSh.fillRect(0, 182, SW, 7);
+    ctxSh.fillRect(0, 358, SW, 7);
+    // Contoured foam footbed rim
+    ctxSh.fillStyle = skinDark;
+    ctxSh.fillRect(0, 446, SW, 14);
+    ctxSh.fillStyle = soleCol;
+    ctxSh.fillRect(0, 458, SW, 54);
+    ctxSh.fillStyle = '#0c0d12';
+    ctxSh.fillRect(0, 456, SW, 6);
+    drawShoeShading(false);
+  } else if (shoeStyle === 'combat_boots') {
+    // Heavy Tactical Leather Combat Boots: reinforced toe-cap, heel counter, double buckle strap, brass eyelets & rugged welt!
+    ctxSh.fillStyle = shoeMain;
+    ctxSh.fillRect(0, 0, SW, SH);
+    // Padded ballistic collar roll
     ctxSh.fillStyle = shoeDark;
-    ctxSh.fillRect(0, 0, 96, 172);
-    // Dynamic diagonal speed swoosh along side
+    ctxSh.fillRect(0, 0, SW, 74);
+    ctxSh.strokeStyle = '#0c0d12';
+    ctxSh.lineWidth = 5;
+    ctxSh.beginPath(); ctxSh.moveTo(0, 74); ctxSh.lineTo(SW, 74); ctxSh.stroke();
+    // Reinforced heel counter & side quarter seam
+    ctxSh.fillStyle = shoeDark;
+    ctxSh.fillRect(28, 176, 174, 240);
+    ctxSh.strokeRect(28, 176, 174, 240);
+    // Reinforced heavy leather toe-cap
+    ctxSh.fillStyle = shoeDark;
+    ctxSh.fillRect(0, 368, SW, 84);
+    ctxSh.fillStyle = '#0c0d12';
+    ctxSh.fillRect(0, 366, SW, 6);
+    // Double stitched leather ankle strap + 3D shaded silver buckle
+    ctxSh.fillStyle = shoeLight;
+    ctxSh.fillRect(0, 102, SW, 48);
+    ctxSh.strokeStyle = '#0c0d12';
+    ctxSh.lineWidth = 5;
+    ctxSh.strokeRect(0, 102, SW, 48);
+    ctxSh.fillStyle = '#bcc6d4';
+    ctxSh.fillRect(204, 106, 56, 40);
+    ctxSh.fillStyle = shoeMain;
+    ctxSh.fillRect(216, 116, 32, 20);
+    ctxSh.strokeStyle = '#0c0d12';
+    ctxSh.lineWidth = 4;
+    ctxSh.strokeRect(204, 106, 56, 40);
+    // Criss-cross waxed boot laces + brass eyelets
+    drawShoeLaces('#23252c', 178, 344, 5, true, '#d8b464');
+    // Rugged yellow/contrast welt stitching + chunky lug sole
+    drawFoxingMidsole(soleCol, accCol, 66);
+    ctxSh.setLineDash([12, 8]);
+    ctxSh.strokeStyle = accCol;
+    ctxSh.lineWidth = 4;
+    ctxSh.beginPath(); ctxSh.moveTo(0, 444); ctxSh.lineTo(SW, 444); ctxSh.stroke();
+    ctxSh.setLineDash([]);
+    drawShoeShading(true);
+  } else if (shoeStyle === 'boxing_boots') {
+    // Championship Laced Pro Boxing Boots: glossy satin/leather flanks, bold racing stripes, crown trim & tight laces!
+    ctxSh.fillStyle = shoeMain;
+    ctxSh.fillRect(0, 0, SW, SH);
+    // Gold/accent championship top cuff + vertical side stripes
+    ctxSh.fillStyle = accCol;
+    ctxSh.fillRect(0, 0, SW, 54);
+    ctxSh.fillRect(92, 54, 24, 376);
+    ctxSh.fillRect(130, 54, 14, 376);
+    ctxSh.fillRect(466, 54, 24, 376);
+    ctxSh.fillStyle = '#0c0d12';
+    ctxSh.fillRect(0, 52, SW, 6);
+    // Satin heel cup
+    ctxSh.fillStyle = shoeDark;
+    ctxSh.fillRect(36, 260, 148, 174);
+    ctxSh.strokeStyle = '#0c0d12';
+    ctxSh.lineWidth = 4;
+    ctxSh.strokeRect(36, 260, 148, 174);
+    // Sleek crisp white pro boxing laces all the way down
+    drawShoeLaces('#f7f3e8', 82, 358, 7, true, '#f0d27a');
+    // Sleek low-profile ring sole
+    drawFoxingMidsole(soleCol, accCol, 64);
+    drawShoeShading(true);
+  } else if (shoeStyle === 'hightops') {
+    // Retro Basketball High-Tops (Jordan 1 / Dunk vibe!): iconic color-blocked leather overlays + perforated toe + wing collar!
+    ctxSh.fillStyle = '#f3efe6'; // crisp cream/white base quarter panel
+    ctxSh.fillRect(0, 0, SW, SH);
+    // Bold colored ankle wing collar overlay
+    ctxSh.fillStyle = shoeMain;
+    ctxSh.fillRect(0, 0, SW, 96);
+    ctxSh.fillStyle = accCol;
+    ctxSh.fillRect(0, 0, SW, 32);
+    ctxSh.fillStyle = '#0c0d12';
+    ctxSh.fillRect(0, 30, SW, 5);
+    ctxSh.fillRect(0, 94, SW, 6);
+    // Sculpted colored heel wrap overlay
+    ctxSh.fillStyle = shoeMain;
+    ctxSh.fillRect(24, 176, 170, 260);
+    ctxSh.strokeStyle = '#0c0d12';
+    ctxSh.lineWidth = 5;
+    ctxSh.strokeRect(24, 176, 170, 260);
+    // Iconic sleek side court swoosh on both flanks
     ctxSh.fillStyle = accCol;
     ctxSh.beginPath();
-    ctxSh.moveTo(18, 178);
-    ctxSh.lineTo(220, 108);
-    ctxSh.lineTo(234, 146);
-    ctxSh.lineTo(28, 210);
+    ctxSh.moveTo(148, 286);
+    ctxSh.quadraticCurveTo(212, 274, 274, 212);
+    ctxSh.lineTo(286, 246);
+    ctxSh.quadraticCurveTo(212, 324, 134, 322);
     ctxSh.closePath();
     ctxSh.fill();
-    ctxSh.strokeStyle = '#0d0e12';
+    ctxSh.stroke();
+    // Colored mudguard & perforated toe-box
+    ctxSh.fillStyle = shoeMain;
+    ctxSh.fillRect(0, 366, SW, 76);
+    ctxSh.fillStyle = '#0c0d12';
+    ctxSh.fillRect(0, 364, SW, 6);
+    // Toe-box breathable perforation dots
+    ctxSh.fillStyle = 'rgba(12,13,18,0.45)';
+    for (let row = 0; row < 3; row++) {
+      for (let col = -2; col <= 2; col++) {
+        ctxSh.beginPath();
+        ctxSh.arc(354 + col * 18, 322 + row * 14, 3, 0, Math.PI * 2);
+        ctxSh.fill();
+      }
+    }
+    // Crisp flat basketball laces + tongue logo tag
+    drawShoeLaces('#ffffff', 112, 298, 5, false, '#e4e8ee');
+    ctxSh.fillStyle = accCol;
+    ctxSh.fillRect(326, 46, 56, 36);
+    ctxSh.strokeStyle = '#0c0d12';
+    ctxSh.lineWidth = 4;
+    ctxSh.strokeRect(326, 46, 56, 36);
+    // Retro cupsole with contrast outsole rim
+    drawFoxingMidsole(soleCol, shoeMain, 74);
+    drawShoeShading(false);
+  } else if (shoeStyle === 'skate') {
+    // Classic Skate Low-Tops (Vans Old Skool vibe!): suede toe/heel + flowing white jazz-stripe + double stitch + waffle foxing!
+    ctxSh.fillStyle = shoeMain;
+    ctxSh.fillRect(0, 0, SW, SH);
+    // Padded leather low-top collar
+    ctxSh.fillStyle = shoeDark;
+    ctxSh.fillRect(0, 0, SW, 62);
+    ctxSh.fillStyle = '#0c0d12';
+    ctxSh.fillRect(0, 60, SW, 5);
+    // Suede heel counter & toe-cap panels
+    ctxSh.fillStyle = shoeDark;
+    ctxSh.fillRect(28, 174, 160, 260);
+    ctxSh.fillRect(272, 346, 166, 94);
+    // Iconic flowing curved side jazz wave stripe
+    ctxSh.strokeStyle = '#0c0d12';
+    ctxSh.lineWidth = 30;
+    ctxSh.lineCap = 'round';
+    ctxSh.beginPath();
+    ctxSh.moveTo(40, 286);
+    ctxSh.bezierCurveTo(130, 296, 196, 210, 288, 224);
+    ctxSh.stroke();
+    ctxSh.strokeStyle = accCol;
+    ctxSh.lineWidth = 20;
+    ctxSh.beginPath();
+    ctxSh.moveTo(40, 286);
+    ctxSh.bezierCurveTo(130, 296, 196, 210, 288, 224);
+    ctxSh.stroke();
+    // Mirror wave on opposite flank
+    ctxSh.strokeStyle = '#0c0d12';
+    ctxSh.lineWidth = 30;
+    ctxSh.beginPath();
+    ctxSh.moveTo(426, 224);
+    ctxSh.bezierCurveTo(466, 226, 492, 268, 512, 286);
+    ctxSh.stroke();
+    ctxSh.strokeStyle = accCol;
+    ctxSh.lineWidth = 20;
+    ctxSh.beginPath();
+    ctxSh.moveTo(426, 224);
+    ctxSh.bezierCurveTo(466, 226, 492, 268, 512, 286);
+    ctxSh.stroke();
+    // Crisp white flat skate laces
+    drawShoeLaces('#f5f2ea', 98, 310, 5, false, '#dce2ea');
+    // Thick vulcanized white foxing with classic black pin-stripe & red heel badge
+    drawFoxingMidsole(soleCol, '#14161c', 82);
+    ctxSh.fillStyle = '#d1262c';
+    ctxSh.fillRect(88, 452, 48, 24);
+    ctxSh.strokeStyle = '#0c0d12';
+    ctxSh.lineWidth = 3;
+    ctxSh.strokeRect(88, 452, 48, 24);
+    drawShoeShading(false);
+  } else if (shoeStyle === 'cyber_kicks') {
+    // Futuristic Cyber Neon Kicks: matte tactical armor panels + glowing neon lightbars + diagonal instep buckle!
+    ctxSh.fillStyle = shoeMain;
+    ctxSh.fillRect(0, 0, SW, SH);
+    // Hex-tech breathable side mesh pattern
+    ctxSh.strokeStyle = 'rgba(255,255,255,0.1)';
+    ctxSh.lineWidth = 2;
+    for (let y = 76; y < 370; y += 22) {
+      for (let x = 0; x < SW; x += 26) {
+        ctxSh.strokeRect(x + ((y / 22) % 2) * 13, y, 16, 14);
+      }
+    }
+    // Matte armored heel stabilizer cage
+    ctxSh.fillStyle = shoeDark;
+    ctxSh.fillRect(24, 118, 174, 300);
+    ctxSh.strokeStyle = '#090a10';
+    ctxSh.lineWidth = 5;
+    ctxSh.strokeRect(24, 118, 174, 300);
+    // Glowing neon cyber energy strips along collar & sides
+    ctxSh.fillStyle = accCol;
+    ctxSh.fillRect(0, 44, SW, 14);
+    ctxSh.beginPath();
+    ctxSh.moveTo(48, 288); ctxSh.lineTo(268, 198); ctxSh.lineTo(276, 224); ctxSh.lineTo(54, 316);
+    ctxSh.closePath();
+    ctxSh.fill();
+    ctxSh.strokeStyle = '#090a10';
     ctxSh.lineWidth = 4;
     ctxSh.stroke();
-    // White laces on tongue
-    ctxSh.strokeStyle = '#f5f2eb';
-    ctxSh.lineWidth = 5;
-    for (let y = 46; y <= 136; y += 28) {
-      ctxSh.beginPath(); ctxSh.moveTo(150, y); ctxSh.lineTo(204, y); ctxSh.stroke();
-    }
-  } else {
-    // Classic Street Canvas / High-Top Sneakers with white toe-cap, foxing & laces!
-    ctxSh.fillStyle = costume.shoeColor;
-    ctxSh.fillRect(0, 0, 256, 256);
+    // Diagonal tactical Velcro buckle strap across vamp
     ctxSh.fillStyle = shoeLight;
-    ctxSh.fillRect(0, 0, 256, 34);
-    // Side sneaker panel stripe
-    ctxSh.fillStyle = accCol;
-    ctxSh.fillRect(0, 134, 256, 26);
-    ctxSh.fillStyle = '#0d0e12';
-    ctxSh.fillRect(0, 132, 256, 4);
-    ctxSh.fillRect(0, 160, 256, 4);
-    // Classic white laces
-    ctxSh.strokeStyle = '#f2ede2';
+    ctxSh.fillRect(268, 184, 176, 56);
+    ctxSh.strokeStyle = '#090a10';
     ctxSh.lineWidth = 5;
-    for (let y = 44; y <= 122; y += 24) {
-      ctxSh.beginPath(); ctxSh.moveTo(150, y); ctxSh.lineTo(206, y); ctxSh.stroke();
-    }
-    // Clean toe bumper rim
+    ctxSh.strokeRect(268, 184, 176, 56);
+    ctxSh.fillStyle = accCol;
+    ctxSh.fillRect(326, 198, 60, 28);
+    ctxSh.strokeRect(326, 198, 60, 28);
+    // Glowing sci-fi split midsole with neon core line
+    drawFoxingMidsole('#161922', accCol, 82);
     ctxSh.fillStyle = soleCol;
-    ctxSh.fillRect(0, 216, 256, 40);
-    ctxSh.fillStyle = '#0d0e12';
-    ctxSh.fillRect(0, 214, 256, 5);
+    ctxSh.fillRect(0, 468, SW, 14);
+    drawShoeShading(true);
+  } else if (shoeStyle === 'loafers') {
+    // Boss Dress Loafers / Pantofel: polished glossy leather + stitched apron + golden penny/horsebit bar!
+    ctxSh.fillStyle = shoeMain;
+    ctxSh.fillRect(0, 0, SW, SH);
+    // Subtle dark leather burnished heel & toe gradient
+    ctxSh.fillStyle = shoeDark;
+    ctxSh.fillRect(0, 376, SW, 76);
+    ctxSh.fillRect(24, 190, 168, 250);
+    // Crisp stitched apron U-seam on vamp
+    ctxSh.strokeStyle = '#0c0d12';
+    ctxSh.lineWidth = 5;
+    ctxSh.beginPath();
+    ctxSh.moveTo(286, 118);
+    ctxSh.lineTo(286, 336);
+    ctxSh.quadraticCurveTo(354, 368, 422, 336);
+    ctxSh.lineTo(422, 118);
+    ctxSh.stroke();
+    // Sleek leather keeper strap + gleaming metallic gold horsebit bar across instep!
+    ctxSh.fillStyle = shoeLight;
+    ctxSh.fillRect(264, 182, 180, 46);
+    ctxSh.strokeRect(264, 182, 180, 46);
+    ctxSh.fillStyle = '#f2c84b';
+    ctxSh.fillRect(310, 196, 88, 18);
+    ctxSh.strokeStyle = '#0c0d12';
+    ctxSh.lineWidth = 3.5;
+    ctxSh.strokeRect(310, 196, 88, 18);
+    // Polished leather collar piping
+    ctxSh.fillStyle = shoeDark;
+    ctxSh.fillRect(0, 0, SW, 44);
+    ctxSh.fillStyle = '#0c0d12';
+    ctxSh.fillRect(0, 42, SW, 5);
+    // Stacked dress welt sole
+    drawFoxingMidsole(soleCol, '#7a542e', 56);
+    drawShoeShading(true);
+  } else if (shoeStyle === 'runners') {
+    // Polished Modern Tech Runners: breathable mesh upper + molded heel clip + dual aerodynamic speed swoosh + foam midsole!
+    ctxSh.fillStyle = shoeMain;
+    ctxSh.fillRect(0, 0, SW, SH);
+    // Breathable athletic knit micro-dot pattern
+    ctxSh.fillStyle = 'rgba(255,255,255,0.12)';
+    for (let y = 78; y < 380; y += 16) {
+      for (let x = 0; x < SW; x += 18) {
+        ctxSh.fillRect(x + ((y / 16) % 2) * 9, y, 5, 5);
+      }
+    }
+    // Molded heel counter & reflective heel pull-tab
+    ctxSh.fillStyle = shoeDark;
+    ctxSh.fillRect(22, 134, 168, 286);
+    ctxSh.strokeStyle = '#0c0d12';
+    ctxSh.lineWidth = 5;
+    ctxSh.strokeRect(22, 134, 168, 286);
+    ctxSh.fillStyle = accCol;
+    ctxSh.fillRect(96, 12, 26, 92);
+    ctxSh.strokeRect(96, 12, 26, 92);
+    // Dual aerodynamic speed swoosh on side flank
+    ctxSh.fillStyle = accCol;
+    ctxSh.beginPath();
+    ctxSh.moveTo(54, 336);
+    ctxSh.quadraticCurveTo(174, 282, 286, 196);
+    ctxSh.lineTo(298, 232);
+    ctxSh.quadraticCurveTo(186, 334, 68, 376);
+    ctxSh.closePath();
+    ctxSh.fill();
+    ctxSh.stroke();
+    // Padded collar + athletic laces
+    ctxSh.fillStyle = shoeLight;
+    ctxSh.fillRect(0, 0, SW, 58);
+    ctxSh.fillStyle = '#0c0d12';
+    ctxSh.fillRect(0, 56, SW, 5);
+    drawShoeLaces('#f5f2eb', 94, 304, 5, true, '#eef2f7');
+    // Sculpted chunky foam midsole with colored air-cushion pod!
+    drawFoxingMidsole(soleCol, accCol, 84);
+    ctxSh.fillStyle = accCol;
+    ctxSh.fillRect(72, 456, 76, 26);
+    ctxSh.strokeStyle = '#0c0d12';
+    ctxSh.lineWidth = 3.5;
+    ctxSh.strokeRect(72, 456, 76, 26);
+    drawShoeShading(false);
+  } else {
+    // Classic Street Sneakers (Polished High-Craft Canvas/Leather Sneakers!):
+    // Padded collar, quarter stitching, side star-emblem chevron, recessed laced vamp, curved rubber toe-cap & foxing!
+    ctxSh.fillStyle = shoeMain;
+    ctxSh.fillRect(0, 0, SW, SH);
+    // Padded ankle collar + back heel seam tape
+    ctxSh.fillStyle = shoeLight;
+    ctxSh.fillRect(0, 0, SW, 64);
+    ctxSh.fillStyle = '#0c0d12';
+    ctxSh.fillRect(0, 62, SW, 5);
+    ctxSh.fillStyle = shoeDark;
+    ctxSh.fillRect(94, 64, 34, 370);
+    ctxSh.strokeStyle = '#0c0d12';
+    ctxSh.lineWidth = 4;
+    ctxSh.strokeRect(94, 64, 34, 370);
+    // Crisp contrast side racing chevron + circular ankle patch
+    ctxSh.fillStyle = accCol;
+    ctxSh.beginPath();
+    ctxSh.moveTo(128, 294);
+    ctxSh.lineTo(276, 224);
+    ctxSh.lineTo(282, 266);
+    ctxSh.lineTo(128, 336);
+    ctxSh.closePath();
+    ctxSh.fill();
+    ctxSh.stroke();
+    ctxSh.beginPath();
+    ctxSh.arc(198, 146, 32, 0, Math.PI * 2);
+    ctxSh.fillStyle = '#f5f2ea';
+    ctxSh.fill();
+    ctxSh.stroke();
+    ctxSh.beginPath();
+    ctxSh.arc(198, 146, 14, 0, Math.PI * 2);
+    ctxSh.fillStyle = accCol;
+    ctxSh.fill();
+    // Stitched canvas quarter seam line
+    ctxSh.setLineDash([10, 7]);
+    ctxSh.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctxSh.lineWidth = 3;
+    ctxSh.beginPath(); ctxSh.moveTo(128, 198); ctxSh.lineTo(280, 198); ctxSh.stroke();
+    ctxSh.setLineDash([]);
+    // Recessed tongue + classic criss-cross sneaker laces
+    drawShoeLaces('#f5f1e6', 92, 310, 5, true, '#dfe5ec');
+    // Iconic rounded rubber toe-cap overlay at front vamp
+    ctxSh.fillStyle = soleCol;
+    ctxSh.beginPath();
+    ctxSh.ellipse(354, 424, 96, 62, 0, Math.PI, Math.PI * 2);
+    ctxSh.fill();
+    ctxSh.strokeStyle = '#0c0d12';
+    ctxSh.lineWidth = 5;
+    ctxSh.stroke();
+    // Crisp vulcanized foxing midsole with accent pin-stripe
+    drawFoxingMidsole(soleCol, accCol, 76);
+    drawShoeShading(false);
   }
 
   const makeTex = (canvas: HTMLCanvasElement, flipY = true) => {

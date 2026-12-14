@@ -521,3 +521,147 @@ export function buildStreetCapGroup(color = '#1e2430', accentColor = '#e8b339'):
 
   return g;
 }
+
+/** Chunky Street DJ / Brawler Over-Ear Headphones sitting cleanly over both ears. */
+export function buildHeadphonesGroup(
+  color = '#1e2430',
+  accentColor = '#f2b329'
+): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'HeadExtra_Headphones';
+  const bodyMat = createToonMaterial({ color });
+  const padMat = createToonMaterial({ color: '#14161c' });
+  const accMat = createToonMaterial({ color: accentColor });
+
+  // Curved over-head band arching cleanly above crown/hair
+  const band = new THREE.Mesh(
+    new THREE.TorusGeometry(0.122, 0.014, 7, 18, Math.PI),
+    bodyMat
+  );
+  band.position.set(0, 0.128, -0.002);
+  attachInkOutline(band, 0.0045, 0x0b0c10);
+  g.add(band);
+
+  // Soft top cushion pad under headband
+  const topPad = new THREE.Mesh(
+    new THREE.TorusGeometry(0.114, 0.011, 6, 12, Math.PI * 0.52),
+    padMat
+  );
+  topPad.position.set(0, 0.128, -0.002);
+  topPad.rotation.z = Math.PI * 0.24;
+  g.add(topPad);
+
+  for (const sgn of [-1, 1]) {
+    // Plush ear cushion ring
+    const cushion = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.044, 0.044, 0.02, 12),
+      padMat
+    );
+    cushion.rotation.z = Math.PI / 2;
+    cushion.position.set(sgn * 0.112, 0.106, -0.004);
+    attachInkOutline(cushion, 0.004, 0x0b0c10);
+    g.add(cushion);
+
+    // Outer ear-cup shell
+    const cup = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.036, 0.043, 0.024, 12),
+      bodyMat
+    );
+    cup.rotation.z = Math.PI / 2;
+    cup.position.set(sgn * 0.128, 0.106, -0.004);
+    attachInkOutline(cup, 0.0045, 0x0b0c10);
+    g.add(cup);
+
+    // Metallic accent ring emblem on outer cup
+    const badge = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.022, 0.022, 0.008, 10),
+      accMat
+    );
+    badge.rotation.z = Math.PI / 2;
+    badge.position.set(sgn * 0.141, 0.106, -0.004);
+    g.add(badge);
+  }
+
+  return g;
+}
+
+/** Cozy cuffed knit Street Beanie sitting snugly over the crown. */
+export function buildBeanieGroup(
+  color = '#242936',
+  accentColor = '#f2b329'
+): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'HeadExtra_Beanie';
+  const knitMat = createToonMaterial({ color });
+  const patchMat = createToonMaterial({ color: accentColor });
+
+  // Rounded slouchy beanie dome
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(0.118, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.6),
+    knitMat
+  );
+  dome.position.set(0, 0.144, -0.006);
+  dome.scale.set(0.99, 1.06, 1.08);
+  attachInkOutline(dome, 0.0055, 0x0b0c10);
+  g.add(dome);
+
+  // Thick folded ribbed cuff around forehead & temples
+  const cuff = new THREE.Mesh(
+    new THREE.TorusGeometry(0.109, 0.022, 8, 18),
+    knitMat
+  );
+  cuff.rotation.x = Math.PI / 2 + 0.06;
+  cuff.position.set(0, 0.156, -0.004);
+  cuff.scale.set(0.98, 1.07, 1.15);
+  attachInkOutline(cuff, 0.005, 0x0b0c10);
+  g.add(cuff);
+
+  // Woven streetwear logo patch on front cuff
+  const tag = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.024, 0.012), patchMat);
+  tag.position.set(0.036, 0.158, 0.12);
+  tag.rotation.y = 0.28;
+  attachInkOutline(tag, 0.003, 0x0b0c10);
+  g.add(tag);
+
+  return g;
+}
+
+/** Sleek Neo-Tokyo Glowing Cyber Visor wrapping cleanly across the eyes. */
+export function buildCyberVisorGroup(
+  color = '#141722',
+  glowColor = '#3ef5ff'
+): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'HeadExtra_CyberVisor';
+  const frameMat = createToonMaterial({ color });
+  const visorMat = new THREE.MeshBasicMaterial({ color: glowColor });
+
+  // Curved wraparound glowing neon lens shield
+  const shield = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.118, 0.116, 0.042, 16, 1, true, -Math.PI * 0.36, Math.PI * 0.72),
+    visorMat
+  );
+  shield.position.set(0, 0.098, 0.008);
+  attachInkOutline(shield, 0.0045, 0x0b0c10);
+  g.add(shield);
+
+  // Upper & lower armored visor trim bars
+  for (const dy of [-0.022, 0.022]) {
+    const rim = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.121, 0.121, 0.009, 16, 1, true, -Math.PI * 0.38, Math.PI * 0.76),
+      frameMat
+    );
+    rim.position.set(0, 0.098 + dy, 0.008);
+    g.add(rim);
+  }
+
+  // Side tech-ear hinge pods
+  for (const sgn of [-1, 1]) {
+    const pod = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.036, 0.045), frameMat);
+    pod.position.set(sgn * 0.113, 0.098, 0.022);
+    attachInkOutline(pod, 0.004, 0x0b0c10);
+    g.add(pod);
+  }
+
+  return g;
+}
