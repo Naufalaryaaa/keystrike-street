@@ -220,6 +220,19 @@ export function getCostumeGarmentTextures(
   ctxP.fillRect(0, 0, 256, 256);
 
   const drawMangaSeams = (alpha = 0.32) => {
+    // Subtle top shoulder comic cel-highlight + under-hem shading for richer 3D garment volume
+    const topLight = ctx.createLinearGradient(0, 0, 0, 145);
+    topLight.addColorStop(0, 'rgba(255, 250, 240, 0.11)');
+    topLight.addColorStop(1, 'rgba(255, 250, 240, 0)');
+    ctx.fillStyle = topLight;
+    ctx.fillRect(0, 0, W, 145);
+
+    const botShade = ctx.createLinearGradient(0, H - 72, 0, H);
+    botShade.addColorStop(0, 'rgba(10, 11, 15, 0)');
+    botShade.addColorStop(1, 'rgba(10, 11, 15, 0.18)');
+    ctx.fillStyle = botShade;
+    ctx.fillRect(0, H - 72, W, 72);
+
     ctx.strokeStyle = `rgba(12, 13, 18, ${alpha})`;
     ctx.lineWidth = 3;
     for (const sx of [2, 256, 510]) {
@@ -517,6 +530,14 @@ export function getCostumeGarmentTextures(
       }
       ctx.fillStyle = '#0b0c10';
       ctx.fillRect(0, 410, W, 6);
+      // Polished golden traditional sleeve cuffs on Pangsi!
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 206, 256, 50);
+      ctxS.fillStyle = '#e5b856';
+      ctxS.fillRect(0, 214, 256, 8);
+      ctxS.fillRect(0, 240, 256, 8);
+      ctxS.fillStyle = '#0b0c10';
+      ctxS.fillRect(0, 204, 256, 5);
       drawMangaSeams(0.35);
       break;
     }
@@ -526,20 +547,36 @@ export function getCostumeGarmentTextures(
       ctx.fillRect(0, 452, W, 60);
       ctxS.fillStyle = darkCol;
       ctxS.fillRect(0, 206, 256, 50);
+      // Contrast rib cuff highlight + shoulder seam line
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 204, 256, 6);
 
+      // Drawstring metal eyelets + thick cords
       for (const sgn of [-1, 1]) {
         const dx = FX + sgn * 18;
+        ctx.fillStyle = '#c8d0dc';
+        ctx.beginPath(); ctx.arc(dx, 56, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#0b0c10'; ctx.lineWidth = 2; ctx.stroke();
         ctx.strokeStyle = accCol;
         ctx.lineWidth = 6;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(dx, 52);
+        ctx.moveTo(dx, 56);
         ctx.quadraticCurveTo(dx + sgn * 5, 130, dx - sgn * 3, 212);
         ctx.stroke();
         ctx.fillStyle = '#b9c0cc';
         ctx.fillRect(dx - sgn * 3 - 4, 210, 8, 16);
       }
 
+      // Small chest streetwear badge
+      ctx.fillStyle = accCol;
+      ctx.fillRect(FX + 36, 138, 42, 16);
+      ctx.fillStyle = '#0d0e12';
+      ctx.font = '900 11px Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('24H', FX + 57, 150);
+
+      // Kangaroo pocket with crisp top double-stitching
       ctx.fillStyle = darkCol;
       ctx.beginPath();
       ctx.moveTo(FX - 78, 336);
@@ -552,13 +589,17 @@ export function getCostumeGarmentTextures(
       ctx.lineWidth = 4.5;
       ctx.stroke();
 
+      // Bold graphic back box logo (polished!)
       ctx.strokeStyle = accCol;
-      ctx.globalAlpha = 0.28;
+      ctx.globalAlpha = 0.55;
       ctx.lineWidth = 5;
-      ctx.strokeRect(BX - 48, 168, 96, 112);
+      ctx.strokeRect(BX - 56, 152, 112, 132);
       ctx.fillStyle = accCol;
-      ctx.fillRect(BX - 32, 204, 64, 14);
-      ctx.fillRect(BX - 20, 230, 40, 10);
+      ctx.font = '900 26px Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('STREET', BX, 210);
+      ctx.fillText('CLUB', BX, 242);
+      ctx.fillRect(BX - 36, 256, 72, 8);
       ctx.globalAlpha = 1;
       drawMangaSeams(0.38);
       break;
@@ -891,14 +932,30 @@ export function getCostumeGarmentTextures(
         ctx.closePath();
         ctx.fill(); ctx.stroke();
       }
-      // Pocket square
+      // Pocket square + boss gold lapel pin
       ctx.fillStyle = accCol;
       ctx.fillRect(FX + 42, 178, 32, 12);
       ctx.strokeRect(FX + 42, 178, 32, 12);
+      ctx.fillStyle = '#f4c438';
+      ctx.beginPath(); ctx.arc(FX - 52, 138, 6, 0, Math.PI * 2); ctx.fill();
       // Blazer buttons
       ctx.fillStyle = '#181a1f';
       ctx.beginPath(); ctx.arc(FX, 290, 7, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(FX, 355, 7, 0, Math.PI * 2); ctx.fill();
+      // Subtle embossed Dragon Clan Crest on back of white boss suit!
+      ctx.strokeStyle = accCol;
+      ctx.globalAlpha = 0.36;
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(BX, 218, 56, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(BX, 218, 32, 0.2, Math.PI * 1.65); ctx.stroke();
+      ctx.fillStyle = accCol;
+      ctx.beginPath(); ctx.arc(BX, 218, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      // Tailored sleeve cuff buttons
+      ctxS.fillStyle = '#181a1f';
+      for (const cx of [104, 128, 152]) {
+        ctxS.beginPath(); ctxS.arc(cx, 224, 5, 0, Math.PI * 2); ctxS.fill();
+      }
       drawMangaSeams(0.32);
       break;
     }
@@ -943,14 +1000,36 @@ export function getCostumeGarmentTextures(
       // Center button strip
       ctx.fillStyle = darkCol;
       ctx.fillRect(FX - 10, 40, 20, H - 40);
-      // White oval mechanic name patch on left chest!
+      // White oval mechanic name patch on left chest with crisp lettering!
       ctx.fillStyle = '#f2ede0';
       ctx.beginPath();
-      ctx.ellipse(FX + 50, 118, 30, 16, 0, 0, Math.PI * 2);
+      ctx.ellipse(FX + 50, 114, 34, 18, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = accCol;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3.5;
       ctx.stroke();
+      ctx.fillStyle = '#14171f';
+      ctx.font = '900 13px Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('MONTIR', FX + 50, 119);
+      // Right chest utility pocket + tucked red screwdriver/pen
+      ctx.fillStyle = darkCol;
+      ctx.fillRect(FX - 78, 178, 44, 48);
+      ctx.strokeStyle = '#0d0e12';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(FX - 78, 178, 44, 48);
+      ctx.fillStyle = accCol;
+      ctx.fillRect(FX - 66, 164, 7, 18);
+      // Back Bengkel stencil logo!
+      ctx.strokeStyle = accCol;
+      ctx.lineWidth = 5;
+      ctx.strokeRect(BX - 70, 182, 140, 74);
+      ctx.fillStyle = '#f2ede0';
+      ctx.font = '900 28px Impact, sans-serif';
+      ctx.fillText('BENGKEL', BX, 218);
+      ctx.fillStyle = accCol;
+      ctx.font = '900 20px Impact, sans-serif';
+      ctx.fillText('24 JAM', BX, 244);
       // Subtle grease smudges
       ctx.fillStyle = 'rgba(12, 12, 14, 0.28)';
       ctx.beginPath(); ctx.arc(FX - 48, 320, 24, 0, Math.PI * 2); ctx.fill();
@@ -1373,18 +1452,311 @@ export function getCostumeGarmentTextures(
       break;
     }
 
-    default: {
-      // Clean heavyweight street tee + chest pocket
+    case 'bakso_apron': {
+      // Juragan Bakso Keliling: Crisp white warung tee + red-white checkered warung apron + "BAKSO URAT" badge!
+      ctx.fillStyle = mainCol;
+      ctx.fillRect(0, 0, W, H);
+      // Collar rim
+      ctx.fillStyle = accCol;
+      ctx.fillRect(0, 0, W, 42);
+      ctx.fillStyle = '#0d0e12';
+      ctx.fillRect(0, 42, W, 5);
+      // Front apron bib + neck strap
+      ctx.fillStyle = accCol;
+      ctx.fillRect(FX - 78, 126, 156, H - 126);
+      ctx.strokeStyle = '#0d0e12';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(FX - 78, 126, 156, H - 126);
+      // Checkered warung pattern across lower apron!
+      ctx.fillStyle = 'rgba(255, 248, 232, 0.26)';
+      for (let ay = 264; ay < H; ay += 32) {
+        for (let ax = FX - 76; ax < FX + 76; ax += 32) {
+          if (((ax + ay) / 32) % 2 === 0) ctx.fillRect(ax, ay, 16, 16);
+        }
+      }
+      // Apron neck straps & waist tie wrapping around back
+      ctx.fillStyle = '#f6efe2';
+      ctx.fillRect(FX - 66, 42, 16, 86);
+      ctx.fillRect(FX + 50, 42, 16, 86);
+      ctx.fillRect(0, 316, W, 20);
+      ctx.fillStyle = '#0d0e12';
+      ctx.fillRect(0, 314, W, 4);
+      ctx.fillRect(0, 336, W, 4);
+      // Funny "BAKSO URAT" chest emblem
+      ctx.fillStyle = '#fff7e2';
+      ctx.fillRect(FX - 62, 156, 124, 72);
+      ctx.strokeStyle = '#0d0e12';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(FX - 62, 156, 124, 72);
+      ctx.fillStyle = accCol;
+      ctx.font = '900 28px Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('BAKSO', FX, 190);
+      ctx.fillStyle = '#161820';
+      ctx.font = '900 20px Impact, sans-serif';
+      ctx.fillText('SUPER URAT', FX, 217);
+      // Big front apron coin pocket
+      ctx.fillStyle = shadeHex(accCol, 0.78);
+      ctx.fillRect(FX - 54, 356, 108, 76);
+      ctx.strokeRect(FX - 54, 356, 108, 76);
+      // Back print
+      ctx.fillStyle = accCol;
+      ctx.font = '900 32px Impact, sans-serif';
+      ctx.fillText('MANGKOK', BX, 196);
+      ctx.fillStyle = '#181a22';
+      ctx.font = '900 26px Impact, sans-serif';
+      ctx.fillText('AYAM JAGO', BX, 232);
+      ctxS.fillStyle = mainCol;
+      ctxS.fillRect(0, 0, 256, 256);
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 206, 256, 28);
+      drawMangaSeams(0.3);
+      break;
+    }
+
+    case 'sarung_koko': {
+      // Sultan Sarung & Peci: Crisp embroidered Baju Koko with golden geometric chest panel!
+      ctx.fillStyle = mainCol;
+      ctx.fillRect(0, 0, W, H);
+      // Mandarin koko collar trim
+      ctx.fillStyle = accCol;
+      ctx.fillRect(0, 0, W, 52);
+      ctx.fillStyle = '#0d0e12';
+      ctx.fillRect(0, 50, W, 5);
+      // Vertical golden embroidered front placket!
+      ctx.fillStyle = accCol;
+      ctx.fillRect(FX - 34, 54, 68, 258);
+      ctx.strokeStyle = '#0d0e12';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(FX - 34, 54, 68, 258);
+      // Geometric Indonesian embroidery diamonds down placket
+      ctx.fillStyle = mainCol;
+      for (let py = 84; py <= 284; py += 40) {
+        ctx.beginPath();
+        ctx.moveTo(FX, py - 14);
+        ctx.lineTo(FX + 14, py);
+        ctx.lineTo(FX, py + 14);
+        ctx.lineTo(FX - 14, py);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = underCol;
+        ctx.beginPath(); ctx.arc(FX, py, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = mainCol;
+      }
+      // Subtle vertical embroidery strips flanking placket
+      ctx.strokeStyle = accCol;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(FX - 52, 64); ctx.lineTo(FX - 52, 300);
+      ctx.moveTo(FX + 52, 64); ctx.lineTo(FX + 52, 300);
+      ctx.stroke();
+      // Gold cuff embroidery on sleeves
+      ctxS.fillStyle = mainCol;
+      ctxS.fillRect(0, 0, 256, 256);
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 198, 256, 36);
+      ctxS.fillStyle = underCol;
+      ctxS.fillRect(0, 212, 256, 10);
+      ctxS.fillStyle = '#0d0e12';
+      ctxS.fillRect(0, 196, 256, 4);
+      drawMangaSeams(0.28);
+      break;
+    }
+
+    case 'pawang_robe': {
+      // Dukun Pawang Hujan: Mystical indigo-gold Nusantara shaman tunic with lightning & cloud motifs!
+      ctx.fillStyle = mainCol;
+      ctx.fillRect(0, 0, W, H);
+      // Diagonal wrap robe collar in crimson & gold!
+      ctx.fillStyle = underCol;
+      ctx.beginPath();
+      ctx.moveTo(FX - 46, 32);
+      ctx.lineTo(FX + 46, 32);
+      ctx.lineTo(FX + 74, 240);
+      ctx.lineTo(FX - 74, 240);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = accCol;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(FX - 54, 34); ctx.lineTo(FX + 42, 260); ctx.lineTo(FX + 42, H);
+      ctx.moveTo(FX + 54, 34); ctx.lineTo(FX - 18, 178);
+      ctx.stroke();
+      // Stylized Mega Mendung / rain-cloud golden waves across lower hem!
+      ctx.strokeStyle = accCol;
+      ctx.lineWidth = 5;
+      for (let x = 0; x < W; x += 48) {
+        ctx.beginPath();
+        ctx.arc(x + 24, 392, 22, Math.PI, 0);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(x + 24, 428, 22, Math.PI, 0);
+        ctx.stroke();
+      }
+      // Mystic sun-rain sigil on back!
+      ctx.beginPath();
+      ctx.arc(BX, 206, 52, 0, Math.PI * 2);
+      ctx.strokeStyle = accCol;
+      ctx.lineWidth = 7;
+      ctx.stroke();
+      ctx.fillStyle = underCol;
+      ctx.beginPath(); ctx.arc(BX, 206, 26, 0, Math.PI * 2); ctx.fill();
+      ctxS.fillStyle = mainCol;
+      ctxS.fillRect(0, 0, 256, 256);
+      ctxS.fillStyle = underCol;
+      ctxS.fillRect(0, 186, 256, 70);
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 182, 256, 12);
+      ctxS.fillRect(0, 226, 256, 10);
+      drawMangaSeams(0.32);
+      break;
+    }
+
+    case 'oyen_hoodie': {
+      // Maskot Kucing Oyen: Chunky orange tabby stripes + fluffy cream cat belly patch + cute paw print!
+      ctx.fillStyle = mainCol;
+      ctx.fillRect(0, 0, W, H);
+      // Tabby tiger stripes wrapping sides & back!
+      ctx.fillStyle = underCol;
+      for (let sy = 86; sy <= 426; sy += 64) {
+        ctx.fillRect(0, sy, 92, 22);
+        ctx.fillRect(W - 92, sy, 92, 22);
+        ctx.fillRect(BX - 90, sy, 180, 24);
+      }
+      // Big adorable cream cat belly oval on front!
+      ctx.fillStyle = accCol;
+      ctx.beginPath();
+      ctx.ellipse(FX, 286, 86, 148, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0d0e12';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      // Cute pink paw-print emblem right in center of belly!
+      ctx.fillStyle = '#ff7da0';
+      ctx.beginPath(); ctx.ellipse(FX, 250, 22, 18, 0, 0, Math.PI * 2); ctx.fill();
+      for (const [px, py] of [[-24, 218], [-8, 208], [8, 208], [24, 218]]) {
+        ctx.beginPath(); ctx.arc(FX + px, py, 8.5, 0, Math.PI * 2); ctx.fill();
+      }
+      // Tabby striped sleeves with cute cream cat-paw cuffs!
+      ctxS.fillStyle = mainCol;
+      ctxS.fillRect(0, 0, 256, 256);
+      ctxS.fillStyle = underCol;
+      ctxS.fillRect(0, 48, 256, 24);
+      ctxS.fillRect(0, 114, 256, 24);
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 194, 256, 62);
+      ctxS.fillStyle = '#0d0e12';
+      ctxS.fillRect(0, 192, 256, 5);
+      drawMangaSeams(0.28);
+      break;
+    }
+
+    case 'hansip_tactical': {
+      // Komandan Hansip 3000: Iconic olive-green Indonesian Linmas/Hansip uniform with pockets, lanyard & "SIAGA 24J"!
+      ctx.fillStyle = mainCol;
+      ctx.fillRect(0, 0, W, H);
+      // Button placket
       ctx.fillStyle = darkCol;
-      ctx.fillRect(0, 0, W, 56);
+      ctx.fillRect(FX - 11, 42, 22, H - 42);
+      ctx.fillStyle = accCol;
+      for (let by = 92; by <= 390; by += 62) {
+        ctx.beginPath(); ctx.arc(FX, by, 5.5, 0, Math.PI * 2); ctx.fill();
+      }
+      // Twin buttoned chest utility pockets + golden name tag ("PAK RT")!
+      for (const sgn of [-1, 1]) {
+        const px = FX + sgn * 56;
+        ctx.fillStyle = darkCol;
+        ctx.fillRect(px - 26, 146, 52, 60);
+        ctx.strokeStyle = '#0d0e12';
+        ctx.lineWidth = 3.5;
+        ctx.strokeRect(px - 26, 146, 52, 60);
+        ctx.fillStyle = lightCol;
+        ctx.fillRect(px - 26, 146, 52, 18);
+        ctx.strokeRect(px - 26, 146, 52, 18);
+      }
+      // Black-gold name tag above right pocket
+      ctx.fillStyle = '#14161c';
+      ctx.fillRect(FX - 82, 116, 54, 20);
+      ctx.strokeStyle = accCol;
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(FX - 82, 116, 54, 20);
+      ctx.fillStyle = accCol;
+      ctx.font = '900 12px Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('PAK RT', FX - 55, 130);
+      // Shiny gold whistle cord swooping from shoulder to pocket
+      ctx.strokeStyle = accCol;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(FX - 92, 48);
+      ctx.quadraticCurveTo(FX - 62, 128, FX - 42, 152);
+      ctx.stroke();
+      // Reflective tactical belt stripe at waist
+      ctx.fillStyle = '#14161c';
+      ctx.fillRect(0, 428, W, 44);
+      ctx.fillStyle = accCol;
+      ctx.fillRect(FX - 22, 434, 44, 32);
+      // Bold iconic back stencil: "HANSIP / SIAGA 24J"!
+      ctx.fillStyle = accCol;
+      ctx.font = '900 40px Impact, sans-serif';
+      ctx.fillText('HANSIP', BX, 198);
+      ctx.fillStyle = '#f6efe2';
+      ctx.font = '900 24px Impact, sans-serif';
+      ctx.fillText('SIAGA 24 JAM', BX, 234);
+      // Sleeve rank chevrons!
+      ctxS.fillStyle = mainCol;
+      ctxS.fillRect(0, 0, 256, 256);
+      ctxS.strokeStyle = accCol;
+      ctxS.lineWidth = 10;
+      for (const cy of [86, 110, 134]) {
+        ctxS.beginPath();
+        ctxS.moveTo(92, cy + 16);
+        ctxS.lineTo(128, cy);
+        ctxS.lineTo(164, cy + 16);
+        ctxS.stroke();
+      }
+      ctxS.fillStyle = darkCol;
+      ctxS.fillRect(0, 206, 256, 50);
+      drawMangaSeams(0.34);
+      break;
+    }
+
+    default: {
+      // Polished Heavyweight Street Tee: ribbed crewneck + chest pocket + KS tag + bold street back graphic!
+      ctx.fillStyle = darkCol;
+      ctx.fillRect(0, 0, W, 48);
+      ctx.fillStyle = accCol;
+      ctx.fillRect(0, 44, W, 6);
+      ctx.fillStyle = '#0e1014';
+      ctx.fillRect(0, 50, W, 4);
+
       ctx.strokeStyle = '#0e1014';
       ctx.lineWidth = 4;
       ctx.fillStyle = lightCol;
-      ctx.fillRect(FX + 26, 150, 44, 48);
-      ctx.strokeRect(FX + 26, 150, 44, 48);
+      ctx.fillRect(FX + 26, 150, 48, 52);
+      ctx.strokeRect(FX + 26, 150, 48, 52);
+      ctx.fillStyle = accCol;
+      ctx.fillRect(FX + 26, 150, 48, 12);
+      ctx.strokeRect(FX + 26, 150, 48, 12);
+
+      // Subtle bold street-wear stamp on back so starter outfit looks genuinely cool!
+      ctx.strokeStyle = accCol;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 5;
+      ctx.strokeRect(BX - 60, 168, 120, 74);
+      ctx.fillStyle = accCol;
+      ctx.font = '900 30px Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('KEYSTRIKE', BX, 216);
+      ctx.globalAlpha = 1;
+
+      ctxS.fillStyle = mainCol;
+      ctxS.fillRect(0, 0, 256, 256);
+      ctxS.fillStyle = accCol;
+      ctxS.fillRect(0, 224, 256, 10);
       ctxS.strokeStyle = 'rgba(12,13,18,0.55)';
       ctxS.lineWidth = 5;
-      ctxS.beginPath(); ctxS.moveTo(0, 232); ctxS.lineTo(256, 232); ctxS.stroke();
+      ctxS.beginPath(); ctxS.moveTo(0, 234); ctxS.lineTo(256, 234); ctxS.stroke();
       drawMangaSeams(0.32);
       break;
     }
@@ -1629,6 +2001,25 @@ export function getCostumeGarmentTextures(
       ctxP.fillRect(0, 194, 256, 62);
       ctxP.fillStyle = '#0d0e14';
       ctxP.fillRect(0, 192, 256, 4);
+    } else if (costume.pattern === 'sarung_koko') {
+      // Iconic Indonesian Wadimor Checkered Plaid Sarung pattern on legs!
+      ctxP.fillStyle = '#0e3f29';
+      for (let sx = 0; sx < 256; sx += 32) ctxP.fillRect(sx, 0, 14, 256);
+      for (let sy = 0; sy < 256; sy += 32) ctxP.fillRect(0, sy, 256, 12);
+      ctxP.fillStyle = accCol;
+      for (let sx = 16; sx < 256; sx += 64) ctxP.fillRect(sx, 0, 5, 256);
+      for (let sy = 16; sy < 256; sy += 64) ctxP.fillRect(0, sy, 256, 5);
+      // Tumpal woven border near ankle hem!
+      ctxP.fillStyle = accCol;
+      ctxP.fillRect(0, 224, 256, 12);
+      ctxP.fillStyle = '#0d0e12';
+      ctxP.fillRect(0, 222, 256, 3);
+    } else if (costume.pattern === 'oyen_hoodie') {
+      // Tabby orange stripes down legs!
+      ctxP.fillStyle = underCol;
+      for (let sy = 28; sy < 220; sy += 46) {
+        ctxP.fillRect(0, sy, 256, 14);
+      }
     }
 
     // Natural knee fold creases

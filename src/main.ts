@@ -7,6 +7,7 @@ import {
   sanitizeCustomCostume,
 } from './data/costumes';
 import {
+  ArenaId,
   createPvpOpponentStage,
   GameMode,
   OpponentStage,
@@ -108,6 +109,7 @@ stage.onLightningFlash = () => {
 applyGraphicsQuality(profile.graphicsQuality);
 applyFontTheme(profile.fontTheme);
 cameraRig.setStyle(profile.cameraStyle);
+stage.setArena(profile.preferredArena);
 stage.setTimeOfDay(profile.preferredTime);
 particles.setTimeOfDay(profile.preferredTime);
 particles.setShowBlood(profile.showBlood);
@@ -437,7 +439,12 @@ function flashHitVignette(isKo = false): void {
   );
 }
 
-function applyStageEnvironment(time: TimeOfDay, weather: WeatherMode = profile.weather): void {
+function applyStageEnvironment(
+  time: TimeOfDay,
+  weather: WeatherMode = profile.weather,
+  arena: ArenaId = profile.preferredArena
+): void {
+  stage.setArena(arena);
   stage.setTimeOfDay(time);
   particles.setTimeOfDay(time);
   audio.setTimeOfDay(time);
@@ -523,7 +530,8 @@ const ui = new GameUI(uiRoot, {
     enemyFighter.root.visible = true;
     combat.startMatch(mode, stageIdx, mode === 'ladder' ? undefined : profile.preferredTime);
     const snap = combat.getSnapshot();
-    applyStageEnvironment(snap.stage.timeOfDay);
+    const matchArena = mode === 'ladder' ? snap.stage.arena ?? 'gang-ruko' : profile.preferredArena;
+    applyStageEnvironment(snap.stage.timeOfDay, profile.weather, matchArena);
     swapEnemyFighter(snap.stage);
     cameraRig.setMode('fight');
     ui.mountFightHud(snap, profile, audio.isMuted());
@@ -532,7 +540,7 @@ const ui = new GameUI(uiRoot, {
   onPreviewStage: (stageIdx) => {
     const st = STREET_LADDER[Math.max(0, Math.min(STREET_LADDER.length - 1, stageIdx))];
     if (!st) return;
-    applyStageEnvironment(st.timeOfDay);
+    applyStageEnvironment(st.timeOfDay, profile.weather, st.arena ?? 'gang-ruko');
     swapEnemyFighter(st);
   },
   onOpenLocker: () => {
@@ -612,7 +620,15 @@ const ui = new GameUI(uiRoot, {
     profile.preferredTime = time;
     saveProfile(profile);
     combat.setPreferredTime(time);
-    applyStageEnvironment(time, profile.weather);
+    applyStageEnvironment(time, profile.weather, profile.preferredArena);
+    if (ui.getView() === 'locker') ui.renderLocker(profile);
+    else if (ui.getView() === 'menu') ui.renderMenu(profile, audio.isMuted());
+    ui.syncSettings(profile, audio.isMuted());
+  },
+  onChangeArena: (arena: ArenaId) => {
+    profile.preferredArena = arena;
+    saveProfile(profile);
+    applyStageEnvironment(profile.preferredTime, profile.weather, arena);
     if (ui.getView() === 'locker') ui.renderLocker(profile);
     else if (ui.getView() === 'menu') ui.renderMenu(profile, audio.isMuted());
     ui.syncSettings(profile, audio.isMuted());
@@ -642,8 +658,21 @@ const ui = new GameUI(uiRoot, {
     saveProfile(profile);
     cloudService.scheduleSync(profile);
     particles.setHitFxTheme(theme);
+    audio.setHitFxTheme(theme);
     audio.playHitFxPreview(theme);
     ui.syncSettings(profile, audio.isMuted());
+  },
+  onTestHitFx: (theme: HitFxTheme) => {
+    audio.unlock();
+    particles.setHitFxTheme(theme);
+    particles.setActiveVipSet(getEquippedCostume().extras.vipSet ?? null);
+    audio.playHitFxPreview(theme);
+    const strikePool: FighterAnimState[] = ['hook', 'uppercut', 'overhand', 'roundhouse'];
+    const anim = strikePool[Math.floor(Math.random() * strikePool.length)];
+    playerFighter.triggerAnim(anim);
+    const origin = new THREE.Vector3(playerFighter.getWorldX() + 0.42, 1.32, 0.18);
+    particles.emitImpactSpray(origin, 1, 24, 1.25, 'heavy');
+    cameraRig.addTrauma(0.16);
   },
   onRedeemCode: async (code: string) => {
     if (cloudService.isConfigured() && !cloudService.getUser()) {
@@ -782,7 +811,7 @@ const ui = new GameUI(uiRoot, {
     ui.setLastMatchUnlocks([]);
     combat.startMatch('ladder', nextIdx);
     const snap = combat.getSnapshot();
-    applyStageEnvironment(snap.stage.timeOfDay);
+    applyStageEnvironment(snap.stage.timeOfDay, profile.weather, snap.stage.arena ?? 'gang-ruko');
     swapEnemyFighter(snap.stage);
     cameraRig.setMode('fight');
     ui.mountFightHud(snap, profile, audio.isMuted());
@@ -815,7 +844,8 @@ const ui = new GameUI(uiRoot, {
       currentMode === 'ladder' ? undefined : profile.preferredTime
     );
     const snap = combat.getSnapshot();
-    applyStageEnvironment(snap.stage.timeOfDay);
+    const rematchArena = currentMode === 'ladder' ? snap.stage.arena ?? 'gang-ruko' : profile.preferredArena;
+    applyStageEnvironment(snap.stage.timeOfDay, profile.weather, rematchArena);
     swapEnemyFighter(snap.stage);
     cameraRig.setMode('fight');
     ui.mountFightHud(snap, profile, audio.isMuted());
@@ -1128,7 +1158,11 @@ combat.onEvent((ev) => {
     case 'stage_ready':
       clearKoTimeouts();
       particles.clearBloodDecals();
-      applyStageEnvironment(ev.stage.timeOfDay);
+      applyStageEnvironment(
+        ev.stage.timeOfDay,
+        profile.weather,
+        currentMode === 'ladder' ? ev.stage.arena ?? 'gang-ruko' : profile.preferredArena
+      );
       swapEnemyFighter(ev.stage, currentMode === 'pvp' ? activePvpOpponent ?? undefined : undefined);
       playerFighter.triggerAnim('idle');
       enemyFighter.triggerAnim('idle');

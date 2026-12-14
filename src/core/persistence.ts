@@ -1,5 +1,5 @@
 import { WordLang } from '../data/words';
-import { TimeOfDay, WeatherMode } from '../data/stages';
+import { ArenaId, TimeOfDay, WeatherMode } from '../data/stages';
 import { CustomCostumeData, createDefaultCustomCostume, sanitizeCustomCostume } from '../data/costumes';
 import {
   HitFxTheme,
@@ -45,6 +45,7 @@ export interface PlayerProfile {
   lang: WordLang;
   uiLang: UiLang;
   preferredTime: TimeOfDay;
+  preferredArena: ArenaId;
   weather: WeatherMode;
   fontTheme: FontTheme;
   hitFxTheme: HitFxTheme;
@@ -83,7 +84,8 @@ const DEFAULT_PROFILE: PlayerProfile = {
   defeatedStages: [],
   lang: 'id',
   uiLang: 'id',
-  preferredTime: 'day',
+  preferredTime: 'dusk',
+  preferredArena: 'pasar-malam',
   weather: 'clear',
   fontTheme: 'arcade',
   hitFxTheme: 'classic',
@@ -182,7 +184,11 @@ export function loadProfile(): PlayerProfile {
       preferredTime:
         parsed.preferredTime === 'day' || parsed.preferredTime === 'dusk' || parsed.preferredTime === 'night'
           ? parsed.preferredTime
-          : 'day',
+          : 'dusk',
+      preferredArena:
+        parsed.preferredArena === 'gang-ruko' || parsed.preferredArena === 'pasar-malam'
+          ? parsed.preferredArena
+          : 'pasar-malam',
       weather:
         parsed.weather === 'clear' || parsed.weather === 'rain' || parsed.weather === 'storm'
           ? parsed.weather
@@ -322,7 +328,7 @@ export function evaluateMilestones(profile: PlayerProfile, outcome: MatchOutcome
     if (outcome.timeOfDay === 'night' && !outcome.lostARound) unlock('midnight-biker');
     if (outcome.accuracy >= 98) unlock('techwear-parka');
 
-    // 10-Stage Ladder Costume Unlocks
+    // 15-Stage Ladder Costume Unlocks
     if (!outcome.isPvp && outcome.endlessWave === undefined) {
       if (outcome.stageIndex >= 1) unlock('street-jersey');
       if (outcome.stageIndex >= 2) unlock('boxing-cutoff');
@@ -333,6 +339,11 @@ export function evaluateMilestones(profile: PlayerProfile, outcome: MatchOutcome
       if (outcome.stageIndex >= 7) unlock('cyber-ronin');
       if (outcome.stageIndex >= 8) unlock('yakuza-suit');
       if (outcome.stageIndex >= 9) unlock('king-block-coat');
+      if (outcome.stageIndex >= 10) unlock('kang-bakso');
+      if (outcome.stageIndex >= 11) unlock('sultan-sarung');
+      if (outcome.stageIndex >= 12) unlock('pawang-hujan');
+      if (outcome.stageIndex >= 13) unlock('kucing-oyen');
+      if (outcome.stageIndex >= 14) unlock('komandan-hansip');
     }
   }
 

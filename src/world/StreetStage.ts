@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TimeOfDay, WeatherMode } from '../data/stages';
+import { ArenaId, TimeOfDay, WeatherMode } from '../data/stages';
 import {
   createAsphaltTexture,
   createShopSignTexture,
@@ -10,6 +10,7 @@ import {
 import { attachInkOutline, createToonMaterial } from './toon';
 import { StreetCrowd } from './StreetCrowd';
 import { StreetLife } from './StreetLife';
+import { PasarMalamEnv } from './PasarMalamEnv';
 
 interface ShutterHandle {
   obj: THREE.Object3D;
@@ -58,7 +59,10 @@ export class StreetStage {
 
   private readonly crowd: StreetCrowd;
   private readonly life: StreetLife;
+  private readonly gangGroup = new THREE.Group();
+  private readonly pasarMalam: PasarMalamEnv;
 
+  private currentArena: ArenaId = 'gang-ruko';
   private currentTimeOfDay: TimeOfDay = 'day';
   private currentWeather: WeatherMode = 'clear';
   private elapsed = 0;
@@ -133,13 +137,17 @@ export class StreetStage {
       color: 0xffffff,
     });
 
+    this.group.add(this.gangGroup);
     this.buildRoadAndCurbs();
     this.buildShopSignsAndLampCones();
     this.buildRippleRings();
     this.crowd = new StreetCrowd();
     this.group.add(this.crowd.group);
     this.life = new StreetLife();
-    this.group.add(this.life.group);
+    this.gangGroup.add(this.life.group);
+    this.pasarMalam = new PasarMalamEnv();
+    this.pasarMalam.group.visible = false;
+    this.group.add(this.pasarMalam.group);
     void this.loadBlenderEnvironment();
 
     this.scene.add(this.group);
@@ -221,7 +229,7 @@ export class StreetStage {
         }
       }
 
-      this.group.add(envRoot);
+      this.gangGroup.add(envRoot);
     } catch (err) {
       console.error('Failed to load Blender street_env.glb:', err);
     }
@@ -232,7 +240,7 @@ export class StreetStage {
     road.rotation.x = -Math.PI / 2;
     road.position.set(0, 0, 2.0);
     road.receiveShadow = true;
-    this.group.add(road);
+    this.gangGroup.add(road);
 
     // Street lane dashes & crosswalk stripes on both ends (1 merged draw call)
     const markingGeos: THREE.BufferGeometry[] = [];
@@ -248,7 +256,7 @@ export class StreetStage {
       createToonMaterial({ color: 0xe8e1d2 })
     );
     markingsMesh.receiveShadow = true;
-    this.group.add(markingsMesh);
+    this.gangGroup.add(markingsMesh);
 
     // Inked concrete sidewalks on BOTH sides of the 360-degree street
     const sidewalkMat = createToonMaterial({ map: createSidewalkTexture(), color: 0xffffff });
@@ -263,7 +271,7 @@ export class StreetStage {
     )!;
     const sidewalks = new THREE.Mesh(swGeo, sidewalkMat);
     sidewalks.receiveShadow = true;
-    this.group.add(sidewalks);
+    this.gangGroup.add(sidewalks);
 
     // Indonesian black-and-white curb blocks along BOTH sides of the street (2 draw calls!)
     const whiteCurbGeos: THREE.BufferGeometry[] = [];
@@ -284,7 +292,7 @@ export class StreetStage {
       createToonMaterial({ color: 0x202228 })
     );
     blackCurbs.receiveShadow = true;
-    this.group.add(whiteCurbs, blackCurbs);
+    this.gangGroup.add(whiteCurbs, blackCurbs);
 
     // Rain puddle decals (shown in ANY time of day when weather is Rain or Storm!)
     this.puddleMat = new THREE.MeshBasicMaterial({
@@ -321,7 +329,7 @@ export class StreetStage {
       pool.rotation.x = -Math.PI / 2;
       pool.position.set(lx, 0.01, lx === 0 ? -0.4 : -1.5);
       this.nightOnlyMeshes.push(pool);
-      this.group.add(pool);
+      this.gangGroup.add(pool);
     }
   }
 
@@ -343,7 +351,7 @@ export class StreetStage {
       this.shopSignMats.push(mat);
       const mesh = new THREE.Mesh(signGeo, mat);
       mesh.position.set(bx, 3.88, -3.98);
-      this.group.add(mesh);
+      this.gangGroup.add(mesh);
     }
 
     // Opposite-side Indonesian shop signboards (visible when orbiting 360° in KO Replay / Photo Mode!)
@@ -364,7 +372,7 @@ export class StreetStage {
       const mesh = new THREE.Mesh(signGeo, mat);
       mesh.position.set(bx, 3.88, 8.38);
       mesh.rotation.y = Math.PI;
-      this.group.add(mesh);
+      this.gangGroup.add(mesh);
     }
 
     // Night streetlamp volumetric cones aligned to Blender PLN streetlamp hoods
@@ -380,7 +388,7 @@ export class StreetStage {
       const cone = new THREE.Mesh(new THREE.ConeGeometry(3.2, 6.9, 12, 1, true), coneMat);
       cone.position.set(lampX, 3.55, -2.52);
       this.nightOnlyMeshes.push(cone);
-      this.group.add(cone);
+      this.gangGroup.add(cone);
     }
   }
 
@@ -411,9 +419,22 @@ export class StreetStage {
     this.crowd.setDensityMode(mode);
   }
 
+  public setArena(arena: ArenaId): void {
+    this.currentArena = arena;
+    const isPasar = arena === 'pasar-malam';
+    this.gangGroup.visible = !isPasar;
+    this.pasarMalam.group.visible = isPasar;
+    this.pasarMalam.setTimeOfDay(this.currentTimeOfDay);
+  }
+
+  public getArena(): ArenaId {
+    return this.currentArena;
+  }
+
   public setTimeOfDay(mode: TimeOfDay): void {
     this.currentTimeOfDay = mode;
     this.life.setTimeOfDay(mode);
+    this.pasarMalam.setTimeOfDay(mode);
     this.applyAtmosphere();
   }
 
@@ -548,7 +569,11 @@ export class StreetStage {
   public update(dt: number, focusX = 0): void {
     this.elapsed += dt;
     this.crowd.update(dt, focusX);
-    this.life.update(dt);
+    if (this.currentArena === 'pasar-malam') {
+      this.pasarMalam.update(dt);
+    } else {
+      this.life.update(dt);
+    }
 
     // Periodic dramatic lightning flash in Storm weather (works in Day, Dusk & Night!)
     if (this.currentWeather === 'storm') {

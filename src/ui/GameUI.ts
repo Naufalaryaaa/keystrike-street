@@ -16,7 +16,7 @@ import {
   sanitizeCustomCostume,
 } from '../data/costumes';
 import { CombatSnapshot } from '../combat/TypingCombatEngine';
-import { GameMode, STREET_LADDER, TimeOfDay, WeatherMode } from '../data/stages';
+import { ArenaId, GameMode, STREET_LADDER, TimeOfDay, WeatherMode } from '../data/stages';
 import { WordLang } from '../data/words';
 import {
   HIT_FX_THEME_OPTIONS,
@@ -48,8 +48,9 @@ import { FighterStance, STANCE_OPTIONS } from '../fighters/FighterRig';
 
 export type ScreenView = 'menu' | 'fight' | 'locker' | 'photo';
 export type VolumeChannel = 'master' | 'sfx' | 'ambience';
-type LockerTab = 'outfits' | 'character' | 'studio';
-type MenuPage = 'home' | 'stages' | 'pvp' | 'endless' | 'practice';
+type LockerTab = 'outfits' | 'character' | 'fx' | 'studio';
+type OutfitFilter = 'all' | 'free' | 'vip' | 'diy';
+type MenuPage = 'home' | 'stages' | 'findmatch' | 'pvp' | 'endless' | 'practice';
 
 export interface UIActions {
   onStartMatch: (mode: GameMode, stageIndex: number) => void;
@@ -68,9 +69,11 @@ export interface UIActions {
     stance?: FighterStance;
   }) => void;
   onChangeTimeOfDay: (time: TimeOfDay) => void;
+  onChangeArena: (arena: ArenaId) => void;
   onChangeWeather: (weather: WeatherMode) => void;
   onChangeFontTheme: (font: FontTheme) => void;
   onChangeHitFxTheme: (theme: HitFxTheme) => void;
+  onTestHitFx: (theme: HitFxTheme) => void;
   onRedeemCode: (code: string) => Promise<{ ok: boolean; message: string }>;
   onChangeLang: (lang: WordLang) => void;
   onChangeUiLang: (uiLang: UiLang) => void;
@@ -159,13 +162,14 @@ export class GameUI {
   private menuPage: MenuPage = 'home';
   private selectedStage = 0;
   private lockerTab: LockerTab = 'outfits';
+  private outfitFilter: OutfitFilter = 'all';
   private previewCostumeId = 'kaos-polos';
   private studioDraft: CustomCostumeData = createDefaultCustomCostume();
   private lastUnlockedInMatch: string[] = [];
   private settingsOpen = false;
   private leaderboardOpen = false;
   private supportOpen = false;
-  private lockerScrollPos: Record<LockerTab, number> = { outfits: 0, character: 0, studio: 0 };
+  private lockerScrollPos: Record<LockerTab, number> = { outfits: 0, character: 0, fx: 0, studio: 0 };
   private lastRenderedLockerTab: LockerTab = 'outfits';
   private stageListScrollPos = 0;
   private redeemFeedback: { ok: boolean; message: string } | null = null;
@@ -829,32 +833,33 @@ export class GameUI {
           : `<div class="lb-avatar lb-avatar-fallback">${escHtml((r.name[0] || 'K').toUpperCase())}</div>`
         : '';
       const waveDisplay = r.bestEndlessWave > 0 ? `W${r.bestEndlessWave}` : '—';
+      const totalStages = STREET_LADDER.length;
       let statColsHtml = '';
       if (this.leaderboardSort === 'endless') {
         statColsHtml = `
           <div class="lb-stat lb-stat-wpm">${r.bestWpm}<span>WPM</span></div>
-          <div class="lb-stat lb-stat-stg">${r.stagesCleared}/10<span>STG</span></div>
+          <div class="lb-stat lb-stat-stg">${r.stagesCleared}/${totalStages}<span>STG</span></div>
           <div class="lb-stat lb-stat-pvp">${r.powerScore}<span>PTS</span></div>
           <div class="lb-score">${waveDisplay}<span>MAX WAVE</span></div>
         `;
       } else if (this.leaderboardSort === 'wpm') {
         statColsHtml = `
           <div class="lb-stat lb-stat-wpm">${r.powerScore}<span>PTS</span></div>
-          <div class="lb-stat lb-stat-stg">${r.stagesCleared}/10<span>STG</span></div>
+          <div class="lb-stat lb-stat-stg">${r.stagesCleared}/${totalStages}<span>STG</span></div>
           <div class="lb-stat lb-stat-pvp">${waveDisplay}<span>WAVE</span></div>
           <div class="lb-score">${r.bestWpm}<span>BEST WPM</span></div>
         `;
       } else if (this.leaderboardSort === 'pvp') {
         statColsHtml = `
           <div class="lb-stat lb-stat-wpm">${r.bestWpm}<span>WPM</span></div>
-          <div class="lb-stat lb-stat-stg">${r.stagesCleared}/10<span>STG</span></div>
+          <div class="lb-stat lb-stat-stg">${r.stagesCleared}/${totalStages}<span>STG</span></div>
           <div class="lb-stat lb-stat-pvp">${r.powerScore}<span>PTS</span></div>
           <div class="lb-score">${r.pvpWins}<span>PVP WIN</span></div>
         `;
       } else {
         statColsHtml = `
           <div class="lb-stat lb-stat-wpm">${r.bestWpm}<span>WPM</span></div>
-          <div class="lb-stat lb-stat-stg">${r.stagesCleared}/10<span>STG</span></div>
+          <div class="lb-stat lb-stat-stg">${r.stagesCleared}/${totalStages}<span>STG</span></div>
           <div class="lb-stat lb-stat-pvp">${r.pvpWins}<span>PVP</span></div>
           <div class="lb-score">${r.powerScore}<span>PTS</span></div>
         `;
@@ -1074,6 +1079,13 @@ export class GameUI {
               </div>
             </div>
             <div class="setting-row">
+              <span class="setting-label">${escHtml(t.arenaLabel)}</span>
+              <div class="seg-group">
+                <button class="seg-btn ${p.preferredArena === 'gang-ruko' ? 'active' : ''}" data-set-arena="gang-ruko">${escHtml(t.arenaGang)}</button>
+                <button class="seg-btn ${p.preferredArena === 'pasar-malam' ? 'active' : ''}" data-set-arena="pasar-malam">🎪 ${escHtml(t.arenaPasar)}</button>
+              </div>
+            </div>
+            <div class="setting-row">
               <span class="setting-label">${escHtml(t.arenaTime)}</span>
               <div class="seg-group">
                 <button class="seg-btn ${p.preferredTime === 'day' ? 'active' : ''}" data-set-time="day">${escHtml(t.day)}</button>
@@ -1194,24 +1206,9 @@ export class GameUI {
                 <button class="seg-btn ${!p.showFps ? 'active' : ''}" data-set-fps="hide">${escHtml(t.hide)}</button>
               </div>
             </div>
-            <div class="setting-row-stack">
+            <div class="setting-row">
               <span class="setting-label">${escHtml(t.hitImpactFx)} ${p.isSupporter ? '<span class="tag tag-vip">VIP</span>' : ''}</span>
-              <div class="fx-theme-grid">
-                ${HIT_FX_THEME_OPTIONS.map((fx) => {
-                  const ownsHero =
-                    p.ownedPacks.includes('superhero_pack') ||
-                    SUPERHERO_COSTUME_IDS.every((id) => p.unlockedCostumes.includes(id));
-                  const locked =
-                    fx.packRequired === 'superhero_pack'
-                      ? !ownsHero
-                      : fx.supporterOnly && !p.isSupporter;
-                  const heroTag =
-                    fx.packRequired === 'superhero_pack'
-                      ? ' <span class="tag tag-hero" style="font-size:8.5px;padding:1px 4px;margin-left:3px;">HERO</span>'
-                      : '';
-                  return `<button class="fx-theme-btn ${p.hitFxTheme === fx.id ? 'active' : ''} ${locked ? 'locked-chip' : ''}" data-set-fx="${fx.id}" data-fx-locked="${locked ? '1' : '0'}"><span class="fx-dot" style="background:${fx.swatch};"></span>${locked ? '🔒 ' : ''}${fx.label}${heroTag}</button>`;
-                }).join('')}
-              </div>
+              <button class="btn btn-sm" id="btn-settings-open-fx">${escHtml(t.hitFxMovedStudio)}</button>
             </div>
             <div class="setting-row-stack">
               <span class="setting-label">${escHtml(t.uiFontStyle)}</span>
@@ -1243,6 +1240,9 @@ export class GameUI {
     this.settingsOverlay.querySelectorAll<HTMLButtonElement>('[data-set-lang]').forEach((btn) => {
       btn.addEventListener('click', () => this.actions.onChangeLang(btn.dataset.setLang as WordLang));
     });
+    this.settingsOverlay.querySelectorAll<HTMLButtonElement>('[data-set-arena]').forEach((btn) => {
+      btn.addEventListener('click', () => this.actions.onChangeArena(btn.dataset.setArena as ArenaId));
+    });
     this.settingsOverlay.querySelectorAll<HTMLButtonElement>('[data-set-time]').forEach((btn) => {
       btn.addEventListener('click', () => this.actions.onChangeTimeOfDay(btn.dataset.setTime as TimeOfDay));
     });
@@ -1252,15 +1252,11 @@ export class GameUI {
     this.settingsOverlay.querySelectorAll<HTMLButtonElement>('[data-set-font]').forEach((btn) => {
       btn.addEventListener('click', () => this.actions.onChangeFontTheme(btn.dataset.setFont as FontTheme));
     });
-    this.settingsOverlay.querySelectorAll<HTMLButtonElement>('[data-set-fx]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (btn.dataset.fxLocked === '1') {
-          this.showToast('SUPPORTER EXCLUSIVE', 'Buka via Street Legend Supporter Pack!');
-          if (this.latestProfile) this.openSupport(this.latestProfile);
-          return;
-        }
-        this.actions.onChangeHitFxTheme(btn.dataset.setFx as HitFxTheme);
-      });
+    this.settingsOverlay.querySelector('#btn-settings-open-fx')?.addEventListener('click', () => {
+      this.closeSettings();
+      this.lockerTab = 'fx';
+      this.previewCostumeId = p.equippedCostume;
+      this.actions.onOpenLocker();
     });
     this.settingsOverlay.querySelectorAll<HTMLButtonElement>('[data-set-cam]').forEach((btn) => {
       btn.addEventListener('click', () => this.actions.onChangeCameraStyle(btn.dataset.setCam as CameraStyle));
@@ -1330,7 +1326,8 @@ export class GameUI {
     let leftPanelHtml = '';
 
     if (this.menuPage === 'home') {
-      const nextStageNum = Math.min(STREET_LADDER.length, highestUnlocked + 1);
+      const totalStages = STREET_LADDER.length;
+      const nextStageNum = Math.min(totalStages, highestUnlocked + 1);
       leftPanelHtml = `
         <div class="dock-panel left-menu-card pointer-on">
           <div class="left-menu-head">
@@ -1342,9 +1339,17 @@ export class GameUI {
             <button class="mode-nav-btn primary" data-open-page="stages">
               <div class="mnb-main">
                 <span class="mnb-title">${escHtml(t.streetLadder)}</span>
-                <span class="mnb-sub">${escHtml(t.ladderSub(nextStageNum))}</span>
+                <span class="mnb-sub">${escHtml(t.ladderSub(nextStageNum, totalStages))}</span>
               </div>
-              <span class="mnb-badge">${profile.defeatedStages.length}/10</span>
+              <span class="mnb-badge">${profile.defeatedStages.length}/${totalStages}</span>
+            </button>
+
+            <button class="mode-nav-btn mode-nav-soon" data-open-page="findmatch">
+              <div class="mnb-main">
+                <span class="mnb-title">${escHtml(t.findMatchTitle)}</span>
+                <span class="mnb-sub">${escHtml(t.findMatchSub)}</span>
+              </div>
+              <span class="mnb-badge mnb-badge-soon">${escHtml(t.findMatchComingSoon)}</span>
             </button>
 
             <button class="mode-nav-btn" data-open-page="pvp">
@@ -1379,6 +1384,34 @@ export class GameUI {
           </div>
         </div>
       `;
+    } else if (this.menuPage === 'findmatch') {
+      leftPanelHtml = `
+        <div class="dock-panel left-menu-card pointer-on">
+          <div class="subpage-head">
+            <div>
+              <div class="subpage-title">${escHtml(t.findMatchHeading)}</div>
+              <div class="subpage-sub">${escHtml(t.findMatchSub)}</div>
+            </div>
+            <button class="btn btn-sm" id="btn-menu-back">${escHtml(t.backArrow)}</button>
+          </div>
+
+          <div class="findmatch-soon-card">
+            <div class="fms-radar">
+              <span class="fms-ring"></span>
+              <span class="fms-icon">🌐</span>
+            </div>
+            <span class="fms-stamp">COMING SOON</span>
+            <p class="fms-desc">${escHtml(t.findMatchDesc)}</p>
+            <div class="mode-pills" style="justify-content:center;">
+              <span class="meta-chip">${escHtml(t.findMatchChip1)}</span>
+              <span class="meta-chip">${escHtml(t.findMatchChip2)}</span>
+              <span class="meta-chip">${escHtml(t.findMatchChip3)}</span>
+            </div>
+            <div class="fms-note">${escHtml(t.findMatchNote)}</div>
+            <button class="btn btn-primary btn-cta full-w" data-open-page="pvp">${escHtml(t.findMatchCtaPvp)}</button>
+          </div>
+        </div>
+      `;
     } else if (this.menuPage === 'stages') {
       const stageRows = STREET_LADDER.map((st) => {
         const unlocked = this.isStageUnlocked(st.stageIndex, profile);
@@ -1394,12 +1427,13 @@ export class GameUI {
               ? t.stageNext
               : timeLabel.toUpperCase();
         const badgeClass = !unlocked ? 'locked' : cleared ? 'cleared' : isNext ? 'next' : '';
+        const isPasar = st.arena === 'pasar-malam';
 
         return `
           <button class="stage-row-btn ${sel} ${unlocked ? '' : 'locked'}" data-stage="${st.stageIndex}" data-stage-locked="${unlocked ? '0' : '1'}">
-            <div class="sr-num">${st.stageIndex + 1}</div>
+            <div class="sr-num ${isPasar ? 'sr-num-pasar' : ''}">${st.stageIndex + 1}</div>
             <div class="sr-info">
-              <div class="sr-name">${escHtml(st.name)}</div>
+              <div class="sr-name">${escHtml(st.name)} ${isPasar ? '<span class="tag tag-pasar">🎪 PASAR MALAM</span>' : ''}</div>
               <div class="sr-sub">${unlocked ? escHtml(st.title.replace(/^Stage \d+ — /, '')) : escHtml(t.stageUnlockRule(st.stageIndex))}</div>
             </div>
             <span class="st-badge ${badgeClass}">${escHtml(badgeText)}</span>
@@ -1412,7 +1446,7 @@ export class GameUI {
           <div class="subpage-head">
             <div>
               <div class="subpage-title">${escHtml(t.streetLadder)}</div>
-              <div class="subpage-sub">${escHtml(t.stagesSub(profile.defeatedStages.length))}</div>
+              <div class="subpage-sub">${escHtml(t.stagesSub(profile.defeatedStages.length, STREET_LADDER.length))}</div>
             </div>
             <button class="btn btn-sm" id="btn-menu-back">${escHtml(t.backArrow)}</button>
           </div>
@@ -1526,6 +1560,13 @@ export class GameUI {
               </div>
             </div>
             <div class="setting-row">
+              <span class="setting-label">${escHtml(t.arenaLabel)}</span>
+              <div class="seg-group">
+                <button class="seg-btn ${profile.preferredArena === 'gang-ruko' ? 'active' : ''}" data-arena="gang-ruko">${escHtml(t.arenaGang)}</button>
+                <button class="seg-btn ${profile.preferredArena === 'pasar-malam' ? 'active' : ''}" data-arena="pasar-malam">🎪 ${escHtml(t.arenaPasar)}</button>
+              </div>
+            </div>
+            <div class="setting-row">
               <span class="setting-label">${escHtml(t.arenaTime)}</span>
               <div class="seg-group">
                 <button class="seg-btn ${profile.preferredTime === 'day' ? 'active' : ''}" data-time="day">${escHtml(t.day)}</button>
@@ -1562,6 +1603,13 @@ export class GameUI {
             <span class="meta-chip">${escHtml(equippedName)}</span>
           </div>
           <div class="setting-row">
+            <span class="setting-label">${escHtml(t.arenaLabel)}</span>
+            <div class="seg-group">
+              <button class="seg-btn ${profile.preferredArena === 'gang-ruko' ? 'active' : ''}" data-arena="gang-ruko">${escHtml(t.arenaGang)}</button>
+              <button class="seg-btn ${profile.preferredArena === 'pasar-malam' ? 'active' : ''}" data-arena="pasar-malam">🎪 ${escHtml(t.arenaPasar)}</button>
+            </div>
+          </div>
+          <div class="setting-row">
             <span class="setting-label">${escHtml(t.arenaTime)}</span>
             <div class="seg-group">
               <button class="seg-btn ${profile.preferredTime === 'day' ? 'active' : ''}" data-time="day">${escHtml(t.day)}</button>
@@ -1594,6 +1642,13 @@ export class GameUI {
           <div class="mode-pills">
             <span class="meta-chip">${escHtml(t.noDamagePenalty)}</span>
             <span class="meta-chip">${escHtml(t.wordBankTag(profile.lang.toUpperCase()))}</span>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">${escHtml(t.arenaLabel)}</span>
+            <div class="seg-group">
+              <button class="seg-btn ${profile.preferredArena === 'gang-ruko' ? 'active' : ''}" data-arena="gang-ruko">${escHtml(t.arenaGang)}</button>
+              <button class="seg-btn ${profile.preferredArena === 'pasar-malam' ? 'active' : ''}" data-arena="pasar-malam">🎪 ${escHtml(t.arenaPasar)}</button>
+            </div>
           </div>
           <div class="setting-row">
             <span class="setting-label">${escHtml(t.arenaTime)}</span>
@@ -1640,7 +1695,7 @@ export class GameUI {
           <div class="topbar-right pointer-on">
             <div class="top-record-strip">
               <div class="rec-cell"><div class="rec-val">${profile.bestWpm}</div><div class="rec-lbl">${escHtml(t.bestWpm)}</div></div>
-              <div class="rec-cell"><div class="rec-val">${profile.defeatedStages.length}/10</div><div class="rec-lbl">${escHtml(t.stages)}</div></div>
+              <div class="rec-cell"><div class="rec-val">${profile.defeatedStages.length}/${STREET_LADDER.length}</div><div class="rec-lbl">${escHtml(t.stages)}</div></div>
               <div class="rec-cell"><div class="rec-val">${profile.totalWins}</div><div class="rec-lbl">${escHtml(t.wins)}</div></div>
             </div>
             <div class="topbar-nav">
@@ -1721,6 +1776,9 @@ export class GameUI {
       });
     });
 
+    this.root.querySelectorAll<HTMLButtonElement>('[data-arena]').forEach((btn) => {
+      btn.addEventListener('click', () => this.actions.onChangeArena(btn.dataset.arena as ArenaId));
+    });
     this.root.querySelectorAll<HTMLButtonElement>('[data-time]').forEach((btn) => {
       btn.addEventListener('click', () => this.actions.onChangeTimeOfDay(btn.dataset.time as TimeOfDay));
     });
@@ -1835,17 +1893,24 @@ export class GameUI {
         ...profile.customCostumes.map((c) => getCostumeById(c.id, profile.customCostumes)),
         ...COSTUMES,
       ];
+      const filteredOutfits = allOutfits.filter((c) => {
+        if (this.outfitFilter === 'all') return true;
+        if (this.outfitFilter === 'diy') return Boolean(c.isCustom);
+        if (this.outfitFilter === 'vip') return Boolean(c.supporterOnly || c.originTag === 'PRESTIGE');
+        return !c.supporterOnly && !c.isCustom && c.originTag !== 'PRESTIGE';
+      });
       const preview = getCostumeById(this.previewCostumeId, profile.customCostumes);
       const previewCopy = getCostumeCopy(preview, profile.uiLang);
       const isUnlocked = Boolean(preview.isCustom) || profile.unlockedCostumes.includes(preview.id);
       const isEquipped = profile.equippedCostume === preview.id;
 
-      const listHtml = allOutfits
+      const listHtml = filteredOutfits
         .map((c) => {
           const copy = getCostumeCopy(c, profile.uiLang);
           const unlocked = Boolean(c.isCustom) || profile.unlockedCostumes.includes(c.id);
           const eq = profile.equippedCostume === c.id;
           const active = this.previewCostumeId === c.id ? 'active' : '';
+          const isPasarProp = Boolean(c.extras.propSet);
           return `
             <button class="costume-row ${active} ${unlocked ? '' : 'locked'}" data-costume="${c.id}">
               <div class="swatch" style="background:${c.torsoColor};">
@@ -1855,7 +1920,7 @@ export class GameUI {
                 <div class="c-head">
                   <span class="c-title">${escHtml(copy.name)}</span>
                   <div style="display:flex;gap:4px;">
-                    ${c.originTag === 'CUSTOM' ? '<span class="tag tag-friend">DIY</span>' : c.originTag === 'PRESTIGE' ? '<span class="tag tag-prestige">★ 24K</span>' : c.vipPack === 'superhero_pack' ? '<span class="tag tag-hero">★ HERO</span>' : c.originTag === 'VIP' ? '<span class="tag tag-vip">★ VIP</span>' : c.originTag === 'ID' ? '<span class="tag tag-id">ID</span>' : ''}
+                    ${c.originTag === 'CUSTOM' ? '<span class="tag tag-friend">DIY</span>' : c.originTag === 'PRESTIGE' ? '<span class="tag tag-prestige">★ 24K</span>' : c.vipPack === 'superhero_pack' ? '<span class="tag tag-hero">⚡ HERO</span>' : c.originTag === 'VIP' ? '<span class="tag tag-vip">★ VIP</span>' : isPasarProp ? '<span class="tag tag-pasar">🎪 BARU</span>' : c.originTag === 'ID' ? '<span class="tag tag-id">ID</span>' : ''}
                     ${eq ? `<span class="tag tag-eq">${escHtml(t.tagEquipped)}</span>` : unlocked ? '' : `<span class="tag tag-lock">${escHtml(t.tagLocked)}</span>`}
                   </div>
                 </div>
@@ -1875,7 +1940,15 @@ export class GameUI {
         })
         .join('');
 
-      tabContentHtml = `<div class="locker-list">${listHtml}</div>`;
+      tabContentHtml = `
+        <div class="outfit-filter-bar">
+          <button class="of-pill ${this.outfitFilter === 'all' ? 'active' : ''}" data-outfit-filter="all">${escHtml(t.filterAll)}</button>
+          <button class="of-pill ${this.outfitFilter === 'free' ? 'active' : ''}" data-outfit-filter="free">${escHtml(t.filterFree)}</button>
+          <button class="of-pill ${this.outfitFilter === 'vip' ? 'active' : ''}" data-outfit-filter="vip">${escHtml(t.filterVip)}</button>
+          <button class="of-pill ${this.outfitFilter === 'diy' ? 'active' : ''}" data-outfit-filter="diy">${escHtml(t.filterDiy)}</button>
+        </div>
+        <div class="locker-list">${listHtml}</div>
+      `;
       const isVipLocked = !isUnlocked && Boolean(preview.supporterOnly);
       footerHtml = `
         <div class="locker-footer">
@@ -1958,6 +2031,68 @@ export class GameUI {
         <div class="locker-footer">
           <div style="font-size:11.5px;color:var(--ash);font-weight:600;">${escHtml(t.charFooterNote)}</div>
           <button class="btn btn-primary btn-sm" id="btn-char-done">${escHtml(t.done)}</button>
+        </div>
+      `;
+    } else if (this.lockerTab === 'fx') {
+      const ownsHero =
+        profile.ownedPacks.includes('superhero_pack') ||
+        SUPERHERO_COSTUME_IDS.every((id) => profile.unlockedCostumes.includes(id));
+
+      const fxCardsHtml = HIT_FX_THEME_OPTIONS.map((fx) => {
+        const locked =
+          fx.packRequired === 'superhero_pack'
+            ? !ownsHero
+            : fx.supporterOnly && !profile.isSupporter;
+        const active = profile.hitFxTheme === fx.id;
+        const desc = t.fxDescMap[fx.id] ?? '';
+        const packBadge =
+          fx.packRequired === 'superhero_pack'
+            ? '<span class="tag tag-hero">⚡ HERO</span>'
+            : fx.supporterOnly
+              ? '<span class="tag tag-vip">★ VIP</span>'
+              : '<span class="tag tag-id">FREE</span>';
+
+        return `
+          <button class="studio-fx-card ${active ? 'active' : ''} ${locked ? 'locked' : ''}" data-studio-fx="${fx.id}" data-fx-locked="${locked ? '1' : '0'}">
+            <div class="sfx-orb" style="--fx-col:${fx.swatch};">
+              <span class="sfx-orb-core"></span>
+            </div>
+            <div class="sfx-body">
+              <div class="sfx-head">
+                <span class="sfx-title">${locked ? '🔒 ' : ''}${escHtml(fx.label)}</span>
+                <div style="display:flex;gap:4px;align-items:center;">
+                  ${packBadge}
+                  ${active ? `<span class="tag tag-eq">${escHtml(t.tagEquipped)}</span>` : ''}
+                </div>
+              </div>
+              <div class="sfx-desc">${escHtml(desc)}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      tabContentHtml = `
+        <div class="studio-scroll">
+          <div class="fx-studio-banner">
+            <div class="fx-sb-title">${escHtml(t.fxSectionTitle)}</div>
+            <div class="fx-sb-sub">${escHtml(t.fxSectionSub)}</div>
+          </div>
+
+          <div class="studio-aura-row">
+            <span class="studio-label" style="margin:0;">${escHtml(t.fxAuraLabel)}</span>
+            <div class="seg-group">
+              <button class="seg-btn ${profile.showAura ? 'active' : ''}" data-aura="on">${escHtml(t.on)}</button>
+              <button class="seg-btn ${!profile.showAura ? 'active' : ''}" data-aura="off">${escHtml(t.off)}</button>
+            </div>
+          </div>
+
+          <div class="studio-fx-list">${fxCardsHtml}</div>
+        </div>
+      `;
+      footerHtml = `
+        <div class="locker-footer">
+          <button class="btn btn-sm" id="btn-test-hit-fx">${escHtml(t.fxTestBtn)}</button>
+          <button class="btn btn-primary btn-sm" id="btn-fx-done">${escHtml(t.done)}</button>
         </div>
       `;
     } else {
@@ -2085,6 +2220,13 @@ export class GameUI {
         <div class="locker-stage-controls pointer-on">
           <div style="font-size:12px;color:var(--ash);font-weight:600;">${escHtml(t.studioOrbitHint)}</div>
           <div class="locker-control-row">
+            <span class="locker-ctrl-lbl">${escHtml(t.arenaLabel)}</span>
+            <div class="seg-group">
+              <button class="seg-btn ${profile.preferredArena === 'gang-ruko' ? 'active' : ''}" data-arena="gang-ruko">${escHtml(t.arenaGang)}</button>
+              <button class="seg-btn ${profile.preferredArena === 'pasar-malam' ? 'active' : ''}" data-arena="pasar-malam">🎪 ${escHtml(t.arenaPasar)}</button>
+            </div>
+          </div>
+          <div class="locker-control-row">
             <span class="locker-ctrl-lbl">${escHtml(t.time)}</span>
             <div class="seg-group">
               <button class="seg-btn ${profile.preferredTime === 'day' ? 'active' : ''}" data-time="day">${escHtml(t.day)}</button>
@@ -2121,6 +2263,7 @@ export class GameUI {
           <div class="locker-tabs">
             <button class="locker-tab ${this.lockerTab === 'outfits' ? 'active' : ''}" data-ltab="outfits">${escHtml(t.tabOutfits(COSTUMES.length + profile.customCostumes.length))}</button>
             <button class="locker-tab ${this.lockerTab === 'character' ? 'active' : ''}" data-ltab="character">${escHtml(t.tabCharacter)}</button>
+            <button class="locker-tab ${this.lockerTab === 'fx' ? 'active' : ''}" data-ltab="fx">⚡ ${escHtml(t.tabFx)}</button>
             <button class="locker-tab ${this.lockerTab === 'studio' ? 'active' : ''}" data-ltab="studio">${escHtml(t.tabDiy)}</button>
           </div>
 
@@ -2152,6 +2295,9 @@ export class GameUI {
         this.renderLocker(profile);
       });
     });
+    this.root.querySelectorAll<HTMLButtonElement>('[data-arena]').forEach((btn) => {
+      btn.addEventListener('click', () => this.actions.onChangeArena(btn.dataset.arena as ArenaId));
+    });
     this.root.querySelectorAll<HTMLButtonElement>('[data-time]').forEach((btn) => {
       btn.addEventListener('click', () => this.actions.onChangeTimeOfDay(btn.dataset.time as TimeOfDay));
     });
@@ -2163,7 +2309,14 @@ export class GameUI {
     });
     this.root.querySelector('#btn-close-locker')?.addEventListener('click', () => this.actions.onCloseLocker());
 
-    // Outfits tab listeners
+    // Outfits filter & list listeners
+    this.root.querySelectorAll<HTMLButtonElement>('[data-outfit-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.outfitFilter = btn.dataset.outfitFilter as OutfitFilter;
+        this.lockerScrollPos.outfits = 0;
+        this.renderLocker(profile);
+      });
+    });
     this.root.querySelectorAll<HTMLButtonElement>('[data-costume]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.costume!;
@@ -2179,6 +2332,30 @@ export class GameUI {
       this.redeemFeedback = null;
       this.openSupport(profile);
     });
+
+    // Hit FX tab listeners (in Studio!)
+    this.root.querySelectorAll<HTMLButtonElement>('[data-studio-fx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const fxId = btn.dataset.studioFx as HitFxTheme;
+        if (btn.dataset.fxLocked === '1') {
+          this.showToast(
+            profile.uiLang === 'id' ? 'KHUSUS VIP / HERO' : 'VIP / HERO EXCLUSIVE',
+            profile.uiLang === 'id'
+              ? 'Buka paket VIP / Superhero di Saweria untuk memakai Hit FX ini!'
+              : 'Unlock the VIP / Superhero Pack via Saweria to equip this Hit FX!'
+          );
+          this.openSupport(profile);
+          return;
+        }
+        this.actions.onChangeHitFxTheme(fxId);
+        this.actions.onTestHitFx(fxId);
+        this.renderLocker(profile);
+      });
+    });
+    this.root.querySelector('#btn-test-hit-fx')?.addEventListener('click', () => {
+      this.actions.onTestHitFx(profile.hitFxTheme);
+    });
+    this.root.querySelector('#btn-fx-done')?.addEventListener('click', () => this.actions.onCloseLocker());
 
     // Character tab listeners
     this.root.querySelector<HTMLInputElement>('#inp-char-name')?.addEventListener('change', (e) => {

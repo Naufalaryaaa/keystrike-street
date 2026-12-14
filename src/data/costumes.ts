@@ -1,4 +1,5 @@
 import type { VipGearSetId } from '../fighters/VipGear3D';
+import type { StreetPropSetId } from '../fighters/StreetProps3D';
 import { getCostumeCopy, type UiLang } from '../core/i18n';
 
 export type FabricPattern =
@@ -25,7 +26,12 @@ export type FabricPattern =
   | 'gold24k'
   | 'iron_armor'
   | 'arachnid_web'
-  | 'sentinel_hero';
+  | 'sentinel_hero'
+  | 'bakso_apron'
+  | 'sarung_koko'
+  | 'pawang_robe'
+  | 'oyen_hoodie'
+  | 'hansip_tactical';
 
 export type GearKey =
   | 'LongSleeves'
@@ -93,6 +99,8 @@ export interface CostumeExtras {
   gearKeys?: GearKey[];
   /** Exclusive custom-sculpted 3D mythic VIP headgear & chest/back gear set. */
   vipSet?: VipGearSetId;
+  /** Fun sculpted 3D street headgear & back prop set (unlockable via Stages 11-15!). */
+  propSet?: StreetPropSetId;
   /** Turns the entire fighter (skin, hands, hair, belt & outfit) into gleaming 24K solid gold! */
   fullGoldBody?: boolean;
 }
@@ -140,6 +148,11 @@ export const PATTERN_OPTIONS: { id: FabricPattern; label: string }[] = [
   { id: 'punk', label: 'Studded Punk' },
   { id: 'mechanic', label: 'Bengkel Jacket' },
   { id: 'cyber', label: 'Neo Cyber' },
+  { id: 'bakso_apron', label: 'Celemek Bakso' },
+  { id: 'sarung_koko', label: 'Koko & Sarung' },
+  { id: 'pawang_robe', label: 'Jubah Pawang' },
+  { id: 'oyen_hoodie', label: 'Onesie Oyen' },
+  { id: 'hansip_tactical', label: 'Seragam Hansip' },
 ];
 
 export const COSTUMES: CostumeDefinition[] = [
@@ -630,6 +643,140 @@ export const COSTUMES: CostumeDefinition[] = [
       collarColor: '#252831',
       knuckleRings: true,
       gearKeys: ['LongSleeves', 'JacketCollar', 'CoatTails', 'KnuckleRings'],
+    },
+  },
+  // ---------- PASAR MALAM STREET LEGENDS (Stages 11-15 — Unique, Funny & Custom 3D Props!) ----------
+  {
+    id: 'kang-bakso',
+    name: 'Juragan Bakso Keliling',
+    subtitle: 'Pasar Malam • Topi Koki + Centong & Mangkok 3D',
+    originTag: 'ID',
+    description:
+      'Bawa centong kuah raksasa & mangkok ayam jago di punggung—salah ketik satu huruf langsung disiram sambel rawit.',
+    unlockHint: 'Kalahkan Stage 11 — Mamat "Bakso Urat"',
+    pattern: 'bakso_apron',
+    torsoColor: '#f5efe2',
+    accentColor: '#d42626',
+    undershirtColor: '#242730',
+    pantsColor: '#262b36',
+    pantsStyle: 'cargo',
+    shoeColor: '#1f232b',
+    shoeStyle: 'sandals',
+    soleColor: '#f5efe2',
+    torsoRoughness: 0.86,
+    torsoMetalness: 0.03,
+    pantsRoughness: 0.88,
+    extras: {
+      propSet: 'bakso_chef',
+      handWraps: '#f5efe2',
+      gearKeys: ['HandWraps'],
+    },
+  },
+  {
+    id: 'sultan-sarung',
+    name: 'Sultan Sarung & Peci',
+    subtitle: 'Pasar Malam • Peci Emas + Selempang Sarung 3D',
+    originTag: 'ID',
+    description:
+      'Abis ronda langsung gas adu ketik—sarung diselempangin ala pendekar biar damage jotosan naik 200%.',
+    unlockHint: 'Kalahkan Stage 12 — Bang Udin "Sarung Sakti"',
+    pattern: 'sarung_koko',
+    torsoColor: '#f4f0e6',
+    accentColor: '#d9a432',
+    undershirtColor: '#155939',
+    pantsColor: '#166e46',
+    pantsStyle: 'long',
+    shoeColor: '#221c18',
+    shoeStyle: 'sandals',
+    soleColor: '#1a1715',
+    torsoRoughness: 0.88,
+    torsoMetalness: 0.04,
+    pantsRoughness: 0.9,
+    extras: {
+      propSet: 'peci_sultan',
+      handWraps: '#f4f0e6',
+      gearKeys: ['LongSleeves', 'HandWraps'],
+    },
+  },
+  {
+    id: 'pawang-hujan',
+    name: 'Dukun Pawang Hujan',
+    subtitle: 'Pasar Malam • Caping Jimat + Mangkok Kuningan 3D',
+    originTag: 'ID',
+    description:
+      'Modal caping bambu, jimat kertas, sama mangkok kuningan—hujan badai aja minggir apalagi lawan yang typo.',
+    unlockHint: 'Kalahkan Stage 13 — Mbah Kilat "Pawang"',
+    pattern: 'pawang_robe',
+    torsoColor: '#1f2338',
+    accentColor: '#f4c438',
+    undershirtColor: '#a61c22',
+    pantsColor: '#1a1d2e',
+    pantsStyle: 'long',
+    shoeColor: '#d9a432',
+    shoeStyle: 'barefoot',
+    soleColor: '#c89570',
+    torsoRoughness: 0.84,
+    torsoMetalness: 0.08,
+    pantsRoughness: 0.88,
+    extras: {
+      propSet: 'pawang_bowl',
+      waistSash: true,
+      handWraps: '#f4c438',
+      gearKeys: ['LongSleeves', 'WaistSash', 'HandWraps'],
+    },
+  },
+  {
+    id: 'kucing-oyen',
+    name: 'Maskot Kucing Oyen',
+    subtitle: 'Pasar Malam • Kepala Oyen Barbar + Ekor & Lonceng 3D',
+    originTag: 'ID',
+    description:
+      'Kucing oyen barbar naik panggung festival! Nggak ada takutnya, musuh sekuat apa pun dikira kotak kardus.',
+    unlockHint: 'Kalahkan Stage 14 — Si Oyen "Barbar"',
+    pattern: 'oyen_hoodie',
+    torsoColor: '#f28524',
+    accentColor: '#fdf5e6',
+    undershirtColor: '#b84812',
+    pantsColor: '#f28524',
+    pantsStyle: 'track',
+    shoeColor: '#fdf5e6',
+    shoeStyle: 'runners',
+    soleColor: '#ff7da0',
+    torsoRoughness: 0.9,
+    torsoMetalness: 0.02,
+    pantsRoughness: 0.9,
+    extras: {
+      propSet: 'cat_oyen',
+      gloveColor: '#fdf5e6',
+      gearKeys: ['LongSleeves', 'Gloves'],
+    },
+  },
+  {
+    id: 'komandan-hansip',
+    name: 'Komandan Hansip 3000',
+    subtitle: 'Pasar Malam Boss • Helm Hansip + TOA & Pentungan 3D',
+    originTag: 'ID',
+    description:
+      'Komandan pos ronda bersenjata TOA & pentungan kayu—sekali teriak "BUBAR!" keyboard lawan langsung nge-lag.',
+    unlockHint: 'Kalahkan Boss Stage 15 — Pak RT "Komandan TOA"',
+    pattern: 'hansip_tactical',
+    torsoColor: '#3b6e3c',
+    accentColor: '#f4c438',
+    undershirtColor: '#1b2b1c',
+    pantsColor: '#2c542d',
+    pantsStyle: 'cargo',
+    shoeColor: '#18191d',
+    shoeStyle: 'combat_boots',
+    soleColor: '#111216',
+    torsoRoughness: 0.82,
+    torsoMetalness: 0.06,
+    pantsRoughness: 0.86,
+    extras: {
+      propSet: 'hansip_cap',
+      collarColor: '#3b6e3c',
+      gloveColor: '#1b1e22',
+      knuckleRings: true,
+      gearKeys: ['LongSleeves', 'JacketCollar', 'Gloves', 'KnuckleRings'],
     },
   },
   // ---------- EXCLUSIVE MYTHIC VIP COSTUMES (Saweria Rp 30.000 • Cosmetic Only!) ----------

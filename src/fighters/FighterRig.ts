@@ -15,6 +15,11 @@ import {
   createSkinnedBodyAuraMaterial,
   VipAuraRig,
 } from './VipGear3D';
+import {
+  buildStreetPropChestGear,
+  buildStreetPropHeadGear,
+  streetPropHidesHair,
+} from './StreetProps3D';
 import { createContactShadowTexture, getCostumeGarmentTextures, getSongketSashTexture } from '../world/textures';
 import { createToonMaterial, getSkinnedInkOutlineMaterial } from '../world/toon';
 
@@ -575,7 +580,11 @@ export class FighterRig {
     for (const o of this.sleeveOutlines) o.visible = !longSleeves;
     for (const o of this.armSkinParts) o.visible = !longSleeves;
 
-    this.hairHiddenByGear = on.has('Helmet_Ojol') || on.has('Hood') || Boolean(ex.vipSet);
+    this.hairHiddenByGear =
+      on.has('Helmet_Ojol') ||
+      on.has('Hood') ||
+      Boolean(ex.vipSet) ||
+      Boolean(ex.propSet && streetPropHidesHair(ex.propSet));
     const useDefault = this.hairStyle === 'swept';
     for (const h of this.defaultHairParts) h.visible = useDefault && !this.hairHiddenByGear;
     this.customHairGroup.visible = !this.hairHiddenByGear;
@@ -688,6 +697,9 @@ export class FighterRig {
           auraMat
         );
       }
+    } else if (ex.propSet) {
+      this.headExtras.add(buildStreetPropHeadGear(ex.propSet));
+      this.chestExtras.add(buildStreetPropChestGear(ex.propSet));
     } else if (ex.headAccessories && !on.has('Helmet_Ojol')) {
       for (const acc of ex.headAccessories) {
         if (acc === 'shades') {

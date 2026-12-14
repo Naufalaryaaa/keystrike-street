@@ -1811,21 +1811,24 @@ body,
 /* 3D Locker & Custom Character Studio */
 .locker-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
   margin-top: 2px;
 }
 
 .locker-tab {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
-  padding: 7px 6px;
+  padding: 7px 4px;
   border: 2px solid var(--ink);
   border-radius: 10px;
   background: var(--paper-2);
   color: var(--ink-soft);
   cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .locker-tab.active {
@@ -3814,4 +3817,280 @@ button.support-link-btn {
   .result-guest-banner .btn-google {
     justify-content: center;
   }
+}
+
+/* ============================================================================
+   MAJOR UPDATE: FIND MATCH (COMING SOON), PASAR MALAM TAGS & STUDIO HIT FX TAB
+   ============================================================================ */
+.mode-nav-soon {
+  border-style: dashed;
+  background: linear-gradient(135deg, #fff8e6 0%, #f7f0ff 100%);
+}
+
+.mnb-badge-soon {
+  background: linear-gradient(135deg, #5e22cc 0%, #c9256a 100%) !important;
+  color: #ffffff !important;
+  border: 1.5px solid var(--ink);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+}
+
+.findmatch-soon-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 11px;
+  padding: 16px 14px;
+  background: linear-gradient(180deg, #fffdf7 0%, #f8f2ff 100%);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.fms-radar {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+}
+
+.fms-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 2.5px solid #6b2ee6;
+  animation: fmsPulse 2.1s ease-out infinite;
+}
+
+@keyframes fmsPulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+.fms-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: #ffe9a8;
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  display: grid;
+  place-items: center;
+  font-size: 21px;
+  position: relative;
+  z-index: 1;
+}
+
+.fms-stamp {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #5e22cc 0%, #c9256a 100%);
+  color: #ffffff;
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.fms-desc {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+
+.fms-note {
+  width: 100%;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ash);
+  background: rgba(242, 179, 41, 0.14);
+  border: 1.5px dashed var(--ink);
+  border-radius: 10px;
+  padding: 8px 10px;
+  line-height: 1.4;
+}
+
+.tag-pasar {
+  background: linear-gradient(135deg, #d92626 0%, #f29d18 100%);
+  color: #ffffff;
+  border: 1.5px solid var(--ink);
+  font-size: 8.5px;
+  padding: 1px 5px;
+  vertical-align: middle;
+}
+
+.sr-num-pasar {
+  background: linear-gradient(135deg, #b81d24 0%, #e07b16 100%);
+  color: #fff8e2;
+}
+
+/* Studio Outfit Category Filter Bar */
+.outfit-filter-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.of-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 5px 4px;
+  border: 1.8px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper-2);
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background 0.1s ease, color 0.1s ease, transform 0.08s ease;
+}
+
+.of-pill:hover {
+  background: #ffffff;
+}
+
+.of-pill.active {
+  background: var(--amber);
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+/* Studio Hit Impact FX & Aura Tab */
+.fx-studio-banner {
+  background: linear-gradient(135deg, #fff5d6 0%, #ffe8c2 100%);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.fx-sb-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  line-height: 1.05;
+}
+
+.fx-sb-sub {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ash);
+  margin-top: 3px;
+  line-height: 1.35;
+}
+
+.studio-aura-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--paper-tint);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+}
+
+.studio-fx-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.studio-fx-card {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  text-align: left;
+  padding: 9px 11px;
+  background: var(--paper-tint);
+  border: 2px solid var(--ink);
+  border-radius: 13px;
+  box-shadow: 2px 2px 0 var(--ink);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.1s ease;
+}
+
+.studio-fx-card:hover {
+  background: #ffffff;
+  transform: translate(1px, -1px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.studio-fx-card.active {
+  background: #ffe9a8;
+  border-width: 2.5px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.studio-fx-card.locked {
+  opacity: 0.72;
+  background: var(--paper-2);
+  border-style: dashed;
+}
+
+.sfx-orb {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 2px solid var(--ink);
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, var(--fx-col) 48%, #15171f 100%);
+  box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.5), 2px 2px 0 var(--ink);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.sfx-orb-core {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 0 10px var(--fx-col), 0 0 4px #ffffff;
+}
+
+.sfx-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sfx-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.sfx-title {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.05;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sfx-desc {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ash);
+  line-height: 1.32;
 }
