@@ -3507,15 +3507,16 @@ body,
 
   /* --- MOBILE FIGHT HUD (Aligned HP bars + wrapped phrases + keyboard-aware playability!) --- */
   .hud-top {
-    top: calc(max(6px, env(safe-area-inset-top)) + 4px);
+    top: calc(max(6px, env(safe-area-inset-top)) + var(--vv-top, 0px) + 6px);
     left: 8px;
     right: 8px;
     grid-template-columns: 1fr 1fr;
-    gap: 4px 8px;
+    gap: 4px 10px;
   }
 
   .hud-top .fighter-hud {
     min-width: 0;
+    gap: 3px;
   }
 
   .hud-top .fighter-hud:first-child {
@@ -3563,6 +3564,14 @@ body,
   .hud-top .fighter-name {
     font-size: 14px;
     line-height: 1.05;
+    color: #fffdf7;
+    -webkit-text-stroke: 0;
+    text-shadow:
+      0 1px 0 #111216,
+      1.5px 1.5px 0 #111216,
+      -1px -1px 0 #111216,
+      1px -1px 0 #111216,
+      -1px 1px 0 #111216;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -3574,16 +3583,29 @@ body,
   }
 
   .hud-top .hp-frame {
-    height: 12px;
+    height: 18px;
+    border-width: 2px;
+    padding: 0;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .hud-top .hp-trail,
+  .hud-top .hp-fill {
+    top: 1px;
+    bottom: 1px;
+    left: 1px;
+    right: 1px;
   }
 
   .hud-top .hud-od-track {
-    height: 5.5px;
+    height: 9px;
+    border-width: 1.5px;
+    box-shadow: 1.5px 1.5px 0 rgba(17, 18, 22, 0.75);
   }
 
   .hud-top .hud-od-label {
-    font-size: 7.5px;
-    padding: 0 4px;
+    font-size: 8px;
+    padding: 1px 5px;
   }
 
   .ko-letterbox {
@@ -3596,7 +3618,7 @@ body,
 
   .combo-float {
     left: 8px;
-    top: calc(max(6px, env(safe-area-inset-top)) + 74px);
+    top: calc(max(6px, env(safe-area-inset-top)) + var(--vv-top, 0px) + 78px);
     padding: 4px 9px;
     border-radius: 10px;
     box-shadow: 3px 3px 0 var(--amber);
@@ -3648,12 +3670,12 @@ body,
   }
 
   .fps-pill {
-    bottom: auto;
-    top: max(2px, env(safe-area-inset-top));
+    top: auto;
+    bottom: max(2px, env(safe-area-inset-bottom));
     right: 8px;
     font-size: 8px;
     padding: 2px 5px;
-    opacity: 0.65;
+    opacity: 0.55;
   }
 
   html.kb-open .fps-pill {
@@ -3669,7 +3691,7 @@ body,
   }
 
   html.kb-open .hud-top .hp-frame {
-    height: 9px;
+    height: 16px;
   }
 
   html.kb-open .hud-top .round-row {

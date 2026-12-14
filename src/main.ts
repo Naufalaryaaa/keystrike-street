@@ -1764,17 +1764,21 @@ window.addEventListener('resize', () => {
   cameraRig.resize(w, h);
 });
 
-// Keep mobile typing deck cleanly above the iOS / Android virtual keyboard via VisualViewport API!
+// Keep mobile HUD & typing deck cleanly framed inside iOS / Android VisualViewport when virtual keyboard opens!
 if (window.visualViewport) {
   const syncMobileKeyboardOffset = () => {
     const vv = window.visualViewport;
     if (!vv) return;
-    const kbHeight = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
-    document.documentElement.style.setProperty('--kb-offset', `${kbHeight}px`);
-    document.documentElement.classList.toggle('kb-open', kbHeight > 90);
+    const vvTop = Math.max(0, Math.round(vv.offsetTop));
+    const kbTotal = Math.max(0, Math.round(window.innerHeight - vv.height));
+    const kbBottom = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    document.documentElement.style.setProperty('--vv-top', `${vvTop}px`);
+    document.documentElement.style.setProperty('--kb-offset', `${kbBottom}px`);
+    document.documentElement.classList.toggle('kb-open', kbTotal > 100);
   };
   window.visualViewport.addEventListener('resize', syncMobileKeyboardOffset);
   window.visualViewport.addEventListener('scroll', syncMobileKeyboardOffset);
+  syncMobileKeyboardOffset();
 }
 
 ui.setShowFps(profile.showFps);
