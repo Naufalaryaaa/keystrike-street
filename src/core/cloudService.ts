@@ -5,6 +5,7 @@ import {
   SUPERHERO_COSTUME_IDS,
   SUPPORTER_COSTUME_IDS,
 } from '../data/monetization';
+import { STREET_LADDER } from '../data/stages';
 import { computePowerScore, LeaderboardEntry, LeaderboardSort } from './leaderboard';
 import { PlayerProfile, saveProfile } from './persistence';
 
@@ -51,7 +52,10 @@ const HERO_OUTFIT_NAMES = new Set([
 ]);
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
-const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() ?? '';
+const SUPABASE_ANON_KEY =
+  (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() ||
+  (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined)?.trim() ||
+  '';
 
 let supabase: SupabaseClient | null = null;
 
@@ -340,9 +344,13 @@ class CloudService {
       }
 
       saveProfile(localProfile);
-      await this.syncProfileNow(localProfile);
+      const synced = await this.syncProfileNow(localProfile);
+      if (!synced) {
+        this.lastSyncedUserId = null;
+      }
       return { merged: true, restoredFromCloud };
     } catch {
+      this.lastSyncedUserId = null;
       return { merged: false, restoredFromCloud: false };
     }
   }
@@ -362,12 +370,14 @@ class CloudService {
     const client = getClient();
     const user = this.currentUser;
     if (!client || !user) return false;
+    window.clearTimeout(this.syncTimer);
 
     const outfit = getCostumeById(profile.equippedCostume, profile.customCostumes);
+    const maxStages = Math.max(20, STREET_LADDER.length);
     const stats = {
       bestWpm: Math.min(260, Math.max(0, Math.round(profile.bestWpm))),
       bestCombo: Math.min(500, Math.max(0, Math.round(profile.bestCombo))),
-      stagesCleared: Math.min(10, Math.max(0, profile.defeatedStages.length)),
+      stagesCleared: Math.min(maxStages, Math.max(0, profile.defeatedStages.length)),
       bestEndlessWave: Math.min(999, Math.max(0, Math.round(profile.bestEndlessWave))),
       pvpWins: Math.max(0, Math.round(profile.pvpWins)),
       totalWins: Math.max(0, Math.round(profile.totalWins)),
@@ -392,8 +402,13 @@ class CloudService {
         },
         { onConflict: 'user_id' }
       );
-      return !error;
-    } catch {
+      if (error) {
+        console.warn('[KEYSTRIKE Cloud] Profile sync failed:', error.message);
+        return false;
+      }
+      return true;
+    } catch (err) {
+      console.warn('[KEYSTRIKE Cloud] Profile sync exception:', err);
       return false;
     }
   }

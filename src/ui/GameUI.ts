@@ -564,6 +564,11 @@ export class GameUI {
     this.worldError = null;
     if (this.leaderboardOpen) this.renderLeaderboardModal();
 
+    // Push latest local stats first when signed in so Leaderboard & Sync ALWAYS reflect recent matches!
+    if (cloudService.getUser() && this.latestProfile) {
+      await cloudService.syncProfileNow(this.latestProfile);
+    }
+
     const res = await cloudService.fetchGlobalLeaderboard(this.leaderboardSort, 100);
     if (reqId !== this.worldRequestToken) return;
 
@@ -1039,6 +1044,7 @@ export class GameUI {
       const val = inp.value.trim().slice(0, 18) || 'Street Fighter';
       this.actions.onUpdateAppearance({ playerName: val });
       this.renderLeaderboardModal();
+      if (this.leaderboardTab === 'world') void this.refreshWorldLeaderboard();
       this.showToast('NAME UPDATED', `Now fighting as ${val}`);
     };
     this.leaderboardOverlay.querySelector('#btn-lb-save-name')?.addEventListener('click', saveName);

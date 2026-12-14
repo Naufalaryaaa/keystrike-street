@@ -17,7 +17,7 @@ create table if not exists public.player_profiles (
   best_combo integer not null default 0
     check (best_combo >= 0 and best_combo <= 500),
   stages_cleared integer not null default 0
-    check (stages_cleared >= 0 and stages_cleared <= 10),
+    check (stages_cleared >= 0 and stages_cleared <= 20),
   best_endless_wave integer not null default 0
     check (best_endless_wave >= 0 and best_endless_wave <= 999),
   pvp_wins integer not null default 0
@@ -41,7 +41,7 @@ begin
   new.outfit_name := left(coalesce(nullif(trim(new.outfit_name), ''), 'Kaos Polos'), 42);
   new.best_wpm := least(greatest(coalesce(new.best_wpm, 0), 0), 260);
   new.best_combo := least(greatest(coalesce(new.best_combo, 0), 0), 500);
-  new.stages_cleared := least(greatest(coalesce(new.stages_cleared, 0), 0), 10);
+  new.stages_cleared := least(greatest(coalesce(new.stages_cleared, 0), 0), 20);
   new.best_endless_wave := least(greatest(coalesce(new.best_endless_wave, 0), 0), 999);
   new.pvp_wins := greatest(coalesce(new.pvp_wins, 0), 0);
   new.total_wins := greatest(coalesce(new.total_wins, 0), 0);

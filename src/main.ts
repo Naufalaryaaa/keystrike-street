@@ -426,7 +426,8 @@ function executeKoSequence(
       pvp.setLocalFighter(buildLocalPvpPayload());
       pvp.setInMatch(false);
     }
-    cloudService.scheduleSync(profile, 300);
+    // Push immediately to Global Leaderboard (no debounce lag!)
+    void cloudService.syncProfileNow(profile);
     ui.setLastMatchUnlocks(unlocked);
     for (const id of unlocked) {
       ui.showToast(
@@ -439,6 +440,28 @@ function executeKoSequence(
     resultModalTimeout = window.setTimeout(() => {
       if (ui.getView() === 'fight') ui.showMatchResult(lastResultSnapshot);
     }, 1850);
+  } else if (ev.playerWonRound) {
+    // Endless Survival: checkpoint & sync wave + peak WPM/combo after EVERY wave cleared!
+    const snap = combat.getSnapshot();
+    if (snap.mode === 'endless') {
+      let changed = false;
+      if (snap.endlessWave > profile.bestEndlessWave) {
+        profile.bestEndlessWave = snap.endlessWave;
+        changed = true;
+      }
+      if (Math.round(snap.wpm) > profile.bestWpm) {
+        profile.bestWpm = Math.round(snap.wpm);
+        changed = true;
+      }
+      if (snap.maxCombo > profile.bestCombo) {
+        profile.bestCombo = snap.maxCombo;
+        changed = true;
+      }
+      if (changed) {
+        saveProfile(profile);
+        void cloudService.syncProfileNow(profile);
+      }
+    }
   }
 }
 
