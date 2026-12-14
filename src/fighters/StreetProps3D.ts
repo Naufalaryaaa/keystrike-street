@@ -466,41 +466,106 @@ function buildCleanChestProp(propSet: StreetPropSetId): THREE.Group {
     );
     g.add(ladle);
   } else if (propSet === 'peci_sultan') {
-    // Sleek rolled Plaid Sarung (Perang Sarung scroll!) strapped diagonally flush across the back!
-    const scroll = new THREE.Group();
-    scroll.position.set(0, 0.06, -0.172);
-    scroll.rotation.set(0, 0, -0.58);
-
+    // Authentic body-hugging Indonesian Selempang Sarung (smooth folded cloth loop draped over left shoulder to right hip!)
     const sarungMat = createToonMaterial({ map: getSarungWhipTexture(), color: 0xffffff });
     const goldMat = createToonMaterial({ color: 0xf4c438 });
 
-    // Clean rolled cylinder along local Y + knotted ends + twin gold tie rings
-    const rollMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.56, 14), sarungMat);
-    attachInkOutline(rollMesh, 0.0055, 0x0b0c10);
-    scroll.add(rollMesh);
+    // Closed 3D spline hugging Chest bone surface (+0.012m clearance on front, shoulder, right waist & back)
+    const loopPts = [
+      new THREE.Vector3(-0.132, 0.214, 0.0),     // Left shoulder top
+      new THREE.Vector3(-0.082, 0.148, 0.142),   // Front left upper chest
+      new THREE.Vector3(0.018, 0.048, 0.148),    // Front center chest
+      new THREE.Vector3(0.118, -0.052, 0.128),   // Front right rib
+      new THREE.Vector3(0.178, -0.112, 0.005),   // Right waist wrap
+      new THREE.Vector3(0.118, -0.052, -0.142),  // Back right rib
+      new THREE.Vector3(0.018, 0.054, -0.158),   // Back center
+      new THREE.Vector3(-0.082, 0.152, -0.144),  // Back left shoulder blade
+    ];
+    const curve = new THREE.CatmullRomCurve3(loopPts, true, 'centripetal');
 
-    const topKnot = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), sarungMat);
-    topKnot.scale.set(1.0, 0.88, 1.0);
-    topKnot.position.y = 0.29;
-    attachInkOutline(topKnot, 0.005, 0x0b0c10);
-    scroll.add(topKnot);
+    // Build twist-free flat folded-cloth ribbon geometry aligned strictly tangent to torso surface!
+    const segs = 48;
+    const ringSegs = 8;
+    const halfW = 0.054;
+    const halfT = 0.013;
+    const positions: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
 
-    const botKnot = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), sarungMat);
-    botKnot.scale.set(1.0, 0.85, 1.0);
-    botKnot.position.y = -0.285;
-    attachInkOutline(botKnot, 0.005, 0x0b0c10);
-    scroll.add(botKnot);
+    const tmpP = new THREE.Vector3();
+    const tmpT = new THREE.Vector3();
+    const tmpOut = new THREE.Vector3();
+    const tmpSide = new THREE.Vector3();
+    const tmpN = new THREE.Vector3();
 
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs;
+      curve.getPointAt(u % 1, tmpP);
+      curve.getTangentAt(u % 1, tmpT).normalize();
+      tmpOut.set(tmpP.x, (tmpP.y - 0.04) * 0.55, tmpP.z).normalize();
+      tmpSide.crossVectors(tmpT, tmpOut).normalize();
+      tmpN.crossVectors(tmpSide, tmpT).normalize();
+
+      for (let j = 0; j <= ringSegs; j++) {
+        const a = (j / ringSegs) * Math.PI * 2;
+        const cs = Math.cos(a) * halfW;
+        const sn = Math.sin(a) * halfT;
+        positions.push(
+          tmpP.x + tmpSide.x * cs + tmpN.x * sn,
+          tmpP.y + tmpSide.y * cs + tmpN.y * sn,
+          tmpP.z + tmpSide.z * cs + tmpN.z * sn
+        );
+        uvs.push(u * 4.5, j / ringSegs);
+      }
+    }
+    const stride = ringSegs + 1;
+    for (let i = 0; i < segs; i++) {
+      for (let j = 0; j < ringSegs; j++) {
+        const a = i * stride + j;
+        const b = (i + 1) * stride + j;
+        const c = (i + 1) * stride + j + 1;
+        const d = i * stride + j + 1;
+        indices.push(a, b, d, b, c, d);
+      }
+    }
+
+    const sashGeo = new THREE.BufferGeometry();
+    sashGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    sashGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    sashGeo.setIndex(indices);
+    sashGeo.computeVertexNormals();
+
+    const sashMesh = new THREE.Mesh(sashGeo, sarungMat);
+    attachInkOutline(sashMesh, 0.0055, 0x0b0c10);
+    g.add(sashMesh);
+
+    // Neat tied sarung knot & soft draped cloth flap hanging cleanly at right waist!
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 8), sarungMat);
+    knot.scale.set(0.85, 1.05, 1.15);
+    knot.position.set(0.186, -0.115, 0.015);
+    attachInkOutline(knot, 0.0048, 0x0b0c10);
+    g.add(knot);
+
+    const tailCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.184, -0.12, 0.015),
+      new THREE.Vector3(0.205, -0.185, 0.01),
+      new THREE.Vector3(0.212, -0.255, -0.008),
+    ]);
+    const tailGeo = new THREE.TubeGeometry(tailCurve, 10, 0.026, 8, false);
+    tailGeo.scale(0.62, 1.0, 1.45);
+    // Re-center after scale on X so it stays flush on right hip
+    tailGeo.translate(0.184 * (1 - 0.62), 0, 0);
+    const tailMesh = new THREE.Mesh(tailGeo, sarungMat);
+    attachInkOutline(tailMesh, 0.0045, 0x0b0c10);
+    g.add(tailMesh);
+
+    // Gold decorative tie band right around the waist knot
     addMerged(
-      scroll,
-      [
-        cyl(0.05, 0.05, 0.022, 0, 0.16, 0, 0, 0, 0, 14),
-        cyl(0.05, 0.05, 0.022, 0, -0.16, 0, 0, 0, 0, 14),
-      ],
+      g,
+      [cyl(0.036, 0.036, 0.016, 0.186, -0.115, 0.015, 0, 0, Math.PI / 2, 12)],
       goldMat,
-      0.0038
+      0.003
     );
-    g.add(scroll);
   } else if (propSet === 'pawang_bowl') {
     // Sleek wooden ritual bead necklace hugging front collar
     const redMat = createToonMaterial({ color: 0xb82222 });

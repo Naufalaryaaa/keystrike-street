@@ -675,10 +675,10 @@ export const COSTUMES: CostumeDefinition[] = [
   {
     id: 'sultan-sarung',
     name: 'Sultan Sarung & Peci',
-    subtitle: 'Pasar Malam • Peci Emas + Gulungan Sarung 3D',
+    subtitle: 'Pasar Malam • Peci Emas + Selempang Sarung 3D',
     originTag: 'ID',
     description:
-      'Peci beludru rapi + gulungan sarung di punggung—abis ronda langsung gas adu ketik di Pasar Malam!',
+      'Peci beludru rapi + sarung kotak-kotak diselempangin miring ala jawara Betawi—abis ronda langsung adu ketik!',
     unlockHint: 'Kalahkan Stage 12 — Bang Udin "Sarung Sakti"',
     pattern: 'sarung_koko',
     torsoColor: '#f4f0e6',
