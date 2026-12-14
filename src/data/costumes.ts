@@ -649,10 +649,10 @@ export const COSTUMES: CostumeDefinition[] = [
   {
     id: 'kang-bakso',
     name: 'Juragan Bakso Keliling',
-    subtitle: 'Pasar Malam • Topi Koki + Centong & Mangkok 3D',
+    subtitle: 'Pasar Malam • Topi Koki + Senjata Centong & Mangkok',
     originTag: 'ID',
     description:
-      'Bawa centong kuah raksasa & mangkok ayam jago di punggung—salah ketik satu huruf langsung disiram sambel rawit.',
+      'Genggam centong kuah raksasa & mangkok ayam jago langsung di tangan—salah ketik satu huruf auto digetok centong!',
     unlockHint: 'Kalahkan Stage 11 — Mamat "Bakso Urat"',
     pattern: 'bakso_apron',
     torsoColor: '#f5efe2',
@@ -675,10 +675,10 @@ export const COSTUMES: CostumeDefinition[] = [
   {
     id: 'sultan-sarung',
     name: 'Sultan Sarung & Peci',
-    subtitle: 'Pasar Malam • Peci Emas + Selempang Sarung 3D',
+    subtitle: 'Pasar Malam • Peci Emas + Senjata Perang Sarung',
     originTag: 'ID',
     description:
-      'Abis ronda langsung gas adu ketik—sarung diselempangin ala pendekar biar damage jotosan naik 200%.',
+      'Peci beludru rapi + sarung gulung siap pecut—bawa tradisi perang sarung langsung ke arena adu ketik!',
     unlockHint: 'Kalahkan Stage 12 — Bang Udin "Sarung Sakti"',
     pattern: 'sarung_koko',
     torsoColor: '#f4f0e6',
@@ -701,10 +701,10 @@ export const COSTUMES: CostumeDefinition[] = [
   {
     id: 'pawang-hujan',
     name: 'Dukun Pawang Hujan',
-    subtitle: 'Pasar Malam • Caping Jimat + Mangkok Kuningan 3D',
+    subtitle: 'Pasar Malam • Caping Jimat + Mangkok & Pemukul 3D',
     originTag: 'ID',
     description:
-      'Modal caping bambu, jimat kertas, sama mangkok kuningan—hujan badai aja minggir apalagi lawan yang typo.',
+      'Caping bambu, mangkok kuningan di kiri & pemukul ritual di kanan—hujan badai aja minggir apalagi lawan typo!',
     unlockHint: 'Kalahkan Stage 13 — Mbah Kilat "Pawang"',
     pattern: 'pawang_robe',
     torsoColor: '#1f2338',
@@ -754,10 +754,10 @@ export const COSTUMES: CostumeDefinition[] = [
   {
     id: 'komandan-hansip',
     name: 'Komandan Hansip 3000',
-    subtitle: 'Pasar Malam Boss • Helm Hansip + TOA & Pentungan 3D',
+    subtitle: 'Pasar Malam Boss • Helm Hansip + Senjata Pentungan',
     originTag: 'ID',
     description:
-      'Komandan pos ronda bersenjata TOA & pentungan kayu—sekali teriak "BUBAR!" keyboard lawan langsung nge-lag.',
+      'Komandan pos ronda bersenjata pentungan kayu di tangan & HT di pinggang—sekali getok keyboard lawan langsung nge-lag!',
     unlockHint: 'Kalahkan Boss Stage 15 — Pak RT "Komandan TOA"',
     pattern: 'hansip_tactical',
     torsoColor: '#3b6e3c',

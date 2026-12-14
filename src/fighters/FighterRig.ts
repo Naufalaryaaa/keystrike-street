@@ -18,6 +18,10 @@ import {
 import {
   buildStreetPropChestGear,
   buildStreetPropHeadGear,
+  buildStreetPropHipsGear,
+  buildStreetPropLeftHandWeapon,
+  buildStreetPropRightHandWeapon,
+  streetPropHasWeapon,
   streetPropHidesHair,
 } from './StreetProps3D';
 import { createContactShadowTexture, getCostumeGarmentTextures, getSongketSashTexture } from '../world/textures';
@@ -46,6 +50,9 @@ export type FighterAnimState =
   | 'flying_knee'
   | 'hurricane_kick'
   | 'dragon_upper'
+  | 'weapon_bonk'
+  | 'weapon_slash'
+  | 'weapon_whip'
   | 'parry'
   | 'parry_low'
   | 'telegraph'
@@ -146,6 +153,9 @@ const STRIKE_SPECS: Partial<Record<FighterAnimState, StrikeContactSpec>> = {
   flying_knee: { duration: 0.56, impactT: 0.38, contactDist: 0.78, endBone: 'Shin_R', endOffset: [0, 0.06, 0.08] },
   hurricane_kick: { duration: 0.62, impactT: 0.42, contactDist: 1.04, endBone: 'Foot_R', endOffset: [0, 0.06, 0.04] },
   dragon_upper: { duration: 0.62, impactT: 0.35, contactDist: 0.74, endBone: 'Hand_R', endOffset: [0, 0.09, 0.02] },
+  weapon_bonk: { duration: 0.48, impactT: 0.36, contactDist: 1.02, endBone: 'Hand_R', endOffset: [0, 0.08, 0.36] },
+  weapon_slash: { duration: 0.44, impactT: 0.34, contactDist: 1.04, endBone: 'Hand_R', endOffset: [0, 0.08, 0.38] },
+  weapon_whip: { duration: 0.58, impactT: 0.4, contactDist: 1.08, endBone: 'Hand_R', endOffset: [0, 0.08, 0.42] },
   parry: { duration: 0.42, impactT: 0.26, contactDist: 0.8, endBone: 'Hand_L', endOffset: [0, 0.07, 0.02] },
   parry_low: { duration: 0.44, impactT: 0.27, contactDist: 0.78, endBone: 'Hand_R', endOffset: [0, 0.07, 0.02] },
 };
@@ -247,6 +257,10 @@ export class FighterRig {
 
   private readonly headExtras = new THREE.Group();
   private readonly chestExtras = new THREE.Group();
+  private readonly hipsExtras = new THREE.Group();
+  private readonly handRExtras = new THREE.Group();
+  private readonly handLExtras = new THREE.Group();
+  private catTailGroup: THREE.Group | null = null;
   private readonly customHairGroup = new THREE.Group();
 
   private readonly skinMat: THREE.MeshToonMaterial;
@@ -484,6 +498,18 @@ export class FighterRig {
       if (chestBone) {
         chestBone.add(this.chestExtras);
       }
+      const hipsBone = this.bones.get('Hips');
+      if (hipsBone) {
+        hipsBone.add(this.hipsExtras);
+      }
+      const handRBone = this.bones.get('Hand_R');
+      if (handRBone) {
+        handRBone.add(this.handRExtras);
+      }
+      const handLBone = this.bones.get('Hand_L');
+      if (handLBone) {
+        handLBone.add(this.handLExtras);
+      }
 
       this.bodyPivot.add(clone);
       this.glbLoaded = true;
@@ -654,9 +680,13 @@ export class FighterRig {
       setEmissive(0x000000, 0, false);
     }
 
-    // Exclusive Mythic 3D Head & Chest Gear (Barongsai / Gatotkaca / Cyber Oni Shogun) + Head Accessories
+    // Exclusive Mythic 3D Head & Chest Gear (Barongsai / Gatotkaca / Cyber Oni Shogun) + Head/Hand/Hip Props
     this.clearGroup(this.headExtras);
     this.clearGroup(this.chestExtras);
+    this.clearGroup(this.hipsExtras);
+    this.clearGroup(this.handRExtras);
+    this.clearGroup(this.handLExtras);
+    this.catTailGroup = null;
     for (const am of this.bodyAuraMeshes) {
       am.parent?.remove(am);
     }
@@ -700,6 +730,15 @@ export class FighterRig {
     } else if (ex.propSet) {
       this.headExtras.add(buildStreetPropHeadGear(ex.propSet));
       this.chestExtras.add(buildStreetPropChestGear(ex.propSet));
+      const hipProp = buildStreetPropHipsGear(ex.propSet);
+      if (hipProp) {
+        this.hipsExtras.add(hipProp);
+        if (ex.propSet === 'cat_oyen') this.catTailGroup = hipProp;
+      }
+      const rWeapon = buildStreetPropRightHandWeapon(ex.propSet);
+      if (rWeapon) this.handRExtras.add(rWeapon);
+      const lWeapon = buildStreetPropLeftHandWeapon(ex.propSet);
+      if (lWeapon) this.handLExtras.add(lWeapon);
     } else if (ex.headAccessories && !on.has('Helmet_Ojol')) {
       for (const acc of ex.headAccessories) {
         if (acc === 'shades') {
@@ -845,6 +884,10 @@ export class FighterRig {
     this.targetLunge = this.strikeStepX;
   }
 
+  public hasHandheldWeapon(): boolean {
+    return streetPropHasWeapon(this.currentCostume.extras.propSet);
+  }
+
   public triggerAnim(state: FighterAnimState, duration?: number): void {
     // Flush pending strike callback if interrupted by hit/KO
     if (this.pendingImpactCallback && !this.impactFired && state !== 'idle') {
@@ -881,6 +924,9 @@ export class FighterRig {
       flying_knee: 0.56,
       hurricane_kick: 0.62,
       dragon_upper: 0.62,
+      weapon_bonk: 0.48,
+      weapon_slash: 0.44,
+      weapon_whip: 0.58,
       parry: 0.42,
       parry_low: 0.44,
       telegraph: 0.95,
@@ -1171,6 +1217,13 @@ export class FighterRig {
           this.skinMat.emissiveIntensity = glowPulse * 1.12;
         }
       }
+    }
+
+    if (this.catTailGroup) {
+      const wagSpeed = isStrike ? 13.0 : isVictory ? 10.5 : 3.4;
+      const wagAmp = isStrike ? 0.38 : isVictory ? 0.34 : 0.16;
+      this.catTailGroup.rotation.y = Math.sin(this.idleClock * wagSpeed) * wagAmp;
+      this.catTailGroup.rotation.x = Math.cos(this.idleClock * (wagSpeed * 0.5)) * 0.06;
     }
 
     if (!this.glbLoaded) {
@@ -1746,6 +1799,103 @@ export class FighterRig {
         ];
         uaL = [0.68, -0.48, 0.28];
         faL = [0.42, -0.35, 0.72];
+        break;
+      }
+
+      case 'weapon_bonk': {
+        // Comedic & heavy overhead weapon slam (Centong Bakso / Pentungan / Sarung / Mallet!)
+        const active = Math.max(wind, strike);
+        const chopArc = Math.min(1, Math.max(0, (t - 0.14) / 0.32));
+        const chopEase = chopArc * chopArc * (3 - 2 * chopArc);
+        const hop = t > 0.1 && t < 0.46 ? Math.sin(((t - 0.1) / 0.36) * Math.PI) : 0;
+
+        hipsRy += -wind * 0.3 + strike * 0.58;
+        spineRy += -wind * 0.26 + strike * 0.64;
+        spineRx += -wind * 0.22 + strike * 0.34;
+        chestRx += -wind * 0.14 + strike * 0.2;
+        targetHipY += -wind * 0.04 + hop * 0.12 - strike * 0.07;
+        targetHipZ += strike * 0.15;
+        applyStepInLegs(active, 1.12);
+
+        // Wind-up raises weapon straight above head -> slam straight forward & down!
+        const wx = THREE.MathUtils.lerp(-0.22, 0.06, chopEase);
+        const wy = THREE.MathUtils.lerp(0.95, -0.18, chopEase);
+        const wz = THREE.MathUtils.lerp(-0.18, 0.98, chopEase);
+        uaR = [
+          THREE.MathUtils.lerp(-0.26, wx, active),
+          THREE.MathUtils.lerp(-0.66, wy, active),
+          THREE.MathUtils.lerp(0.7, wz, active),
+        ];
+        faR = [
+          THREE.MathUtils.lerp(0.3, THREE.MathUtils.lerp(-0.08, 0.08, chopEase), active),
+          THREE.MathUtils.lerp(0.85, THREE.MathUtils.lerp(0.92, -0.32, chopEase), active),
+          THREE.MathUtils.lerp(0.44, THREE.MathUtils.lerp(-0.25, 0.94, chopEase), active),
+        ];
+        // Left hand balances guard / holds bowl tightly
+        uaL = [0.42, -0.58, 0.68];
+        faL = [-0.24, 0.78, 0.54];
+        break;
+      }
+
+      case 'weapon_slash': {
+        // Wide athletic forehand horizontal weapon sweep across the opponent!
+        const active = Math.max(wind, strike);
+        const sweep = Math.min(1, Math.max(0, (t - 0.12) / 0.34));
+        const sweepEase = sweep * sweep * (3 - 2 * sweep);
+
+        hipsRy += -wind * 0.45 + strike * 0.82;
+        spineRy += -wind * 0.48 + strike * 0.88;
+        chestRy += -wind * 0.28 + strike * 0.54;
+        spineRx += strike * 0.18;
+        targetHipY -= strike * 0.065;
+        targetHipZ += strike * 0.14;
+        applyStepInLegs(active, 1.08);
+
+        // Cock weapon wide out right -> whip smoothly across centerline to left!
+        const sx = THREE.MathUtils.lerp(-0.88, 0.42, sweepEase);
+        const sy = THREE.MathUtils.lerp(0.18, 0.06, sweepEase);
+        const sz = THREE.MathUtils.lerp(-0.18, 0.9, sweepEase);
+        uaR = [
+          THREE.MathUtils.lerp(-0.26, sx, active),
+          THREE.MathUtils.lerp(-0.66, sy, active),
+          THREE.MathUtils.lerp(0.7, sz, active),
+        ];
+        faR = [
+          THREE.MathUtils.lerp(0.3, THREE.MathUtils.lerp(-0.55, 0.68, sweepEase), active),
+          THREE.MathUtils.lerp(0.85, THREE.MathUtils.lerp(0.24, 0.05, sweepEase), active),
+          THREE.MathUtils.lerp(0.44, THREE.MathUtils.lerp(0.15, 0.74, sweepEase), active),
+        ];
+        uaL = [0.46, -0.62, 0.62];
+        faL = [-0.28, 0.82, 0.48];
+        break;
+      }
+
+      case 'weapon_whip': {
+        // Flashy spinning-torso heavy weapon finisher whip!
+        const active = Math.max(wind, strike);
+        const spinT = Math.min(1, Math.max(0, (t - 0.08) / 0.56));
+        const spinEase = spinT * spinT * (3 - 2 * spinT);
+        const hop = t > 0.1 && t < 0.55 ? Math.sin(((t - 0.1) / 0.45) * Math.PI) : 0;
+
+        hipsRy = -0.22 + spinEase * Math.PI * 2;
+        spineRy += strike * 0.65;
+        spineRx += strike * 0.16;
+        targetHipY += hop * 0.16 - strike * 0.04;
+        targetHipZ += strike * 0.16;
+        applyStepInLegs(active, 1.18);
+
+        uaR = [
+          THREE.MathUtils.lerp(-0.26, -0.58, active),
+          THREE.MathUtils.lerp(-0.66, 0.18, active),
+          THREE.MathUtils.lerp(0.7, 0.8, active),
+        ];
+        faR = [
+          THREE.MathUtils.lerp(0.3, -0.18, active),
+          THREE.MathUtils.lerp(0.85, 0.16, active),
+          THREE.MathUtils.lerp(0.44, 0.96, active),
+        ];
+        uaL = [0.54, -0.52, 0.58];
+        faL = [-0.24, 0.72, 0.62];
         break;
       }
 

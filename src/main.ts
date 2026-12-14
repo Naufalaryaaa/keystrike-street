@@ -250,6 +250,25 @@ const finisherStrikes: FighterAnimState[] = [
   'spin_kick',
   'overhand',
 ];
+const weaponLightStrikes: FighterAnimState[] = [
+  'weapon_slash',
+  'weapon_bonk',
+  'front_kick',
+  'weapon_slash',
+  'lowkick',
+];
+const weaponHeavyStrikes: FighterAnimState[] = [
+  'weapon_bonk',
+  'weapon_slash',
+  'weapon_whip',
+  'weapon_bonk',
+  'roundhouse',
+];
+const weaponFinisherStrikes: FighterAnimState[] = [
+  'weapon_whip',
+  'weapon_bonk',
+  'weapon_slash',
+];
 const parryMoves: FighterAnimState[] = ['parry', 'parry_low'];
 const koAnims: FighterAnimState[] = ['ko_launch', 'ko_spin', 'ko_crumple', 'ko_skid'];
 const victoryPoses: FighterAnimState[] = ['victory', 'victory_roar', 'victory_brush'];
@@ -667,7 +686,9 @@ const ui = new GameUI(uiRoot, {
     particles.setHitFxTheme(theme);
     particles.setActiveVipSet(getEquippedCostume().extras.vipSet ?? null);
     audio.playHitFxPreview(theme);
-    const strikePool: FighterAnimState[] = ['hook', 'uppercut', 'overhand', 'roundhouse'];
+    const strikePool: FighterAnimState[] = playerFighter.hasHandheldWeapon()
+      ? ['weapon_bonk', 'weapon_slash', 'weapon_whip']
+      : ['hook', 'uppercut', 'overhand', 'roundhouse'];
     const anim = strikePool[Math.floor(Math.random() * strikePool.length)];
     playerFighter.triggerAnim(anim);
     const origin = new THREE.Vector3(playerFighter.getWorldX() + 0.42, 1.32, 0.18);
@@ -1196,12 +1217,13 @@ combat.onEvent((ev) => {
       break;
 
     case 'player_strike': {
+      const hasWeap = playerFighter.hasHandheldWeapon();
       const anim =
         ev.kind === 'finisher'
-          ? pickVariedAnim(finisherStrikes, lastPlayerStrike)
+          ? pickVariedAnim(hasWeap ? weaponFinisherStrikes : finisherStrikes, lastPlayerStrike)
           : ev.kind === 'heavy'
-            ? pickVariedAnim(heavyStrikes, lastPlayerStrike)
-            : pickVariedAnim(lightStrikes, lastPlayerStrike);
+            ? pickVariedAnim(hasWeap ? weaponHeavyStrikes : heavyStrikes, lastPlayerStrike)
+            : pickVariedAnim(hasWeap ? weaponLightStrikes : lightStrikes, lastPlayerStrike);
       lastPlayerStrike = anim;
       lastKillingBlow = anim;
 
@@ -1310,8 +1332,9 @@ combat.onEvent((ev) => {
     case 'player_hit': {
       enemyFighter.setTelegraph(0);
       const gimmick = combat.getSnapshot().stage.gimmick;
-      const enemyPool: FighterAnimState[] =
-        gimmick === 'silat'
+      const enemyPool: FighterAnimState[] = enemyFighter.hasHandheldWeapon()
+        ? ['weapon_bonk', 'weapon_slash', 'weapon_whip', 'weapon_bonk', 'roundhouse']
+        : gimmick === 'silat'
           ? ['spinning_elbow', 'spinning_back_kick', 'spinning_backfist', 'hurricane_kick', 'axe_kick', 'front_kick']
           : gimmick === 'brawler'
             ? ['superman_punch', 'flying_knee', 'spinning_elbow', 'overhand', 'hook', 'knee_strike']
