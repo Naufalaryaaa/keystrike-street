@@ -422,8 +422,87 @@ function buildCleanChestProp(propSet: StreetPropSetId): THREE.Group {
   const g = new THREE.Group();
   g.name = `StreetPropChest_${propSet}`;
 
-  if (propSet === 'pawang_bowl') {
-    // Sleek wooden ritual bead necklace hugging front collar (clean back so mystic sigil shines!)
+  if (propSet === 'bakso_chef') {
+    // Single unified Centong Bakso strapped diagonally across back (exact Oni Katana mount: z = -0.175!)
+    const ladle = new THREE.Group();
+    ladle.position.set(0, 0.07, -0.175);
+    ladle.rotation.set(0, 0, -0.56);
+
+    const woodMat = createToonMaterial({ color: 0x9c6234 });
+    const steelMat = createToonMaterial({ color: 0xdce4ee });
+    const hollowMat = createToonMaterial({ color: 0x626c7a });
+    const redMat = createToonMaterial({ color: 0xd42626 });
+
+    // All parts aligned strictly along local Y of `ladle` (zero floating or misaligned sub-parts!)
+    addMerged(
+      ladle,
+      [cyl(0.017, 0.015, 0.22, 0, -0.22, 0, 0, 0, 0, 10)],
+      woodMat,
+      0.0045
+    );
+    addMerged(
+      ladle,
+      [cyl(0.019, 0.019, 0.028, 0, -0.34, 0, 0, 0, 0, 10)],
+      redMat,
+      0.004
+    );
+    addMerged(
+      ladle,
+      [
+        cyl(0.012, 0.014, 0.36, 0, 0.06, 0, 0, 0, 0, 10),
+        // Sleek stainless steel ladle cup sitting cleanly at the top end (+Y) above right shoulder!
+        cyl(0.078, 0.052, 0.048, 0, 0.29, -0.018, Math.PI / 2, 0, 0, 16),
+        sphere(0.056, 0, 0.29, -0.042, 1.0, 1.0, 0.5, 12, 8),
+      ],
+      steelMat,
+      0.0055
+    );
+    // Shaded concave interior facing back (-Z) so it reads unmistakably as a soup ladle!
+    addMerged(
+      ladle,
+      [cyl(0.066, 0.06, 0.01, 0, 0.29, -0.002, Math.PI / 2, 0, 0, 14)],
+      hollowMat,
+      0
+    );
+    g.add(ladle);
+  } else if (propSet === 'peci_sultan') {
+    // Sleek rolled Plaid Sarung (Perang Sarung scroll!) strapped diagonally flush across the back!
+    const scroll = new THREE.Group();
+    scroll.position.set(0, 0.06, -0.172);
+    scroll.rotation.set(0, 0, -0.58);
+
+    const sarungMat = createToonMaterial({ map: getSarungWhipTexture(), color: 0xffffff });
+    const goldMat = createToonMaterial({ color: 0xf4c438 });
+
+    // Clean rolled cylinder along local Y + knotted ends + twin gold tie rings
+    const rollMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.56, 14), sarungMat);
+    attachInkOutline(rollMesh, 0.0055, 0x0b0c10);
+    scroll.add(rollMesh);
+
+    const topKnot = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), sarungMat);
+    topKnot.scale.set(1.0, 0.88, 1.0);
+    topKnot.position.y = 0.29;
+    attachInkOutline(topKnot, 0.005, 0x0b0c10);
+    scroll.add(topKnot);
+
+    const botKnot = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), sarungMat);
+    botKnot.scale.set(1.0, 0.85, 1.0);
+    botKnot.position.y = -0.285;
+    attachInkOutline(botKnot, 0.005, 0x0b0c10);
+    scroll.add(botKnot);
+
+    addMerged(
+      scroll,
+      [
+        cyl(0.05, 0.05, 0.022, 0, 0.16, 0, 0, 0, 0, 14),
+        cyl(0.05, 0.05, 0.022, 0, -0.16, 0, 0, 0, 0, 14),
+      ],
+      goldMat,
+      0.0038
+    );
+    g.add(scroll);
+  } else if (propSet === 'pawang_bowl') {
+    // Sleek wooden ritual bead necklace hugging front collar
     const redMat = createToonMaterial({ color: 0xb82222 });
     const beads: THREE.BufferGeometry[] = [];
     for (let i = 0; i < 9; i++) {
@@ -434,8 +513,53 @@ function buildCleanChestProp(propSet: StreetPropSetId): THREE.Group {
       beads.push(sphere(0.02, bx, by, bz, 1, 1, 1, 7, 6));
     }
     addMerged(g, beads, redMat, 0.0038);
+
+    // Flush-mounted Golden Singing Bowl (Mangkok Kuningan) + unified Ritual Mallet on Back (Captain-Shield flat profile!)
+    const bowlSet = new THREE.Group();
+    bowlSet.position.set(0, 0.08, -0.172);
+
+    const goldMat = createToonMaterial({ color: 0xf4c438, emissive: 0x7a5200, emissiveIntensity: 0.22 });
+    const bronzeMat = createToonMaterial({ color: 0x9e6c16 });
+    const woodMat = createToonMaterial({ color: 0x6b3c1d });
+
+    // Slim flush bowl disc facing outward (-Z), zero bulky hump!
+    addMerged(
+      bowlSet,
+      [
+        cyl(0.135, 0.102, 0.048, 0, 0, -0.014, Math.PI / 2, 0, 0, 18),
+        cyl(0.138, 0.136, 0.014, 0, 0, -0.036, Math.PI / 2, 0, 0, 18),
+      ],
+      goldMat,
+      0.0055
+    );
+    // Recessed darker golden interior basin
+    addMerged(
+      bowlSet,
+      [cyl(0.114, 0.095, 0.012, 0, 0, -0.04, Math.PI / 2, 0, 0, 16)],
+      bronzeMat,
+      0
+    );
+
+    // Unified striker mallet tucked cleanly diagonally across the bowl!
+    const mallet = new THREE.Group();
+    mallet.position.set(0, 0, -0.056);
+    mallet.rotation.set(0, 0, -0.62);
+    addMerged(
+      mallet,
+      [cyl(0.014, 0.013, 0.34, 0, 0, 0, 0, 0, 0, 9)],
+      woodMat,
+      0.004
+    );
+    addMerged(
+      mallet,
+      [sphere(0.034, 0, 0.175, 0, 1, 1.1, 1, 9, 7)],
+      redMat,
+      0.0045
+    );
+    bowlSet.add(mallet);
+    g.add(bowlSet);
   } else if (propSet === 'cat_oyen') {
-    // Cute red collar + gleaming golden jingle bell around neck (tail lives down on Hips!)
+    // Cute red collar + gleaming golden jingle bell around neck (smooth wagging tail lives on Hips!)
     const redMat = createToonMaterial({ color: 0xd92626 });
     const goldMat = createToonMaterial({ color: 0xf7c93e });
     addMerged(
@@ -451,8 +575,11 @@ function buildCleanChestProp(propSet: StreetPropSetId): THREE.Group {
       0.0048
     );
   } else if (propSet === 'hansip_cap') {
-    // Clean commander gold epaulettes + chest whistle (clean back showing HANSIP SIAGA 24 JAM!)
+    // Clean commander gold epaulettes + chest whistle
     const goldMat = createToonMaterial({ color: 0xf4c438 });
+    const woodMat = createToonMaterial({ color: 0x8a5228 });
+    const gripMat = createToonMaterial({ color: 0x181b22 });
+
     addMerged(
       g,
       [
@@ -463,8 +590,38 @@ function buildCleanChestProp(propSet: StreetPropSetId): THREE.Group {
       goldMat,
       0.0038
     );
+
+    // Single unified Wooden Pentungan strapped diagonally flush across the back (ALL parts on one local Y axis!)
+    const baton = new THREE.Group();
+    baton.position.set(0, 0.06, -0.172);
+    baton.rotation.set(0, 0, 0.58);
+
+    addMerged(
+      baton,
+      [cyl(0.022, 0.019, 0.42, 0, 0.08, 0, 0, 0, 0, 10)],
+      woodMat,
+      0.005
+    );
+    addMerged(
+      baton,
+      [
+        cyl(0.02, 0.02, 0.14, 0, -0.2, 0, 0, 0, 0, 10),
+        sphere(0.022, 0, -0.275, 0, 1, 1, 1, 8, 6),
+      ],
+      gripMat,
+      0.0045
+    );
+    addMerged(
+      baton,
+      [
+        cyl(0.026, 0.026, 0.022, 0, -0.125, 0, 0, 0, 0, 10),
+        sphere(0.023, 0, 0.295, 0, 1, 0.85, 1, 8, 6),
+      ],
+      goldMat,
+      0.004
+    );
+    g.add(baton);
   }
-  // bakso_chef & peci_sultan keep their backs 100% sleek & clean (their signature items are wielded in-hand!)
   return g;
 }
 
@@ -536,165 +693,12 @@ export function buildStreetPropHipsGear(propSet: StreetPropSetId): THREE.Group |
 // Extending along local +Z points weapons cleanly UP & FORWARD from the grip!
 // ============================================================================
 
-export function buildStreetPropRightHandWeapon(propSet: StreetPropSetId): THREE.Group | null {
-  const g = new THREE.Group();
-  g.name = `StreetWeaponR_${propSet}`;
-  // Calibrated to fighter_base.glb Hand_R local axes:
-  // +Y = along forearm/knuckles (up-forward), -Z = forward toward opponent.
-  // rotation.x = -1.62 maps our +Z weapon shaft cleanly almost straight along +Y (slightly forward)
-  // and slight -Z roll tilts it gracefully outward away from the face/left hand!
-  g.position.set(0.0, 0.055, -0.006);
-  g.rotation.set(-1.62, 0, -0.14);
-
-  if (propSet === 'hansip_cap') {
-    // Legendary Hansip Wooden Pentungan (Baton) held firmly in Right Hand!
-    const woodMat = createToonMaterial({ color: 0x8a5228 });
-    const gripMat = createToonMaterial({ color: 0x181b22 });
-    const brassMat = createToonMaterial({ color: 0xf4c438 });
-
-    addMerged(
-      g,
-      [cyl(0.02, 0.017, 0.34, 0, 0, 0.21, Math.PI / 2, 0, 0, 10)],
-      woodMat,
-      0.005
-    );
-    addMerged(
-      g,
-      [
-        cyl(0.019, 0.019, 0.12, 0, 0, -0.01, Math.PI / 2, 0, 0, 10),
-        sphere(0.021, 0, 0, -0.075, 1, 1, 1, 8, 6),
-      ],
-      gripMat,
-      0.004
-    );
-    addMerged(
-      g,
-      [
-        cyl(0.024, 0.024, 0.02, 0, 0, 0.052, Math.PI / 2, 0, 0, 10),
-        sphere(0.021, 0, 0, 0.38, 1, 1, 0.85, 8, 6),
-      ],
-      brassMat,
-      0.0038
-    );
-    return g;
-  }
-
-  if (propSet === 'bakso_chef') {
-    // Sleek proportionate Stainless Centong Bakso (Soup Ladle) with concave inner hollow!
-    const woodMat = createToonMaterial({ color: 0x9c6234 });
-    const steelMat = createToonMaterial({ color: 0xdce4ee });
-    const hollowMat = createToonMaterial({ color: 0x6c7684 });
-    const redMat = createToonMaterial({ color: 0xd42626 });
-
-    // Wooden handle grip inside fist + slim stainless neck
-    addMerged(
-      g,
-      [cyl(0.016, 0.015, 0.15, 0, 0, 0.01, Math.PI / 2, 0, 0, 9)],
-      woodMat,
-      0.004
-    );
-    addMerged(
-      g,
-      [
-        cyl(0.011, 0.012, 0.25, 0, 0, 0.2, Math.PI / 2, 0, 0, 9),
-        // Proper proportionate ladle cup (open hemisphere instead of oversized round ball!)
-        cyl(0.062, 0.044, 0.042, 0, 0.016, 0.355, 0, 0, 0, 14),
-        sphere(0.048, 0, 0.036, 0.355, 1.0, 0.52, 1.0, 12, 7),
-      ],
-      steelMat,
-      0.0048
-    );
-    // Dark shaded concave interior of ladle so it reads immediately as a real soup ladle!
-    addMerged(
-      g,
-      [cyl(0.052, 0.048, 0.008, 0, -0.004, 0.355, 0, 0, 0, 12)],
-      hollowMat,
-      0
-    );
-    addMerged(
-      g,
-      [cyl(0.018, 0.018, 0.022, 0, 0, -0.072, Math.PI / 2, 0, 0, 9)],
-      redMat,
-      0.0035
-    );
-    return g;
-  }
-
-  if (propSet === 'peci_sultan') {
-    // Sleek Indonesian "Sarung Gulung" (Knotted Perang Sarung Whip!) held neatly in Right Hand!
-    const sarungMat = createToonMaterial({ map: getSarungWhipTexture(), color: 0xffffff });
-    const goldMat = createToonMaterial({ color: 0xf4c438 });
-
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0, -0.05),
-      new THREE.Vector3(0, 0.005, 0.08),
-      new THREE.Vector3(0.01, 0.01, 0.2),
-      new THREE.Vector3(0.008, -0.008, 0.33),
-      new THREE.Vector3(-0.005, -0.02, 0.42),
-    ]);
-    const whipTube = new THREE.TubeGeometry(curve, 16, 0.022, 9, false);
-    const whipMesh = new THREE.Mesh(whipTube, sarungMat);
-    attachInkOutline(whipMesh, 0.005, 0x0b0c10);
-    g.add(whipMesh);
-
-    const knotMesh = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), sarungMat);
-    knotMesh.scale.set(1.05, 0.92, 1.12);
-    knotMesh.position.set(-0.005, -0.02, 0.44);
-    attachInkOutline(knotMesh, 0.0052, 0x0b0c10);
-    g.add(knotMesh);
-
-    addMerged(
-      g,
-      [cyl(0.027, 0.027, 0.02, -0.002, -0.014, 0.39, Math.PI / 2, 0, 0, 10)],
-      goldMat,
-      0.0035
-    );
-    return g;
-  }
-
-  if (propSet === 'pawang_bowl') {
-    // Sleek Ritual Pawang Baton-Staff with Golden Singing-Bell Ring & Crimson Talisman Band!
-    const woodMat = createToonMaterial({ color: 0x5c3419 });
-    const goldMat = createToonMaterial({ color: 0xf4c438, emissive: 0x8a5c00, emissiveIntensity: 0.25 });
-    const redMat = createToonMaterial({ color: 0xc92222 });
-
-    addMerged(
-      g,
-      [cyl(0.016, 0.014, 0.36, 0, 0, 0.16, Math.PI / 2, 0, 0, 9)],
-      woodMat,
-      0.0045
-    );
-    // Ornate golden ring finial & rattling ritual bell at the tip!
-    const ringGeo = normGeo(new THREE.TorusGeometry(0.048, 0.011, 7, 16));
-    ringGeo.translate(0, 0, 0.385);
-    addMerged(
-      g,
-      [
-        ringGeo,
-        sphere(0.02, 0, 0, 0.385, 1, 1, 1, 8, 6),
-        cyl(0.022, 0.022, 0.024, 0, 0, 0.33, Math.PI / 2, 0, 0, 9),
-      ],
-      goldMat,
-      0.004
-    );
-    // Crimson ribbon wrap below golden ring
-    addMerged(
-      g,
-      [
-        cyl(0.019, 0.019, 0.045, 0, 0, 0.295, Math.PI / 2, 0, 0, 9),
-        box(0.016, 0.09, 0.008, 0.022, -0.04, 0.295, 0.12, 0, -0.25),
-      ],
-      redMat,
-      0.0035
-    );
-    return g;
-  }
-
+export function buildStreetPropRightHandWeapon(_propSet: StreetPropSetId): THREE.Group | null {
+  // Back-mounted unified props keep all 7 martial arts stances & boxing/kick animations 100% clean!
   return null;
 }
 
 export function buildStreetPropLeftHandWeapon(_propSet: StreetPropSetId): THREE.Group | null {
-  // Left hand stays clean for crisp boxing/guard silhouettes (no sideways bowls glued to fists!)
   return null;
 }
 
@@ -718,13 +722,8 @@ export function buildStreetPropChestGear(propSet: StreetPropSetId): THREE.Group 
 }
 
 /** Whether this prop set uses a handheld right-hand melee weapon (enables weapon-swing combat animations!). */
-export function streetPropHasWeapon(propSet?: StreetPropSetId): boolean {
-  return (
-    propSet === 'bakso_chef' ||
-    propSet === 'peci_sultan' ||
-    propSet === 'pawang_bowl' ||
-    propSet === 'hansip_cap'
-  );
+export function streetPropHasWeapon(_propSet?: StreetPropSetId): boolean {
+  return false;
 }
 
 /** Only full mascot heads / enclosed helmets hide the fighter's hair — hats like Peci, Caping & Chef Hat keep hair! */
