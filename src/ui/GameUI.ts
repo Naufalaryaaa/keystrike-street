@@ -175,6 +175,7 @@ export class GameUI {
   private settingsOpen = false;
   private leaderboardOpen = false;
   private supportOpen = false;
+  private lockerEnvOpen = false;
   private lockerScrollPos: Record<LockerTab, number> = { outfits: 0, character: 0, fx: 0, studio: 0 };
   private lastRenderedLockerTab: LockerTab = 'outfits';
   private stageListScrollPos = 0;
@@ -2260,45 +2261,53 @@ export class GameUI {
 
     this.root.innerHTML = `
       <div class="locker-shell">
-        <div class="locker-stage-controls pointer-on">
-          <div style="font-size:12px;color:var(--ash);font-weight:600;">${escHtml(t.studioOrbitHint)}</div>
-          <div class="locker-control-row">
-            <span class="locker-ctrl-lbl">${escHtml(t.arenaLabel)}</span>
-            <div class="seg-group">
-              <button class="seg-btn ${profile.preferredArena === 'gang-ruko' ? 'active' : ''}" data-arena="gang-ruko">${escHtml(t.arenaGang)}</button>
-              <button class="seg-btn ${profile.preferredArena === 'pasar-malam' ? 'active' : ''}" data-arena="pasar-malam">🎪 ${escHtml(t.arenaPasar)}</button>
+        <div class="locker-stage-controls pointer-on ${this.lockerEnvOpen ? 'mobile-open' : ''}">
+          <button type="button" class="locker-env-toggle" id="btn-locker-env-toggle">
+            <span>🌍 ${profile.uiLang === 'id' ? 'Arena & Cuaca' : 'Arena & Weather'}</span>
+            <span class="let-arrow">${this.lockerEnvOpen ? '▲' : '▼'}</span>
+          </button>
+          <div class="locker-env-body">
+            <div class="locker-orbit-hint">${escHtml(t.studioOrbitHint)}</div>
+            <div class="locker-control-row">
+              <span class="locker-ctrl-lbl">${escHtml(t.arenaLabel)}</span>
+              <div class="seg-group">
+                <button class="seg-btn ${profile.preferredArena === 'gang-ruko' ? 'active' : ''}" data-arena="gang-ruko">${escHtml(t.arenaGang)}</button>
+                <button class="seg-btn ${profile.preferredArena === 'pasar-malam' ? 'active' : ''}" data-arena="pasar-malam">🎪 ${escHtml(t.arenaPasar)}</button>
+              </div>
             </div>
-          </div>
-          <div class="locker-control-row">
-            <span class="locker-ctrl-lbl">${escHtml(t.time)}</span>
-            <div class="seg-group">
-              <button class="seg-btn ${profile.preferredTime === 'day' ? 'active' : ''}" data-time="day">${escHtml(t.day)}</button>
-              <button class="seg-btn ${profile.preferredTime === 'dusk' ? 'active' : ''}" data-time="dusk">${escHtml(t.dusk)}</button>
-              <button class="seg-btn ${profile.preferredTime === 'night' ? 'active' : ''}" data-time="night">${escHtml(t.night)}</button>
+            <div class="locker-control-row">
+              <span class="locker-ctrl-lbl">${escHtml(t.time)}</span>
+              <div class="seg-group">
+                <button class="seg-btn ${profile.preferredTime === 'day' ? 'active' : ''}" data-time="day">${escHtml(t.day)}</button>
+                <button class="seg-btn ${profile.preferredTime === 'dusk' ? 'active' : ''}" data-time="dusk">${escHtml(t.dusk)}</button>
+                <button class="seg-btn ${profile.preferredTime === 'night' ? 'active' : ''}" data-time="night">${escHtml(t.night)}</button>
+              </div>
             </div>
-          </div>
-          <div class="locker-control-row">
-            <span class="locker-ctrl-lbl">${escHtml(t.weather)}</span>
-            <div class="seg-group">
-              <button class="seg-btn ${profile.weather === 'clear' ? 'active' : ''}" data-weather="clear">${escHtml(t.clear)}</button>
-              <button class="seg-btn ${profile.weather === 'rain' ? 'active' : ''}" data-weather="rain">${escHtml(t.rain)}</button>
-              <button class="seg-btn ${profile.weather === 'storm' ? 'active' : ''}" data-weather="storm">${escHtml(t.storm)}</button>
+            <div class="locker-control-row">
+              <span class="locker-ctrl-lbl">${escHtml(t.weather)}</span>
+              <div class="seg-group">
+                <button class="seg-btn ${profile.weather === 'clear' ? 'active' : ''}" data-weather="clear">${escHtml(t.clear)}</button>
+                <button class="seg-btn ${profile.weather === 'rain' ? 'active' : ''}" data-weather="rain">${escHtml(t.rain)}</button>
+                <button class="seg-btn ${profile.weather === 'storm' ? 'active' : ''}" data-weather="storm">${escHtml(t.storm)}</button>
+              </div>
             </div>
-          </div>
-          <div class="locker-control-row">
-            <span class="locker-ctrl-lbl">Aura</span>
-            <div class="seg-group">
-              <button class="seg-btn ${profile.showAura ? 'active' : ''}" data-aura="on">${escHtml(t.on)}</button>
-              <button class="seg-btn ${!profile.showAura ? 'active' : ''}" data-aura="off">${escHtml(t.off)}</button>
+            <div class="locker-control-row">
+              <span class="locker-ctrl-lbl">Aura</span>
+              <div class="seg-group">
+                <button class="seg-btn ${profile.showAura ? 'active' : ''}" data-aura="on">${escHtml(t.on)}</button>
+                <button class="seg-btn ${!profile.showAura ? 'active' : ''}" data-aura="off">${escHtml(t.off)}</button>
+              </div>
             </div>
           </div>
         </div>
 
+        <div class="locker-mobile-orbit-badge">${profile.uiLang === 'id' ? '↔ Geser 360° • Cubit Zoom' : '↔ Drag 360° • Pinch Zoom'}</div>
+
         <div class="locker-drawer pointer-on">
-          <div class="panel-head" style="margin-bottom:0;">
+          <div class="panel-head locker-head" style="margin-bottom:0;">
             <div>
-              <h2 style="font-family:var(--font-display);font-size:30px;letter-spacing:0.04em;line-height:1;">${escHtml(t.studioTitle)}</h2>
-              <div style="font-size:11.5px;color:var(--ash);margin-top:2px;">${escHtml(t.studioSub(profile.unlockedCostumes.length, COSTUMES.length))}</div>
+              <h2 class="locker-title">${escHtml(t.studioTitle)}</h2>
+              <div class="locker-subtitle">${escHtml(t.studioSub(profile.unlockedCostumes.length, COSTUMES.length))}</div>
             </div>
             <button class="btn btn-sm" id="btn-close-locker">${escHtml(t.back)}</button>
           </div>
@@ -2323,6 +2332,12 @@ export class GameUI {
     }
 
     // Shared locker listeners
+    this.root.querySelector('#btn-locker-env-toggle')?.addEventListener('click', () => {
+      const curScrollEl = this.root.querySelector<HTMLElement>('.locker-list, .studio-scroll');
+      if (curScrollEl) this.lockerScrollPos[this.lockerTab] = curScrollEl.scrollTop;
+      this.lockerEnvOpen = !this.lockerEnvOpen;
+      this.renderLocker(profile);
+    });
     this.root.querySelectorAll<HTMLButtonElement>('[data-ltab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const curScrollEl = this.root.querySelector<HTMLElement>('.locker-list, .studio-scroll');

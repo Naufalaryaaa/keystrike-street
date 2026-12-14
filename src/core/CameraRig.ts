@@ -55,6 +55,7 @@ export class CameraRig {
   private isDragging = false;
   private lastPointerX = 0;
   private lastPointerY = 0;
+  private pinchDist = 0;
 
   private readonly currentPos = new THREE.Vector3(-1.4, 2.75, 5.25);
   private readonly currentLook = new THREE.Vector3(0, 0.92, -0.35);
@@ -65,27 +66,67 @@ export class CameraRig {
     this.camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 140);
     this.camera.position.copy(this.currentPos);
     this.camera.lookAt(this.currentLook);
+    canvas.style.touchAction = 'none';
 
     canvas.addEventListener('pointerdown', (e) => {
       if (this.mode !== 'locker' && this.mode !== 'photo_mode') return;
+      if (this.pinchDist > 0) return;
       this.isDragging = true;
       this.lastPointerX = e.clientX;
       this.lastPointerY = e.clientY;
     });
 
     window.addEventListener('pointermove', (e) => {
-      if (!this.isDragging) return;
+      if (!this.isDragging || this.pinchDist > 0) return;
       const dx = e.clientX - this.lastPointerX;
       const dy = e.clientY - this.lastPointerY;
       this.lastPointerX = e.clientX;
       this.lastPointerY = e.clientY;
-      this.orbitYaw -= dx * 0.008;
+      this.orbitYaw -= dx * 0.0085;
       this.orbitPitch = THREE.MathUtils.clamp(this.orbitPitch + dy * 0.006, -0.2, 0.68);
     });
 
     window.addEventListener('pointerup', () => {
       this.isDragging = false;
     });
+
+    // Smooth 2-finger pinch-to-zoom on mobile touchscreens for 3D Studio & Photo Mode!
+    canvas.addEventListener(
+      'touchstart',
+      (e) => {
+        if (this.mode !== 'locker' && this.mode !== 'photo_mode') return;
+        if (e.touches.length === 2) {
+          this.isDragging = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          this.pinchDist = Math.hypot(dx, dy);
+        }
+      },
+      { passive: true }
+    );
+    canvas.addEventListener(
+      'touchmove',
+      (e) => {
+        if (this.mode !== 'locker' && this.mode !== 'photo_mode') return;
+        if (e.touches.length === 2 && this.pinchDist > 0) {
+          e.preventDefault();
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const nextDist = Math.hypot(dx, dy);
+          const delta = this.pinchDist - nextDist;
+          this.pinchDist = nextDist;
+          this.orbitDistance = THREE.MathUtils.clamp(this.orbitDistance + delta * 0.01, 1.85, 6.2);
+        }
+      },
+      { passive: false }
+    );
+    canvas.addEventListener(
+      'touchend',
+      (e) => {
+        if (e.touches.length < 2) this.pinchDist = 0;
+      },
+      { passive: true }
+    );
 
     canvas.addEventListener(
       'wheel',
@@ -254,15 +295,19 @@ export class CameraRig {
     this.trauma = Math.max(0, this.trauma - dt * 2.5);
     this.focusBoost = Math.max(0, this.focusBoost - dt * 1.85);
 
+    // Automatic portrait-phone aspect compensation (0 on desktop landscape, up to 1 on narrow vertical phones!)
+    const portraitFactor = THREE.MathUtils.clamp((0.92 - this.camera.aspect) / 0.46, 0, 1);
+    const kbOpen = portraitFactor > 0.25 && document.documentElement.classList.contains('kb-open');
+
     // Smoothly return from dramatic action angles back into living 3/4 orbit
     if (this.beatCooldown > 0) {
       this.beatCooldown -= dt;
     } else if (this.mode === 'fight') {
-      this.targetDynamicYaw = Math.sin(this.elapsed * 0.42) * 0.46;
+      this.targetDynamicYaw = Math.sin(this.elapsed * 0.42) * (0.46 - portraitFactor * 0.22);
       this.targetDynamicPitch = 0.3 + Math.cos(this.elapsed * 0.35) * 0.05;
       this.targetDynamicDist = 5.25;
       this.targetDynamicRoll = 0;
-      this.targetFov = 40;
+      this.targetFov = 40 + portraitFactor * 5;
     }
 
     const dynLerp = 1 - Math.exp(-5.8 * dt);
@@ -274,9 +319,15 @@ export class CameraRig {
       this.targetDynamicRoll,
       1 - Math.exp(-(this.mode === 'ko_replay' ? 9.5 : 7.0) * dt)
     );
+    const effTargetFov =
+      this.mode === 'menu'
+        ? 40 + portraitFactor * 4
+        : this.mode === 'locker'
+          ? 38 + portraitFactor * 4
+          : this.targetFov;
     this.currentFov = THREE.MathUtils.lerp(
       this.currentFov,
-      this.targetFov,
+      effTargetFov,
       1 - Math.exp(-(this.mode === 'ko_replay' ? 9.0 : 7.5) * dt)
     );
     if (Math.abs(this.camera.fov - this.currentFov) > 0.02) {
@@ -286,41 +337,43 @@ export class CameraRig {
 
     if (this.mode === 'menu') {
       // Sweeping Street Generals cinematic menu arc showing fighters, long shadows & gang crowd
-      const arcYaw = Math.sin(this.elapsed * 0.28) * 0.58;
+      const arcYaw = Math.sin(this.elapsed * 0.28) * (0.58 - portraitFactor * 0.28);
       if (this.style === 'brawler') {
-        const dist = 5.75;
+        const dist = 5.75 + portraitFactor * 2.05;
         this.desiredPos.set(
           Math.sin(arcYaw) * dist,
-          2.65 + Math.sin(this.elapsed * 0.42) * 0.14,
+          2.65 + portraitFactor * 0.2 + Math.sin(this.elapsed * 0.42) * 0.14,
           Math.cos(arcYaw) * dist
         );
-        this.desiredLook.set(0, 0.92, -0.45);
+        // On portrait phones, tilt look-at down so BOTH fighters stand clearly in the open window above the bottom menu card!
+        this.desiredLook.set(0, 0.92 - portraitFactor * 0.56, -0.45);
       } else {
-        this.desiredPos.set(Math.sin(this.elapsed * 0.32) * 0.75, 1.52, 5.15);
-        this.desiredLook.set(0, 1.12, -0.2);
+        this.desiredPos.set(Math.sin(this.elapsed * 0.32) * 0.75, 1.52 + portraitFactor * 0.35, 5.15 + portraitFactor * 2.35);
+        this.desiredLook.set(0, 1.12 - portraitFactor * 0.52, -0.2);
       }
     } else if (this.mode === 'fight') {
       const handheldX = Math.sin(this.elapsed * 1.9) * 0.03 + Math.cos(this.elapsed * 3.1) * 0.014;
       const handheldY = Math.cos(this.elapsed * 1.5) * 0.022;
+      const kbLookShift = kbOpen ? 0.76 : 0.22;
 
       if (this.style === 'brawler') {
-        // Dynamic orbiting 3/4 diagonal street brawler camera!
-        const dist = Math.max(3.3, this.dynamicDist - this.focusBoost * 0.55);
+        // Dynamic orbiting 3/4 diagonal street brawler camera (auto-pulls back on portrait phones so BOTH fighters stay fully visible!)
+        const dist = Math.max(3.3, this.dynamicDist - this.focusBoost * 0.55) + portraitFactor * 2.35;
         const horiz = Math.cos(this.dynamicPitch) * dist;
         this.desiredPos.set(
           midpointX * 0.55 + Math.sin(this.dynamicYaw) * horiz + handheldX,
           0.95 + Math.sin(this.dynamicPitch) * dist + handheldY,
           Math.cos(this.dynamicYaw) * horiz
         );
-        this.desiredLook.set(midpointX * 0.42, 0.96, -0.15);
+        this.desiredLook.set(midpointX * 0.42, 0.96 - portraitFactor * kbLookShift, -0.15);
       } else {
         const pushZ = this.focusBoost * 0.85;
         this.desiredPos.set(
           midpointX * 0.45 + handheldX + this.dynamicYaw * 0.9,
-          1.45 + handheldY,
-          4.65 - pushZ
+          1.45 + handheldY + portraitFactor * 0.25,
+          4.65 - pushZ + portraitFactor * 2.55
         );
-        this.desiredLook.set(midpointX * 0.35, 1.12, 0.0);
+        this.desiredLook.set(midpointX * 0.35, 1.12 - portraitFactor * kbLookShift, 0.0);
       }
     } else if (this.mode === 'ko_replay') {
       // C2-continuous parametric cinema curves — ZERO jumps, ZERO velocity kinks across all phases!
@@ -370,10 +423,11 @@ export class CameraRig {
           THREE.MathUtils.lerp(this.koDir * 0.165, -this.koDir * 0.035, panU) * (1 - showcaseU * 0.65);
 
         this.orbitTarget.set(lookX, lookY, 0.06);
+        const effR = r * (1 + portraitFactor * 0.52);
         this.desiredPos.set(
-          lookX + Math.sin(yaw) * r,
+          lookX + Math.sin(yaw) * effR,
           Math.max(0.58, camY),
-          this.orbitTarget.z + Math.cos(yaw) * r
+          this.orbitTarget.z + Math.cos(yaw) * effR
         );
         this.desiredLook.copy(this.orbitTarget);
       } else if (this.koTier === 'vip') {
@@ -407,10 +461,11 @@ export class CameraRig {
           THREE.MathUtils.lerp(this.koDir * 0.145, 0, panU);
 
         this.orbitTarget.set(lookX, lookY, 0.08);
+        const effR = r * (1 + portraitFactor * 0.52);
         this.desiredPos.set(
-          lookX + Math.sin(yaw) * r,
+          lookX + Math.sin(yaw) * effR,
           Math.max(0.68, camY),
-          this.orbitTarget.z + Math.cos(yaw) * r
+          this.orbitTarget.z + Math.cos(yaw) * effR
         );
         this.desiredLook.copy(this.orbitTarget);
       } else {
@@ -442,21 +497,26 @@ export class CameraRig {
           THREE.MathUtils.lerp(this.koDir * 0.13, 0, panU);
 
         this.orbitTarget.set(lookX, lookY, 0.08);
+        const effR = r * (1 + portraitFactor * 0.52);
         this.desiredPos.set(
-          lookX + Math.sin(yaw) * r,
+          lookX + Math.sin(yaw) * effR,
           Math.max(0.75, camY),
-          this.orbitTarget.z + Math.cos(yaw) * r
+          this.orbitTarget.z + Math.cos(yaw) * effR
         );
         this.desiredLook.copy(this.orbitTarget);
       }
     } else {
-      const horiz = Math.cos(this.orbitPitch) * this.orbitDistance;
+      // Interactive 3D Locker & Photo Mode (on portrait phones, auto-frames the FULL character in the open top half above the bottom sheet!)
+      const isLocker = this.mode === 'locker';
+      const effDist = this.orbitDistance + (isLocker ? portraitFactor * 1.95 : portraitFactor * 1.35);
+      const lookY = this.orbitTarget.y - (isLocker ? portraitFactor * 0.68 : 0);
+      const horiz = Math.cos(this.orbitPitch) * effDist;
       this.desiredPos.set(
         this.orbitTarget.x + Math.sin(this.orbitYaw) * horiz,
-        Math.max(0.45, this.orbitTarget.y + Math.sin(this.orbitPitch) * this.orbitDistance),
+        Math.max(0.55, lookY + (isLocker ? portraitFactor * 0.52 : 0) + Math.sin(this.orbitPitch) * effDist),
         this.orbitTarget.z + Math.cos(this.orbitYaw) * horiz
       );
-      this.desiredLook.copy(this.orbitTarget);
+      this.desiredLook.set(this.orbitTarget.x, lookY, this.orbitTarget.z);
     }
 
     const smooth =
