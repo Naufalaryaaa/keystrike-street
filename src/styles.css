@@ -2026,17 +2026,32 @@ body,
 .lb-rank.rank-silver { color: #5b6678; }
 .lb-rank.rank-bronze { color: #9c4f24; }
 
+.lb-name-col {
+  min-width: 0;
+  overflow: hidden;
+}
+
 .lb-name-line {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   font-size: 14px;
+  min-width: 0;
+}
+
+.lb-name-line strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .lb-outfit {
   font-size: 11px;
   color: var(--ash);
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .lb-stat,
@@ -2071,10 +2086,10 @@ body,
     grid-template-columns: repeat(2, 1fr);
   }
   .lb-row {
-    grid-template-columns: 36px 1fr 50px 60px;
+    grid-template-columns: 36px minmax(0, 1fr) 48px 58px;
   }
-  .lb-row .lb-stat:nth-child(4),
-  .lb-row .lb-stat:nth-child(5) {
+  .lb-row .lb-stat-stg,
+  .lb-row .lb-stat-pvp {
     display: none;
   }
 }
@@ -3366,19 +3381,134 @@ body,
   color: var(--ink);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 680px) {
+  .modal-card {
+    width: 94vw;
+    padding: 15px 14px;
+    border-radius: 18px;
+    gap: 10px;
+  }
+
+  .settings-header {
+    align-items: center;
+    gap: 8px;
+  }
+
+  .settings-header > div {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .settings-title {
+    font-size: clamp(22px, 6.8vw, 30px);
+    line-height: 1.02;
+    word-break: break-word;
+  }
+
+  .settings-header .btn {
+    flex-shrink: 0;
+  }
+
+  .lb-card {
+    max-height: 88dvh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .lb-mode-tabs {
+    gap: 6px;
+  }
+
+  .lb-tab-btn {
+    padding: 8px 6px;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+
   .cloud-banner {
     flex-direction: column;
     align-items: stretch;
+    padding: 10px 11px;
+    gap: 8px;
+  }
+
+  .lb-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .lb-toolbar .seg-group {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+  }
+
+  .lb-toolbar .seg-btn {
+    padding: 6px 3px;
+    font-size: 10px;
+    text-align: center;
+  }
+
+  .lb-name-edit {
+    width: 100%;
+  }
+
+  .lb-name-edit .text-input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .lb-list {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+    gap: 7px;
+  }
+
+  .lb-row {
+    grid-template-columns: 30px minmax(0, 1fr) 42px 52px;
+    gap: 6px;
+    padding: 8px 9px;
+    width: 100%;
   }
 
   .lb-row.lb-world-row {
-    grid-template-columns: 36px 28px 1fr 48px 54px;
+    grid-template-columns: 30px 28px minmax(0, 1fr) 42px 52px;
   }
 
-  .lb-row.lb-world-row .lb-stat:nth-of-type(2),
-  .lb-row.lb-world-row .lb-stat:nth-of-type(3) {
+  .lb-avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+
+  .lb-name-line .tag {
+    flex-shrink: 0;
+  }
+
+  .lb-row .lb-stat-stg,
+  .lb-row .lb-stat-pvp {
     display: none;
+  }
+
+  .lb-rank {
+    font-size: 18px;
+  }
+
+  .lb-name-line {
+    font-size: 13px;
+  }
+
+  .lb-stat,
+  .lb-score {
+    font-size: 13px;
+  }
+
+  .lb-stat span,
+  .lb-score span {
+    font-size: 8.5px;
   }
 }
 

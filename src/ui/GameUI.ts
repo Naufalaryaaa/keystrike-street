@@ -720,9 +720,9 @@ export class GameUI {
             </div>
             <div class="lb-outfit">${escHtml(r.outfitName)}</div>
           </div>
-          <div class="lb-stat">${r.bestWpm}<span>WPM</span></div>
-          <div class="lb-stat">${r.stagesCleared}/10<span>STG</span></div>
-          <div class="lb-stat">${r.pvpWins}<span>PVP</span></div>
+          <div class="lb-stat lb-stat-wpm">${r.bestWpm}<span>WPM</span></div>
+          <div class="lb-stat lb-stat-stg">${r.stagesCleared}/10<span>STG</span></div>
+          <div class="lb-stat lb-stat-pvp">${r.pvpWins}<span>PVP</span></div>
           <div class="lb-score">${r.powerScore}<span>PTS</span></div>
         </div>
       `;
