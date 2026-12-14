@@ -1,4 +1,5 @@
 import { PlayerProfile } from './persistence';
+import { SUPERHERO_COSTUME_IDS, SUPPORTER_COSTUME_IDS } from '../data/monetization';
 
 export interface LeaderboardEntry {
   id: string;
@@ -14,6 +15,8 @@ export interface LeaderboardEntry {
   powerScore: number;
   outfitName: string;
   isSupporter?: boolean;
+  hasMythic?: boolean;
+  hasHero?: boolean;
   updatedAt: number;
 }
 
@@ -151,6 +154,13 @@ export function profileToLeaderboardEntry(profile: PlayerProfile, outfitName: st
     pvpWins: profile.pvpWins,
     totalWins: profile.totalWins,
   };
+  const hasHero =
+    profile.ownedPacks.includes('superhero_pack') ||
+    SUPERHERO_COSTUME_IDS.every((id) => profile.unlockedCostumes.includes(id));
+  const hasMythic =
+    profile.ownedPacks.includes('mythic_vip') ||
+    SUPPORTER_COSTUME_IDS.every((id) => profile.unlockedCostumes.includes(id)) ||
+    (profile.isSupporter && !hasHero);
   return {
     id: 'local-player',
     name: profile.playerName || 'Street Fighter',
@@ -159,6 +169,8 @@ export function profileToLeaderboardEntry(profile: PlayerProfile, outfitName: st
     powerScore: computePowerScore(base),
     outfitName,
     isSupporter: profile.isSupporter,
+    hasMythic,
+    hasHero,
     updatedAt: Date.now(),
   };
 }

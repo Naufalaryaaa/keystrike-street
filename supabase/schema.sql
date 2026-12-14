@@ -96,6 +96,7 @@ create policy "Users update own profile"
   with check (auth.uid() = user_id);
 
 -- 5. Public RPC untuk Global Leaderboard (hanya mengembalikan kolom ranking publik — aman!)
+drop function if exists public.get_global_leaderboard(text, integer);
 create or replace function public.get_global_leaderboard(
   sort_by text default 'power',
   max_rows integer default 100
@@ -113,6 +114,8 @@ returns table (
   total_wins integer,
   power_score integer,
   is_supporter boolean,
+  has_mythic boolean,
+  has_hero boolean,
   updated_at timestamptz
 )
 language sql
@@ -132,6 +135,22 @@ as $$
     p.total_wins,
     p.power_score,
     p.is_supporter,
+    (
+      coalesce(p.profile_json->'ownedPacks', '[]'::jsonb) ? 'mythic_vip'
+      or (
+        coalesce(p.profile_json->'unlockedCostumes', '[]'::jsonb) ?& array['barongsai-legend', 'gatotkaca-mech', 'oni-cyber-shogun']
+      )
+      or (
+        p.is_supporter
+        and not (coalesce(p.profile_json->'ownedPacks', '[]'::jsonb) ? 'superhero_pack')
+      )
+    ) as has_mythic,
+    (
+      coalesce(p.profile_json->'ownedPacks', '[]'::jsonb) ? 'superhero_pack'
+      or (
+        coalesce(p.profile_json->'unlockedCostumes', '[]'::jsonb) ?& array['iron-striker', 'street-arachnid', 'captain-sentinel']
+      )
+    ) as has_hero,
     p.updated_at
   from public.player_profiles p
   order by

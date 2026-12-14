@@ -111,6 +111,8 @@ const SUPPORT_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none
 
 const GOOGLE_G_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29A11.99 11.99 0 0 0 0 12c0 1.94.46 3.77 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>`;
 
+const PLAYER_ICON = `<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.5" r="4.5"/><path d="M4 20.5c0-4.2 3.6-7 8-7s8 2.8 8 7v.5H4v-.5z"/></svg>`;
+
 const VOL_ON_ICON = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
 
 const VOL_MUTE_ICON = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
@@ -174,6 +176,8 @@ export class GameUI {
   private authChecked = false;
   private authLoggingIn = false;
   private guestMode = false;
+  private forceAuthGate = false;
+  private authGateReason: 'default' | 'saweria' = 'default';
   private worldRows: LeaderboardEntry[] = [];
   private worldLoading = false;
   private worldError: string | null = null;
@@ -403,8 +407,14 @@ export class GameUI {
     if (user) {
       this.authLoggingIn = false;
       this.guestMode = false;
+      this.forceAuthGate = false;
+      this.authGateReason = 'default';
     } else if (guestMode !== undefined) {
       this.guestMode = guestMode;
+      if (guestMode) {
+        this.forceAuthGate = false;
+        this.authGateReason = 'default';
+      }
     }
     if (profile) this.latestProfile = profile;
 
@@ -428,6 +438,23 @@ export class GameUI {
     return cloudService.isConfigured() && !this.cloudUser;
   }
 
+  private getOwnedPackFlags(p: PlayerProfile): { hasMythic: boolean; hasHero: boolean } {
+    const hasHero =
+      p.ownedPacks.includes('superhero_pack') ||
+      SUPERHERO_COSTUME_IDS.every((id) => p.unlockedCostumes.includes(id));
+    const hasMythic =
+      p.ownedPacks.includes('mythic_vip') ||
+      SUPPORTER_COSTUME_IDS.every((id) => p.unlockedCostumes.includes(id)) ||
+      (p.isSupporter && !hasHero);
+    return { hasMythic, hasHero };
+  }
+
+  private promptGoogleLogin(reason: 'default' | 'saweria' = 'default'): void {
+    this.authGateReason = reason;
+    this.forceAuthGate = true;
+    this.renderAuthGate();
+  }
+
   public resetAuthLoginSpinner(): void {
     if (!this.authLoggingIn) return;
     this.authLoggingIn = false;
@@ -439,12 +466,13 @@ export class GameUI {
   }
 
   private renderAuthGate(): void {
-    if (!cloudService.isConfigured() || this.cloudUser || this.guestMode) {
+    if (!cloudService.isConfigured() || this.cloudUser || (this.guestMode && !this.forceAuthGate)) {
       this.authGateOverlay.style.display = 'none';
       return;
     }
 
     const t = getUiText(this.getUiLang());
+    const isSaweriaGate = this.authGateReason === 'saweria';
     this.closeSettings();
     this.closeLeaderboard();
     this.closeSupport();
@@ -463,9 +491,9 @@ export class GameUI {
 
     this.authGateOverlay.innerHTML = `
       <div class="modal-card auth-gate-card">
-        <div class="auth-gate-kicker">${escHtml(t.authKicker)}</div>
+        <div class="auth-gate-kicker">${escHtml(isSaweriaGate ? t.authSaweriaKicker : t.authKicker)}</div>
         <div class="auth-gate-brand">KEYSTRIKE</div>
-        <p class="auth-gate-sub">${t.authSub}</p>
+        <p class="auth-gate-sub">${isSaweriaGate ? t.authSaweriaSub : t.authSub}</p>
 
         <div class="auth-gate-perks">
           <div class="auth-perk-item">
@@ -488,7 +516,7 @@ export class GameUI {
         </button>
 
         <button class="btn auth-gate-guest-btn" id="btn-auth-gate-guest" ${this.authLoggingIn ? 'disabled' : ''}>
-          ${escHtml(t.authGuestCta)}
+          ${escHtml(isSaweriaGate ? t.back : t.authGuestCta)}
         </button>
 
         <div class="auth-gate-footnote">${escHtml(t.authFootnote)}</div>
@@ -504,6 +532,12 @@ export class GameUI {
 
     this.authGateOverlay.querySelector('#btn-auth-gate-guest')?.addEventListener('click', () => {
       if (this.authLoggingIn) return;
+      if (this.forceAuthGate && this.guestMode) {
+        this.forceAuthGate = false;
+        this.authGateReason = 'default';
+        this.renderAuthGate();
+        return;
+      }
       this.actions.onContinueAsGuest();
     });
   }
@@ -563,13 +597,45 @@ export class GameUI {
     if (!p) return;
     const t = getUiText(p.uiLang);
 
-    const ownsMythic =
-      p.ownedPacks.includes('mythic_vip') ||
-      SUPPORTER_COSTUME_IDS.every((id) => p.unlockedCostumes.includes(id));
-    const ownsHero =
-      p.ownedPacks.includes('superhero_pack') ||
-      SUPERHERO_COSTUME_IDS.every((id) => p.unlockedCostumes.includes(id));
+    const { hasMythic: ownsMythic, hasHero: ownsHero } = this.getOwnedPackFlags(p);
     const ownsAll = ownsMythic && ownsHero;
+    const guestLocked = this.isGuestOnlineLocked();
+    const kickerLabel = ownsAll
+      ? t.vipAllActiveTag
+      : ownsHero
+        ? t.vipHeroActiveTag
+        : ownsMythic
+          ? t.vipActiveTag
+          : t.vipPackTag(MONETIZATION_CONFIG.packPriceLabel);
+    const kickerClass = ownsHero && !ownsMythic ? 'tag-hero' : 'tag-vip';
+
+    const heroPayBtnHtml = guestLocked
+      ? `<button type="button" class="btn btn-primary btn-sm vpc-pay-btn" data-guest-saweria="1">🔒 ${escHtml(t.vipPayBtn(MONETIZATION_CONFIG.heroPriceLabel))}</button>`
+      : `<a class="btn btn-primary btn-sm vpc-pay-btn" href="${escHtml(MONETIZATION_CONFIG.saweriaUrl)}" target="_blank" rel="noopener noreferrer">${escHtml(t.vipPayBtn(MONETIZATION_CONFIG.heroPriceLabel))}</a>`;
+    const mythicPayBtnHtml = guestLocked
+      ? `<button type="button" class="btn btn-primary btn-sm vpc-pay-btn" data-guest-saweria="1">🔒 ${escHtml(t.vipPayBtn(MONETIZATION_CONFIG.packPriceLabel))}</button>`
+      : `<a class="btn btn-primary btn-sm vpc-pay-btn" href="${escHtml(MONETIZATION_CONFIG.saweriaUrl)}" target="_blank" rel="noopener noreferrer">${escHtml(t.vipPayBtn(MONETIZATION_CONFIG.packPriceLabel))}</a>`;
+    const bundleCardHtml = guestLocked
+      ? `
+          <button type="button" class="support-link-btn saweria solo bundle-btn" data-guest-saweria="1">
+            <div class="sl-left">
+              <span class="sl-top">🔒 ${escHtml(t.vipBundleBadge)} • ${escHtml(t.vipSaweriaTop)}</span>
+              <strong>${escHtml(t.vipBundleTitle)} — ${escHtml(MONETIZATION_CONFIG.bundlePriceLabel)} →</strong>
+              <span class="sl-sub">${escHtml(t.vipBundleDesc)}</span>
+            </div>
+            <span class="sl-price-pill">${escHtml(MONETIZATION_CONFIG.bundlePriceLabel)}</span>
+          </button>
+        `
+      : `
+          <a class="support-link-btn saweria solo bundle-btn" href="${escHtml(MONETIZATION_CONFIG.saweriaUrl)}" target="_blank" rel="noopener noreferrer">
+            <div class="sl-left">
+              <span class="sl-top">${escHtml(t.vipBundleBadge)} • ${escHtml(t.vipSaweriaTop)}</span>
+              <strong>${escHtml(t.vipBundleTitle)} — ${escHtml(MONETIZATION_CONFIG.bundlePriceLabel)} →</strong>
+              <span class="sl-sub">${escHtml(t.vipBundleDesc)}</span>
+            </div>
+            <span class="sl-price-pill">${escHtml(MONETIZATION_CONFIG.bundlePriceLabel)}</span>
+          </a>
+        `;
 
     const renderChips = (ids: readonly string[]) =>
       ids
@@ -596,7 +662,7 @@ export class GameUI {
         <div class="settings-header">
           <div>
             <div class="support-kicker-row">
-              <span class="tag tag-vip">${escHtml(ownsAll ? t.vipAllActiveTag : p.isSupporter ? t.vipActiveTag : t.vipPackTag(MONETIZATION_CONFIG.packPriceLabel))}</span>
+              <span class="tag ${kickerClass}">${escHtml(kickerLabel)}</span>
             </div>
             <div class="modal-title settings-title">${escHtml(t.vipTitle)}</div>
             <div class="settings-sub">${escHtml(t.vipSub())}</div>
@@ -614,7 +680,7 @@ export class GameUI {
                 </div>
                 <div class="vpc-title">${escHtml(t.vipHeroTitle)}</div>
               </div>
-              <a class="btn btn-primary btn-sm vpc-pay-btn" href="${escHtml(MONETIZATION_CONFIG.saweriaUrl)}" target="_blank" rel="noopener noreferrer">${escHtml(t.vipPayBtn(MONETIZATION_CONFIG.heroPriceLabel))}</a>
+              ${heroPayBtnHtml}
             </div>
             <div class="vpc-desc">${escHtml(t.vipHeroDesc)}</div>
             <div class="vpc-preview-lbl">${escHtml(t.vipPreviewHint)}</div>
@@ -630,21 +696,14 @@ export class GameUI {
                 </div>
                 <div class="vpc-title">${escHtml(t.vipMythicTitle)}</div>
               </div>
-              <a class="btn btn-primary btn-sm vpc-pay-btn" href="${escHtml(MONETIZATION_CONFIG.saweriaUrl)}" target="_blank" rel="noopener noreferrer">${escHtml(t.vipPayBtn(MONETIZATION_CONFIG.packPriceLabel))}</a>
+              ${mythicPayBtnHtml}
             </div>
             <div class="vpc-desc">${escHtml(t.vipMythicDesc)}</div>
             <div class="vpc-preview-lbl">${escHtml(t.vipPreviewHint)}</div>
             <div class="vip-outfit-row">${mythicPreviewBtns}</div>
           </div>
 
-          <a class="support-link-btn saweria solo bundle-btn" href="${escHtml(MONETIZATION_CONFIG.saweriaUrl)}" target="_blank" rel="noopener noreferrer">
-            <div class="sl-left">
-              <span class="sl-top">${escHtml(t.vipBundleBadge)} • ${escHtml(t.vipSaweriaTop)}</span>
-              <strong>${escHtml(t.vipBundleTitle)} — ${escHtml(MONETIZATION_CONFIG.bundlePriceLabel)} →</strong>
-              <span class="sl-sub">${escHtml(t.vipBundleDesc)}</span>
-            </div>
-            <span class="sl-price-pill">${escHtml(MONETIZATION_CONFIG.bundlePriceLabel)}</span>
-          </a>
+          ${bundleCardHtml}
         </div>
 
         <div class="settings-section">
@@ -686,6 +745,11 @@ export class GameUI {
     this.supportOverlay.querySelector('#btn-support-close')?.addEventListener('click', () => this.closeSupport());
     this.supportOverlay.querySelector('#btn-vip-google-login')?.addEventListener('click', () => {
       void this.actions.onGoogleLogin();
+    });
+    this.supportOverlay.querySelectorAll<HTMLButtonElement>('[data-guest-saweria]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.promptGoogleLogin('saweria');
+      });
     });
     this.supportOverlay.querySelectorAll<HTMLButtonElement>('[data-vip-preview]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -739,18 +803,26 @@ export class GameUI {
     const isWorld = this.leaderboardTab === 'world';
     const configured = cloudService.isConfigured();
 
+    const selfPacks = this.getOwnedPackFlags(p);
     const renderRow = (r: LeaderboardEntry, idx: number) => {
       const rank = idx + 1;
       const medal = rank === 1 ? 'rank-gold' : rank === 2 ? 'rank-silver' : rank === 3 ? 'rank-bronze' : '';
       const isYou = r.tag === 'YOU';
+      const showHero = isYou ? selfPacks.hasHero : Boolean(r.hasHero);
+      const showMythic = isYou
+        ? selfPacks.hasMythic
+        : typeof r.hasMythic === 'boolean'
+          ? r.hasMythic
+          : Boolean(r.isSupporter) && !showHero;
       const tagBadge =
         r.tag === 'YOU'
           ? `<span class="tag tag-eq">${escHtml(t.lbTagYou)}</span>`
           : r.tag === 'WORLD'
-            ? `<span class="tag tag-world">${escHtml(t.lbTagWorld)}</span>`
+            ? `<span class="tag tag-world tag-icon-only" title="${escHtml(t.lbTagWorld)}" aria-label="${escHtml(t.lbTagWorld)}">${PLAYER_ICON}</span>`
             : r.tag === 'FRIEND'
               ? `<span class="tag tag-friend">${escHtml(t.lbTagFriend)}</span>`
               : `<span class="tag tag-id">${escHtml(t.lbTagRival)}</span>`;
+      const packBadgesHtml = `${showMythic ? '<span class="tag tag-vip">★ VIP</span>' : ''}${showHero ? '<span class="tag tag-hero">⚡ HERO</span>' : ''}`;
       const avatarHtml = isWorld
         ? r.avatarUrl
           ? `<img class="lb-avatar" src="${escHtml(r.avatarUrl)}" alt="" referrerpolicy="no-referrer" />`
@@ -795,7 +867,7 @@ export class GameUI {
           <div class="lb-name-col">
             <div class="lb-name-line">
               <strong>${escHtml(r.name)}</strong>
-              ${r.isSupporter ? '<span class="tag tag-vip">★ VIP</span>' : ''}
+              ${packBadgesHtml}
               ${tagBadge}
             </div>
             <div class="lb-outfit">${escHtml(r.outfitName)}</div>
@@ -1544,12 +1616,25 @@ export class GameUI {
       `;
     }
 
+    const { hasMythic, hasHero } = this.getOwnedPackFlags(profile);
+    const brandBadgePrefix =
+      hasMythic && hasHero
+        ? '★ VIP • ⚡ HERO • '
+        : hasHero
+          ? '⚡ HERO • '
+          : hasMythic
+            ? '★ VIP • '
+            : this.isGuestOnlineLocked()
+              ? `${escHtml(t.guestTag)} • `
+              : '';
+    const supportNavLabel = hasMythic ? t.vip : hasHero ? t.hero : t.support;
+
     this.root.innerHTML = `
       <div class="menu-shell left-layout">
         <div class="menu-topbar">
           <div class="brand-block">
             <h1 class="brand-title">KEYSTRIKE</h1>
-            <div class="brand-pill">${profile.isSupporter ? '★ VIP • ' : this.isGuestOnlineLocked() ? `${escHtml(t.guestTag)} • ` : ''}${escHtml(profile.playerName.toUpperCase())} • ${escHtml(t.brandTagline)}</div>
+            <div class="brand-pill">${brandBadgePrefix}${escHtml(profile.playerName.toUpperCase())} • ${escHtml(t.brandTagline)}</div>
           </div>
 
           <div class="topbar-right pointer-on">
@@ -1574,9 +1659,9 @@ export class GameUI {
                       <span>${escHtml(t.login)}</span>
                     </button>`
               }
-              <button class="btn btn-icon btn-support ${profile.isSupporter ? 'vip-active' : ''}" id="btn-open-support">
+              <button class="btn btn-icon btn-support ${hasMythic || hasHero ? 'vip-active' : ''}" id="btn-open-support">
                 ${SUPPORT_ICON}
-                <span>${escHtml(profile.isSupporter ? t.vip : t.support)}</span>
+                <span>${escHtml(supportNavLabel)}</span>
               </button>
               <button class="btn btn-icon" id="btn-open-leaderboard">
                 ${TROPHY_ICON}
@@ -2652,6 +2737,21 @@ export class GameUI {
            </div>`
         : '';
 
+    const guestReminderHtml = this.isGuestOnlineLocked()
+      ? `
+          <div class="result-guest-banner">
+            <div class="rgb-text">
+              <strong>☁ ${escHtml(t.resGuestTitle)}</strong>
+              <span>${escHtml(t.resGuestDesc)}</span>
+            </div>
+            <button class="btn btn-google btn-sm" id="btn-res-google-login">
+              ${GOOGLE_G_ICON}
+              <span>${escHtml(t.resGuestBtn)}</span>
+            </button>
+          </div>
+        `
+      : '';
+
     overlay.innerHTML = `
       <div class="modal-card">
         <div style="font-size:12px;color:var(--ash);font-weight:700;">${escHtml(snap.stage.title)}</div>
@@ -2667,6 +2767,7 @@ export class GameUI {
         </div>
 
         ${unlockHtml}
+        ${guestReminderHtml}
 
         <div class="action-bar">
           ${canNext ? `<button class="btn btn-primary" id="btn-res-next">${escHtml(t.btnNextOpp)}</button>` : ''}
@@ -2678,6 +2779,10 @@ export class GameUI {
       </div>
     `;
     overlay.style.display = 'flex';
+
+    overlay.querySelector('#btn-res-google-login')?.addEventListener('click', () => {
+      void this.actions.onGoogleLogin();
+    });
 
     overlay.querySelector('#btn-res-next')?.addEventListener('click', () => this.actions.onNextStage());
     overlay.querySelector('#btn-res-rematch')?.addEventListener('click', () => this.actions.onRematch());

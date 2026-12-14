@@ -35,9 +35,20 @@ interface CloudProfileRow {
   total_wins: number;
   power_score: number;
   is_supporter: boolean;
+  has_mythic?: boolean;
+  has_hero?: boolean;
   profile_json?: Partial<PlayerProfile> | null;
   updated_at: string;
 }
+
+const HERO_OUTFIT_NAMES = new Set([
+  'armor crimson mk-88',
+  'crimson armor mk-88',
+  'laba-laba jalanan',
+  'street arachnid',
+  'kapten sentinel',
+  'captain sentinel',
+]);
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
 const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() ?? '';
@@ -421,22 +432,33 @@ class CloudService {
       const rows = (Array.isArray(data) ? data : []) as CloudProfileRow[];
       const myId = this.currentUser?.id ?? null;
 
-      const entries: LeaderboardEntry[] = rows.map((row) => ({
-        id: row.user_id,
-        name: row.player_name || 'Street Fighter',
-        tag: myId && row.user_id === myId ? 'YOU' : 'WORLD',
-        avatarUrl: row.avatar_url ?? undefined,
-        bestWpm: row.best_wpm ?? 0,
-        bestCombo: row.best_combo ?? 0,
-        stagesCleared: row.stages_cleared ?? 0,
-        bestEndlessWave: row.best_endless_wave ?? 0,
-        pvpWins: row.pvp_wins ?? 0,
-        totalWins: row.total_wins ?? 0,
-        powerScore: row.power_score ?? 0,
-        outfitName: row.outfit_name || 'Kaos Polos',
-        isSupporter: Boolean(row.is_supporter),
-        updatedAt: Date.parse(row.updated_at) || Date.now(),
-      }));
+      const entries: LeaderboardEntry[] = rows.map((row) => {
+        const outfitLower = (row.outfit_name || '').trim().toLowerCase();
+        const inferredHero = HERO_OUTFIT_NAMES.has(outfitLower);
+        const hasHero = typeof row.has_hero === 'boolean' ? row.has_hero : inferredHero;
+        const hasMythic =
+          typeof row.has_mythic === 'boolean'
+            ? row.has_mythic
+            : Boolean(row.is_supporter) && !inferredHero;
+        return {
+          id: row.user_id,
+          name: row.player_name || 'Street Fighter',
+          tag: myId && row.user_id === myId ? 'YOU' : 'WORLD',
+          avatarUrl: row.avatar_url ?? undefined,
+          bestWpm: row.best_wpm ?? 0,
+          bestCombo: row.best_combo ?? 0,
+          stagesCleared: row.stages_cleared ?? 0,
+          bestEndlessWave: row.best_endless_wave ?? 0,
+          pvpWins: row.pvp_wins ?? 0,
+          totalWins: row.total_wins ?? 0,
+          powerScore: row.power_score ?? 0,
+          outfitName: row.outfit_name || 'Kaos Polos',
+          isSupporter: Boolean(row.is_supporter || hasMythic || hasHero),
+          hasMythic,
+          hasHero,
+          updatedAt: Date.parse(row.updated_at) || Date.now(),
+        };
+      });
 
       return {
         ok: true,

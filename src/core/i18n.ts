@@ -287,6 +287,7 @@ export const UI_TEXT = {
     login: 'Masuk',
     support: 'Dukung',
     vip: 'VIP',
+    hero: 'HERO',
     ranks: 'Peringkat',
     studio: 'Studio',
     settings: 'Pengaturan',
@@ -345,9 +346,12 @@ export const UI_TEXT = {
     // Auth Gate
     guestTag: 'TAMU',
     authKicker: 'GAME ADU KETIK JALANAN • ONLINE',
+    authSaweriaKicker: 'LOGIN GOOGLE DULU SEBELUM SAWER',
     authChecking: 'Memeriksa sesi akun Google...',
     authSub:
       'Masuk dengan Google untuk masuk <strong>World Top 100</strong>, Online PvP, dan Cloud Save — atau coba dulu lewat Mode Tamu.',
+    authSaweriaSub:
+      'Masuk dengan Google dulu sebelum membuka Saweria supaya paket <strong>★ VIP / ⚡ HERO</strong> langsung tersimpan permanen di akunmu & aman lintas perangkat!',
     authPerk1Title: 'World Top 100 Global',
     authPerk1Sub: 'Skor WPM, Endless Wave & PvP langsung masuk peringkat dunia.',
     authPerk2Title: 'Online PvP 1v1 & 10 Stage',
@@ -424,7 +428,8 @@ export const UI_TEXT = {
 
     // Support / VIP Modal
     vipActiveTag: '★ VIP AKTIF',
-    vipAllActiveTag: '★ SEMUA PAKET VIP AKTIF',
+    vipHeroActiveTag: '⚡ HERO AKTIF',
+    vipAllActiveTag: '★ VIP + ⚡ HERO AKTIF',
     vipPackTag: (price: string) => `TOKO VIP SAWERIA • MULAI ${price}`,
     vipTitle: 'TOKO PAKET VIP',
     vipSub: () => `100% Kosmetik Eksklusif (Anti Pay-to-Win) • Nominal otomatis di Saweria, aktif permanen!`,
@@ -523,6 +528,10 @@ export const UI_TEXT = {
     statMaxCombo: 'Kombo Maks',
     statParries: 'Tangkisan Sempurna',
     newOutfitUnlocked: 'KOSTUM BARU TERBUKA',
+    resGuestTitle: 'SIMPAN PROGRESMU KE CLOUD!',
+    resGuestDesc:
+      'Skor WPM, stage & kostum dari match ini cuma tersimpan di browser ini. Masuk Google sekarang biar masuk Top 100 Dunia & gak hilang!',
+    resGuestBtn: 'Masuk Google & Simpan',
     btnNextOpp: 'Lawan Berikutnya',
     btnPvpRematch: 'Tanding Ulang PvP',
     btnRematch: 'Tanding Ulang',
@@ -562,6 +571,7 @@ export const UI_TEXT = {
     login: 'Login',
     support: 'Support',
     vip: 'VIP',
+    hero: 'HERO',
     ranks: 'Ranks',
     studio: 'Studio',
     settings: 'Settings',
@@ -620,9 +630,12 @@ export const UI_TEXT = {
     // Auth Gate
     guestTag: 'GUEST',
     authKicker: 'INDONESIAN STREET TYPING BRAWLER • ONLINE',
+    authSaweriaKicker: 'SIGN IN WITH GOOGLE BEFORE SAWERIA',
     authChecking: 'Checking Google session...',
     authSub:
       'Sign in with Google to enter the <strong>World Top 100</strong>, play Online PvP, and enable Cloud Save — or try first as a Guest.',
+    authSaweriaSub:
+      'Sign in with Google first before opening Saweria so your <strong>★ VIP / ⚡ HERO</strong> pack saves permanently to your account across devices!',
     authPerk1Title: 'World Top 100 Global',
     authPerk1Sub: 'Your WPM, Endless Wave & PvP scores rank worldwide.',
     authPerk2Title: 'Online PvP 1v1 & 10-Stage Ladder',
@@ -699,7 +712,8 @@ export const UI_TEXT = {
 
     // Support / VIP Modal
     vipActiveTag: '★ VIP ACTIVE',
-    vipAllActiveTag: '★ ALL VIP PACKS ACTIVE',
+    vipHeroActiveTag: '⚡ HERO ACTIVE',
+    vipAllActiveTag: '★ VIP + ⚡ HERO ACTIVE',
     vipPackTag: (price: string) => `SAWERIA VIP SHOP • FROM ${price}`,
     vipTitle: 'VIP COSMETIC SHOP',
     vipSub: () => `100% Cosmetic Only (Zero Pay-to-Win) • Auto-detected by Saweria amount, unlocked forever!`,
@@ -798,6 +812,10 @@ export const UI_TEXT = {
     statMaxCombo: 'Max Combo',
     statParries: 'Perfect Parries',
     newOutfitUnlocked: 'NEW OUTFIT UNLOCKED',
+    resGuestTitle: 'SAVE YOUR PROGRESS TO CLOUD!',
+    resGuestDesc:
+      'Your WPM, stage & outfit progress from this match is only saved locally. Sign in with Google now to join World Top 100 & keep it forever!',
+    resGuestBtn: 'Sign in with Google & Save',
     btnNextOpp: 'Next Opponent',
     btnPvpRematch: 'PvP Rematch',
     btnRematch: 'Rematch',
