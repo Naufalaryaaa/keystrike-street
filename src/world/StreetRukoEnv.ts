@@ -170,6 +170,94 @@ function createBarberPoleTexture(): THREE.CanvasTexture {
 }
 
 /**
+ * Authentic Indonesian "WARTEG BAHARI" Banner Texture!
+ * Iconic bright yellow & emerald-green block design with bold red-white-outlined lettering,
+ * classic left oval emblem badge ("WB"), vibrant red/green trim bars & "WARTEG MODERN • BUKA 24 JAM".
+ */
+function createWartegBahariBannerTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 144;
+  const ctx = c.getContext('2d')!;
+
+  // Bright signature yellow-to-warm-gold top body + emerald green bottom strip
+  const bg = ctx.createLinearGradient(0, 0, 0, 102);
+  bg.addColorStop(0, '#fff029');
+  bg.addColorStop(1, '#f7d117');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 512, 102);
+
+  // Top crimson & emerald accent ribbons
+  ctx.fillStyle = '#0d9944';
+  ctx.fillRect(0, 0, 512, 12);
+  ctx.fillStyle = '#d92020';
+  ctx.fillRect(0, 12, 512, 6);
+
+  // Subtle decorative green-yellow diagonal speed swoosh on left/right
+  ctx.fillStyle = '#0f9e48';
+  ctx.beginPath();
+  ctx.moveTo(0, 102);
+  ctx.lineTo(512, 102);
+  ctx.lineTo(512, 144);
+  ctx.lineTo(0, 144);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#d92020';
+  ctx.fillRect(0, 98, 512, 5);
+
+  // Outer crisp comic ink border
+  ctx.strokeStyle = '#0d0e12';
+  ctx.lineWidth = 7;
+  ctx.strokeRect(3.5, 3.5, 505, 137);
+
+  // Iconic oval emblem badge on left ("WB" Warteg Bahari crest!)
+  ctx.save();
+  ctx.translate(60, 58);
+  ctx.fillStyle = '#0d9944';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 42, 30, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#ffffff';
+  ctx.stroke();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = '#d92020';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 35, 23, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#fff029';
+  ctx.font = '900 28px "Chakra Petch", Impact, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('WB', 0, 2);
+  ctx.restore();
+
+  // Small stylized "WARTEG" green ribbon label above main title + iconic bold RED "WARTEG BAHARI"
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  ctx.font = '900 44px "Chakra Petch", Impact, sans-serif';
+  ctx.lineWidth = 9;
+  ctx.strokeStyle = '#ffffff';
+  ctx.strokeText('WARTEG BAHARI', 292, 56);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#0b5c28';
+  ctx.strokeText('WARTEG BAHARI', 292, 56);
+  ctx.fillStyle = '#e01b1b';
+  ctx.fillText('WARTEG BAHARI', 292, 56);
+
+  // Crisp slogan on bottom emerald green band
+  ctx.fillStyle = '#fff9d6';
+  ctx.font = '800 19px "Space Grotesk", sans-serif';
+  ctx.fillText('WARTEG MODERN • NASI RAMES • OREK TEMPE • 24 JAM', 256, 122);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
  * Bespoke Authentic Indonesian "Gang Ruko" Architecture Builder!
  * Replaces generic template cubes with 10 uniquely designed real-world Indonesian shophouses
  * across North & South sides, complete with rattling rolling doors, spandek canopies, AC units,
@@ -646,11 +734,12 @@ export class StreetRukoEnv {
       addBox('warmGlow', 0.24, 0.24, 0.24, x, y0 + 2.56, z);
     }
 
-    // 7. WARTEG BAHARI (x = -8.1, turquoise-green & white ceramic tiles + angled glass food showcase!)
+    // 7. WARTEG BAHARI (x = -8.1, iconic yellow-green Indonesian Warteg Bahari + angled glass food showcase!)
     {
       const x = -8.1;
       addBox('tealTile', 5.28, 6.7, 4.2, x, y0 + 3.35, 10.65);
       addBox('whiteTrim', 5.32, 2.9, 0.22, x, y0 + 1.45, 8.62);
+      addBox('greenAccent', 5.34, 0.42, 0.24, x, y0 + 0.22, 8.6);
       addBox('warmGlow', 3.6, 2.3, 0.14, x, y0 + 1.45, 8.56);
       // Iconic angled Warteg glass etalase brimming with colorful tray dishes!
       addBox('wood', 2.4, 0.92, 0.68, x - 0.45, y0 + 0.46, 8.18);
@@ -659,11 +748,11 @@ export class StreetRukoEnv {
       addBox('redAccent', 0.56, 0.14, 0.34, x - 1.1, y0 + 1.14, 8.15);
       addBox('yellowWall', 0.56, 0.14, 0.34, x - 0.45, y0 + 1.14, 8.15);
       addBox('greenAccent', 0.56, 0.14, 0.34, x + 0.2, y0 + 1.14, 8.15);
-      addRattlingShutter('Shutter_Warteg', x + 1.88, y0 + 1.48, 8.52, 1.15, 2.65, 0x1a7a6e);
-      // Blue-white striped Warteg awning
+      addRattlingShutter('Shutter_Warteg', x + 1.88, y0 + 1.48, 8.52, 1.15, 2.65, 0x148c46);
+      // Authentic green-and-yellow striped Warteg Bahari awning!
       for (let i = 0; i < 6; i++) {
         addBox(
-          i % 2 === 0 ? 'blueAccent' : 'whiteTrim',
+          i % 2 === 0 ? 'greenAccent' : 'yellowWall',
           0.86,
           0.14,
           1.45,
@@ -676,19 +765,14 @@ export class StreetRukoEnv {
       addBox('glassDark', 1.6, 1.4, 0.14, x - 1.1, y0 + 5.05, 8.54);
       addBox('warmGlow', 1.6, 1.4, 0.14, x + 1.1, y0 + 5.05, 8.54);
       addAcUnit(x, y0 + 4.35, 8.42, -1);
-      addSignBox(
-        'WARTEG BAHARI',
-        'NASI RAMES • OREK TEMPE • 24 JAM',
-        '#144038',
-        '#fff6de',
-        '#f2c238',
-        4.1,
-        0.88,
-        x,
-        y0 + 3.68,
-        7.85,
-        Math.PI
-      );
+      // Authentic Warteg Kharisma Bahari bright yellow/green/red spanduk banner!
+      const wbMat = new THREE.MeshBasicMaterial({ map: createWartegBahariBannerTexture() });
+      this.signMats.push(wbMat);
+      const wbSign = new THREE.Mesh(new THREE.BoxGeometry(4.65, 1.05, 0.18), wbMat);
+      wbSign.position.set(x, y0 + 3.74, 7.82);
+      wbSign.rotation.y = Math.PI;
+      attachInkOutline(wbSign, 0.015, 0x0d0e12);
+      this.group.add(wbSign);
     }
 
     // 8. WARNET & GAMING 24 JAM (x = -2.7, dark cyber facade + glowing cyan/pink RGB LED strips!)
@@ -806,6 +890,131 @@ export class StreetRukoEnv {
       );
     }
 
+    // =========================================================================
+    // FULL 360° EXTENSION RUKO + EAST & WEST T-JUNCTION BLOCKS (ZERO EMPTY VOID!)
+    // =========================================================================
+
+    // 11. NORTH-WEST: APOTEK & KLINIK 24 JAM (x = -16.2) + Corner Ruko (x = -21.6)
+    {
+      const x = -16.2;
+      addBox('whiteTrim', 5.3, 7.6, 4.4, x, y0 + 3.8, -6.5);
+      addBox('greenAccent', 5.34, 0.55, 0.24, x, y0 + 3.2, -4.28);
+      addBox('coolGlow', 3.9, 2.55, 0.14, x, y0 + 1.48, -4.3);
+      addBox('greenAccent', 5.28, 0.14, 1.35, x, y0 + 3.16, -3.72, 0.16);
+      // Iconic glowing green pharmacy cross on 2nd floor!
+      addBox('greenAccent', 0.95, 0.28, 0.18, x, y0 + 5.35, -4.24);
+      addBox('greenAccent', 0.28, 0.95, 0.18, x, y0 + 5.35, -4.24);
+      addBox('glassDark', 1.2, 1.3, 0.14, x - 1.55, y0 + 5.35, -4.3);
+      addBox('glassDark', 1.2, 1.3, 0.14, x + 1.55, y0 + 5.35, -4.3);
+      addSignBox('APOTEK SEHAT 24H', 'OBAT RESEP • VITAMIN • KLINIK', '#0e4a2b', '#ffffff', '#4ce88a', 4.1, 0.86, x, y0 + 3.7, -3.58);
+      // Far North-West corner block
+      addBox('ochreWall', 5.4, 8.2, 4.6, -21.6, y0 + 4.1, -6.5);
+      addBox('warmGlow', 3.2, 1.4, 0.14, -21.6, y0 + 5.4, -4.18);
+      addBox('blueAccent', 5.44, 0.32, 4.7, -21.6, y0 + 8.24, -6.5);
+    }
+
+    // 12. NORTH-EAST: LAUNDRY KILOAN (x = +16.2) + Corner Ruko (x = +21.6)
+    {
+      const x = 16.2;
+      addBox('blueAccent', 5.3, 7.2, 4.4, x, y0 + 3.6, -6.5);
+      addBox('whiteTrim', 5.34, 3.0, 0.22, x, y0 + 1.5, -4.32);
+      addBox('coolGlow', 3.6, 2.4, 0.14, x, y0 + 1.45, -4.28);
+      // Front-loading washer silhouettes visible through glass!
+      for (const wx of [-0.9, 0.0, 0.9]) {
+        addBox('whiteTrim', 0.72, 0.86, 0.3, x + wx, y0 + 0.52, -4.16);
+        addCyl('glassDark', 0.22, 0.22, 0.08, 10, x + wx, y0 + 0.56, -4.0, Math.PI / 2);
+      }
+      addBox('yellowWall', 5.26, 0.14, 1.35, x, y0 + 3.16, -3.72, 0.16);
+      addBox('glassDark', 3.2, 1.35, 0.14, x, y0 + 5.2, -4.3);
+      addAcUnit(x + 1.7, y0 + 4.35, -4.18, 1);
+      addSignBox('LAUNDRY KILAT', 'CUCI SETRIKA • 3 JAM SELESAI', '#123866', '#ffffff', '#ffe047', 4.05, 0.86, x, y0 + 3.68, -3.58);
+      // Far North-East corner block
+      addBox('creamWall', 5.4, 8.6, 4.6, 21.6, y0 + 4.3, -6.5);
+      addBox('warmGlow', 3.4, 1.5, 0.14, 21.6, y0 + 5.6, -4.18);
+      addTorenAir(21.6, y0 + 8.6, -6.2);
+    }
+
+    // 13. SOUTH-WEST: RM PADANG "SEDERHANA" (x = -15.8, behind/beside Pos Ronda!) + Corner Ruko (x = -21.2)
+    {
+      const x = -15.8;
+      addBox('creamWall', 5.3, 7.1, 4.2, x, y0 + 3.55, 10.65);
+      addBox('warmGlow', 3.7, 2.45, 0.14, x, y0 + 1.45, 8.54);
+      // Iconic Minang Rumah Gadang upturned red-gold roof eaves!
+      addBox('redAccent', 5.5, 0.24, 1.55, x, y0 + 3.25, 7.98, -0.25);
+      addBox('goldAccent' in buckets ? 'yellowWall' : 'yellowWall', 5.56, 0.16, 0.12, x, y0 + 3.02, 7.26);
+      // Upturned Minang twin roof horns on top parapet!
+      buckets.redAccent.push(cn(0.85, 1.65, 4, x - 2.1, y0 + 7.65, 10.1, 0, Math.PI / 4, 0.32));
+      buckets.redAccent.push(cn(0.85, 1.65, 4, x + 2.1, y0 + 7.65, 10.1, 0, Math.PI / 4, -0.32));
+      addBox('yellowWall', 5.38, 0.26, 4.35, x, y0 + 7.1, 10.65);
+      addBox('glassDark', 1.5, 1.35, 0.14, x - 1.15, y0 + 5.15, 8.54);
+      addBox('warmGlow', 1.5, 1.35, 0.14, x + 1.15, y0 + 5.15, 8.54);
+      addSignBox('RM PADANG ASLI', 'RENDANG • AYAM POP • GULAI', '#7a1616', '#fff8de', '#f6c438', 4.2, 0.9, x, y0 + 3.72, 7.82, Math.PI);
+      // Far South-West corner block
+      addBox('terracottaWall', 5.4, 7.8, 4.4, -21.2, y0 + 3.9, 10.65);
+      addBox('warmGlow', 3.1, 1.4, 0.14, -21.2, y0 + 5.2, 8.44);
+    }
+
+    // 14. SOUTH-EAST: TOKO BANGUNAN (x = +13.5) + Corner Ruko (x = +19.0)
+    {
+      const x = 13.5;
+      addBox('concreteGrey', 5.3, 6.8, 4.2, x, y0 + 3.4, 10.65);
+      addBox('darkMetal', 4.1, 2.65, 0.16, x, y0 + 1.48, 8.56);
+      addBox('orangeToren', 5.28, 0.14, 1.38, x, y0 + 3.16, 7.98, -0.16);
+      addBox('glassDark', 3.2, 1.35, 0.14, x, y0 + 5.15, 8.54);
+      addSignBox('TB MAJU JAYA', 'CAT • SEMEN • ALAT LISTRIK', '#3b2416', '#fff5e0', '#ff8c29', 4.1, 0.86, x, y0 + 3.68, 7.82, Math.PI);
+      // Far South-East corner block
+      addBox('sageWall', 5.6, 8.0, 4.4, 19.0, y0 + 4.0, 10.65);
+      addBox('warmGlow', 3.2, 1.4, 0.14, 19.0, y0 + 5.3, 8.44);
+    }
+
+    // 15. EAST & WEST T-JUNCTION CROSS-STREET BUILDINGS + STREET TREES + OVERHEAD JAKARTA JPO SKYBRIDGE!
+    // Sits cleanly at x = ±25.5 (just past vehicle wrap at ±22) so rotating 360° NEVER sees an empty sky void!
+    const endColors: (keyof typeof buckets)[] = ['creamWall', 'terracottaWall', 'ochreWall', 'sageWall', 'slateWall'];
+    for (const side of [-1, 1] as const) {
+      const ex = side * 26.2;
+      // Continuous cross-street ruko wall spanning z = -14 to +18!
+      const zSlots = [-11.5, -5.8, 0.0, 5.8, 11.6];
+      zSlots.forEach((ez, idx) => {
+        const h = 7.4 + ((idx * 3 + (side > 0 ? 1 : 0)) % 4) * 1.45;
+        const col = endColors[(idx + (side > 0 ? 2 : 0)) % endColors.length];
+        addBox(col, 4.8, h, 5.5, ex, y0 + h * 0.5, ez);
+        // Illuminated windows facing down the alley toward fighters
+        const faceX = ex - side * 2.42;
+        addBox(idx % 2 === 0 ? 'warmGlow' : 'coolGlow', 0.12, 2.2, 3.8, faceX, y0 + 1.5, ez);
+        addBox('redAccent', 1.15, 0.16, 5.2, faceX - side * 0.45, y0 + 3.1, ez, 0, 0, side * 0.16);
+        addBox(idx % 2 === 1 ? 'warmGlow' : 'glassDark', 0.12, 1.4, 3.6, faceX, y0 + 5.2, ez);
+      });
+
+      // Iconic Jakarta JPO (Pedestrian Skybridge) spanning high above both street ends (y = 6.2m, clear of traffic!)
+      const jpoX = side * 21.8;
+      addBox('silverMetal', 2.2, 0.34, 15.5, jpoX, 6.2, 2.1);
+      addBox('blueAccent', 2.35, 1.05, 15.5, jpoX, 6.9, 2.1);
+      addBox('silverMetal', 2.4, 0.18, 15.8, jpoX, 8.2, 2.1); // JPO roof
+      addBox('concreteGrey', 0.65, 6.2, 0.65, jpoX, 3.1, -3.6); // North support column
+      addBox('concreteGrey', 0.65, 6.2, 0.65, jpoX, 3.1, 7.6);  // South support column
+      addSignBox(
+        side < 0 ? 'HALTE BLOK M' : 'PASAR BARU',
+        'JPO PENYEBERANGAN • HATI-HATI',
+        '#142c54',
+        '#ffffff',
+        '#f4c438',
+        6.8,
+        0.92,
+        jpoX - side * 1.24,
+        7.0,
+        2.1,
+        side < 0 ? Math.PI / 2 : -Math.PI / 2
+      );
+
+      // Lush tropical Indonesian Angsana street trees framing the corners
+      for (const tz of [-3.1, 7.1]) {
+        const tx = side * 18.8;
+        addCyl('wood', 0.16, 0.24, 3.2, 7, tx, y0 + 1.6, tz);
+        buckets.greenAccent.push(prep(new THREE.SphereGeometry(1.45, 9, 7)).translate(tx, y0 + 3.7, tz));
+        buckets.greenAccent.push(prep(new THREE.SphereGeometry(1.1, 8, 6)).translate(tx + side * 0.6, y0 + 3.2, tz + 0.4));
+      }
+    }
+
     // Emit merged palette meshes (super low draw calls, crisp cel-shaded outlines!)
     const toonMap: [keyof typeof buckets, number, number][] = [
       ['creamWall', 0xe8dfd0, 0.018],
@@ -910,19 +1119,37 @@ export class StreetRukoEnv {
     for (const g of lampGlowGeos) g.dispose();
     this.group.add(new THREE.Mesh(lgm, this.warmGlowMat));
 
-    // Distant urban Indonesian skyline silhouettes + glowing apartment windows behind North & South blocks!
+    // Full 360° Distant Urban Indonesian Skyline Ring (North, South, East & West — ZERO empty horizon!)
     const skyGeos: THREE.BufferGeometry[] = [];
     const winGeos: THREE.BufferGeometry[] = [];
-    const heights = [12, 16, 9.5, 19, 13.5, 15, 11, 17.5, 10.5, 14];
+    const heights = [12, 16, 9.5, 19, 13.5, 15, 11, 17.5, 10.5, 14, 16.5, 12.5];
     for (let i = 0; i < heights.length; i++) {
-      const sx = -22 + i * 4.9;
+      const sx = -27 + i * 4.9;
       const h = heights[i];
-      skyGeos.push(bx(4.1, h, 3.2, sx, h / 2, -16.5));
-      skyGeos.push(bx(4.1, h * 0.85, 3.2, sx, h * 0.425, 20.5));
+      skyGeos.push(bx(4.2, h, 3.2, sx, h / 2, -16.5));
+      skyGeos.push(bx(4.2, h * 0.88, 3.2, sx, h * 0.44, 20.5));
       for (let wy = 4.5; wy < h - 1.5; wy += 2.2) {
         if ((i + Math.floor(wy)) % 2 === 0) {
           winGeos.push(bx(0.55, 0.65, 0.08, sx - 0.8, wy, -14.88));
           winGeos.push(bx(0.55, 0.65, 0.08, sx + 0.8, wy, -14.88));
+          winGeos.push(bx(0.55, 0.65, 0.08, sx - 0.8, wy * 0.85, 18.88));
+          winGeos.push(bx(0.55, 0.65, 0.08, sx + 0.8, wy * 0.85, 18.88));
+        }
+      }
+    }
+    // East & West skyscraper skyline walls behind the T-junction blocks!
+    const ewHeights = [14, 18.5, 11.5, 20, 15, 13, 17, 12];
+    for (let i = 0; i < ewHeights.length; i++) {
+      const sz = -17 + i * 5.2;
+      const h = ewHeights[i];
+      skyGeos.push(bx(3.6, h, 4.4, -33.5, h / 2, sz));
+      skyGeos.push(bx(3.6, h * 0.92, 4.4, 33.5, h * 0.46, sz));
+      for (let wy = 5.0; wy < h - 1.5; wy += 2.4) {
+        if ((i + Math.floor(wy)) % 2 === 0) {
+          winGeos.push(bx(0.08, 0.68, 0.65, -31.65, wy, sz - 0.85));
+          winGeos.push(bx(0.08, 0.68, 0.65, -31.65, wy, sz + 0.85));
+          winGeos.push(bx(0.08, 0.68, 0.65, 31.65, wy * 0.9, sz - 0.85));
+          winGeos.push(bx(0.08, 0.68, 0.65, 31.65, wy * 0.9, sz + 0.85));
         }
       }
     }

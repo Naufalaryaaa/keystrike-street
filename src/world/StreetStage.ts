@@ -181,7 +181,7 @@ export class StreetStage {
   }
 
   private buildRoadAndCurbs(): void {
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(58, 20), this.roadMat);
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(66, 26), this.roadMat);
     road.rotation.x = -Math.PI / 2;
     road.position.set(0, 0, 2.0);
     road.receiveShadow = true;
@@ -189,7 +189,7 @@ export class StreetStage {
 
     // Street lane dashes & crosswalk stripes on both ends (1 merged draw call)
     const markingGeos: THREE.BufferGeometry[] = [];
-    for (let x = -20; x <= 20; x += 4.6) {
+    for (let x = -22; x <= 22; x += 4.6) {
       markingGeos.push(bakeBox(2.2, 0.008, 0.16, x, 0.005, 1.95));
     }
     for (let z = -1.8; z <= 5.4; z += 0.9) {
@@ -203,14 +203,14 @@ export class StreetStage {
     markingsMesh.receiveShadow = true;
     this.gangGroup.add(markingsMesh);
 
-    // Inked concrete sidewalks on BOTH sides of the 360-degree street
+    // Inked concrete sidewalks enclosing ALL 4 sides seamlessly into the T-junction blocks
     const sidewalkMat = createToonMaterial({ map: createSidewalkTexture(), color: 0xffffff });
     const swGeo = mergeGeometries(
       [
-        bakeBox(56, 0.2, 4.4, 0, 0.1, -4.55),
-        bakeBox(56, 0.2, 5.2, 0, 0.1, 9.15),
-        bakeBox(4.5, 0.2, 20, -21.8, 0.1, 2.0),
-        bakeBox(4.5, 0.2, 20, 21.8, 0.1, 2.0),
+        bakeBox(64, 0.2, 5.2, 0, 0.1, -4.95),
+        bakeBox(64, 0.2, 5.8, 0, 0.1, 9.45),
+        bakeBox(6.4, 0.2, 26, -24.8, 0.1, 2.0),
+        bakeBox(6.4, 0.2, 26, 24.8, 0.1, 2.0),
       ],
       false
     )!;

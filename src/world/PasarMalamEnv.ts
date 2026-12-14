@@ -659,13 +659,96 @@ export class PasarMalamEnv {
       addSign(x, 3.68, 7.98, Math.PI, 3.5, 0.74, 'KOPI KELILING', 'ES KOPI SUSU • GULA AREN', '#162b22', '#f2b329');
     }
 
-    // Background silhouettes (distant trees, tents & festival skyline so background is lush!)
+    // =========================================================================
+    // FULL 360° PASAR MALAM ENCLOSURE: EAST & WEST CARNIVAL PAVILIONS, BIG-TOP TENTS & TREES!
+    // =========================================================================
+    // 10. WEST HORIZON (x = -19..-26): Iconic Pasar Malam "TONG SETAN" Big-Top Circus Tent + Komidi Putar + Trees!
+    {
+      // Striped red-cream conical Big-Top Tent ("TONG SETAN / SIRKUS")
+      const bx = -24.5;
+      const bz = 2.0;
+      redGeos.push(cylAt(4.8, 5.2, 3.8, 12, bx, y + 1.9, bz));
+      creamGeos.push(cylAt(4.92, 4.92, 0.55, 12, bx, y + 3.65, bz));
+      // Tall pointed circus roof cone
+      const bigRoof = prepGeo(new THREE.ConeGeometry(5.6, 5.4, 12));
+      bigRoof.translate(bx, y + 6.45, bz);
+      redGeos.push(bigRoof);
+      goldGeos.push(cylAt(0.14, 0.14, 1.8, 6, bx, y + 9.6, bz));
+      neonCyanGeos.push(cylAt(5.05, 5.05, 0.18, 12, bx, y + 3.92, bz));
+      addSign(bx + 5.1, 4.4, bz, Math.PI / 2, 5.6, 1.05, 'TONG SETAN', 'ATRAKSI MOTOR TERBANG • 10K', '#381018', '#ffd236');
+
+      // Flanking carnival food tents & Komidi Putar pavilion on North-West & South-West corners
+      blueGeos.push(cylAt(2.8, 3.0, 3.0, 10, -21.5, y + 1.5, -7.2));
+      const nwRoof = prepGeo(new THREE.ConeGeometry(3.4, 2.8, 10));
+      nwRoof.translate(-21.5, y + 4.4, -7.2);
+      goldGeos.push(nwRoof);
+      warmBulbGeos.push(cylAt(3.12, 3.12, 0.16, 10, -21.5, y + 3.05, -7.2));
+
+      pinkGeos.push(cylAt(2.8, 3.0, 3.0, 10, -21.5, y + 1.5, 11.2));
+      const swRoof = prepGeo(new THREE.ConeGeometry(3.4, 2.8, 10));
+      swRoof.translate(-21.5, y + 4.4, 11.2);
+      creamGeos.push(swRoof);
+      neonPinkGeos.push(cylAt(3.12, 3.12, 0.16, 10, -21.5, y + 3.05, 11.2));
+
+      // Festive Banyan / Alun-Alun Trees flanking West Gapura
+      for (const tz of [-5.2, 9.2]) {
+        woodGeos.push(cylAt(0.2, 0.28, 3.6, 7, -16.8, y + 1.8, tz));
+        greenGeos.push(sphereAt(1.75, -16.8, y + 4.3, tz));
+        greenGeos.push(sphereAt(1.25, -17.6, y + 3.7, tz + 0.6));
+      }
+    }
+
+    // 11. EAST HORIZON (x = +19..+26): Iconic Pasar Malam "RUMAH HANTU & KOMIDI PUTAR" + Big-Top Tents!
+    {
+      const ex = 24.5;
+      const ez = 2.0;
+      // Spooky purple-blue Pasar Malam "RUMAH HANTU" grand facade pavilion!
+      darkMetalGeos.push(boxAt(4.8, 6.2, 9.6, ex, y + 3.1, ez));
+      blueGeos.push(boxAt(5.0, 0.45, 9.9, ex, y + 6.25, ez));
+      // Twin carnival turret spires flanking Rumah Hantu entrance
+      for (const tz of [-4.4, 4.4]) {
+        redGeos.push(cylAt(1.05, 1.15, 6.6, 8, ex - 1.6, y + 3.3, ez + tz));
+        const spire = prepGeo(new THREE.ConeGeometry(1.35, 2.6, 8));
+        spire.translate(ex - 1.6, y + 7.8, ez + tz);
+        goldGeos.push(spire);
+        warmBulbGeos.push(sphereAt(0.24, ex - 1.6, y + 9.2, ez + tz));
+      }
+      neonPinkGeos.push(boxAt(0.18, 0.16, 7.6, ex - 2.48, y + 5.65, ez));
+      neonCyanGeos.push(boxAt(0.18, 0.16, 7.6, ex - 2.48, y + 3.15, ez));
+      addSign(ex - 2.6, 4.4, ez, -Math.PI / 2, 5.8, 1.05, 'RUMAH HANTU', 'WAHANA UJI NYALI • 15K', '#1e1033', '#ff52b8');
+
+      // Flanking colorful carnival tents on North-East & South-East corners
+      redGeos.push(cylAt(2.8, 3.0, 3.0, 10, 21.5, y + 1.5, -7.2));
+      const neRoof = prepGeo(new THREE.ConeGeometry(3.4, 2.8, 10));
+      neRoof.translate(21.5, y + 4.4, -7.2);
+      creamGeos.push(neRoof);
+
+      goldGeos.push(cylAt(2.8, 3.0, 3.0, 10, 21.5, y + 1.5, 11.2));
+      const seRoof = prepGeo(new THREE.ConeGeometry(3.4, 2.8, 10));
+      seRoof.translate(21.5, y + 4.4, 11.2);
+      blueGeos.push(seRoof);
+
+      // Festive Alun-Alun Trees flanking East Gapura
+      for (const tz of [-5.2, 9.2]) {
+        woodGeos.push(cylAt(0.2, 0.28, 3.6, 7, 16.8, y + 1.8, tz));
+        greenGeos.push(sphereAt(1.75, 16.8, y + 4.3, tz));
+        greenGeos.push(sphereAt(1.25, 17.6, y + 3.7, tz - 0.5));
+      }
+    }
+
+    // Full 360° Distant Festival & City Skyline Ring (North, South, East & West — ZERO open void!)
     const skylineGeos: THREE.BufferGeometry[] = [];
-    const tentHeights = [5.5, 4.2, 6.4, 4.8, 5.8, 4.4, 6.2, 4.9, 5.3];
+    const tentHeights = [6.5, 5.2, 8.4, 5.8, 7.2, 5.4, 8.0, 6.0, 6.8, 7.4, 5.8, 6.6];
     for (let i = 0; i < tentHeights.length; i++) {
-      const sx = -18 + i * 4.5;
-      skylineGeos.push(boxAt(3.8, tentHeights[i], 2.4, sx, tentHeights[i] / 2, -11.5));
-      skylineGeos.push(boxAt(3.8, tentHeights[i] * 0.85, 2.4, sx, tentHeights[i] * 0.425, 15.2));
+      const sx = -26 + i * 4.8;
+      skylineGeos.push(boxAt(4.2, tentHeights[i], 2.6, sx, tentHeights[i] / 2, -13.5));
+      skylineGeos.push(boxAt(4.2, tentHeights[i] * 0.9, 2.6, sx, tentHeights[i] * 0.45, 16.8));
+    }
+    const ewSkyH = [7.5, 9.2, 6.8, 10.5, 8.0, 7.2, 8.8, 6.5];
+    for (let i = 0; i < ewSkyH.length; i++) {
+      const sz = -15 + i * 4.8;
+      skylineGeos.push(boxAt(3.0, ewSkyH[i], 4.4, -31.5, ewSkyH[i] / 2, sz));
+      skylineGeos.push(boxAt(3.0, ewSkyH[i] * 0.95, 4.4, 31.5, ewSkyH[i] * 0.475, sz));
     }
 
     const emit = (geos: THREE.BufferGeometry[], hex: number, outline = 0.014) => {
