@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { TimeOfDay } from '../data/stages';
-import { createShopSignTexture } from './textures';
+import { getAuthenticSignTexture, type AuthenticSignId } from './AuthenticSignage';
 import { attachInkOutline, createToonMaterial } from './toon';
 import {
   createIndonesianBajaj,
@@ -198,7 +198,7 @@ export class PasarMalamEnv {
   }
 
   private buildPlazaFloorAndRing(): void {
-    const plaza = new THREE.Mesh(new THREE.PlaneGeometry(58, 22), this.floorMat);
+    const plaza = new THREE.Mesh(new THREE.PlaneGeometry(66, 28), this.floorMat);
     plaza.rotation.x = -Math.PI / 2;
     plaza.position.set(0, 0.002, 2.0);
     plaza.receiveShadow = true;
@@ -247,7 +247,7 @@ export class PasarMalamEnv {
     const redCurbs: THREE.BufferGeometry[] = [];
     const goldCurbs: THREE.BufferGeometry[] = [];
     const creamCurbs: THREE.BufferGeometry[] = [];
-    for (let i = -20; i <= 20; i++) {
+    for (let i = -24; i <= 24; i++) {
       const gBack = boxAt(0.95, 0.22, 0.28, i * 1.0, 0.11, -2.42);
       const gFront = boxAt(0.95, 0.22, 0.28, i * 1.0, 0.11, 6.62);
       const m = Math.abs(i) % 3;
@@ -267,11 +267,11 @@ export class PasarMalamEnv {
     emitCurb(goldCurbs, 0xf2ba36);
     emitCurb(creamCurbs, 0xf2eadc);
 
-    // Sidewalk slabs behind curbs
+    // Sidewalk slabs behind curbs extending seamlessly into East & West carnival grounds
     const swGeo = mergeGeometries(
       [
-        boxAt(56, 0.2, 5.2, 0, 0.1, -5.1),
-        boxAt(56, 0.2, 5.4, 0, 0.1, 9.4),
+        boxAt(66, 0.2, 6.4, 0, 0.1, -5.6),
+        boxAt(66, 0.2, 6.6, 0, 0.1, 9.9),
       ],
       false
     )!;
@@ -326,16 +326,13 @@ export class PasarMalamEnv {
       ry: number,
       w: number,
       h: number,
-      t: string,
-      s: string,
-      bg: string,
-      acc: string
+      signId: AuthenticSignId
     ) => {
       const mat = new THREE.MeshBasicMaterial({
-        map: createShopSignTexture(t, s, bg, '#fff6e4', acc),
+        map: getAuthenticSignTexture(signId),
       });
       this.stallSignMats.push(mat);
-      const sign = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.12), mat);
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.14), mat);
       sign.position.set(x, yPos, z);
       sign.rotation.y = ry;
       attachInkOutline(sign, 0.014, 0x0d0e12);
@@ -377,7 +374,7 @@ export class PasarMalamEnv {
       woodGeos.push(boxAt(0.1, 0.45, 0.36, x + 1.05, y + 0.22, z + 1.52));
       warmBulbGeos.push(sphereAt(0.11, x - 0.9, y + 2.52, z + 1.05));
       warmBulbGeos.push(sphereAt(0.11, x + 0.9, y + 2.52, z + 1.05));
-      addSign(x, 3.68, -3.72, 0, 3.45, 0.74, 'SATE MADURA', 'GEROBAK PERAHU • BUMBU KACANG', '#381515', '#f4c438');
+      addSign(x, 3.7, -3.72, 0, 3.65, 0.86, 'sate_madura');
     }
 
     // 2. BAKSO URAT BOSS (x = -5.2) — Classic Indonesian Blue-Tenda Push-Cart Bakso + Steaming Dandang!
@@ -408,7 +405,7 @@ export class PasarMalamEnv {
       addStool(blueGeos, x + 0.82, z + 1.72);
       addStool(blueGeos, x + 1.48, z + 1.72);
       warmBulbGeos.push(sphereAt(0.12, x, y + 2.6, z + 0.92));
-      addSign(x, 3.68, -3.72, 0, 3.45, 0.74, 'BAKSO URAT BOSS', 'MIE AYAM • TETELAN • SAMBEL RAWIT', '#182b3b', '#f2b329');
+      addSign(x, 3.7, -3.72, 0, 3.65, 0.86, 'bakso_urat');
     }
 
     // 3. MARTABAK SULTAN (x = 0.0, CENTER HERO!) — Bright Stainless Teflon Booth + Twin Loyang Griddles!
@@ -440,7 +437,7 @@ export class PasarMalamEnv {
       neonCyanGeos.push(boxAt(3.3, 0.07, 0.08, x, y + 2.86, z + 1.18));
       addStool(redGeos, x - 0.85, z + 1.52);
       addStool(redGeos, x + 0.85, z + 1.52);
-      addSign(x, 3.72, -3.72, 0, 3.6, 0.78, 'MARTABAK SULTAN', 'COKLAT KEJU • PANDAN • WISJMAN', '#142544', '#4ce8ff');
+      addSign(x, 3.74, -3.72, 0, 3.8, 0.88, 'martabak');
     }
 
     // 4. ES CAMPUR SEGAR (x = 5.2) — Tropical Fruit Display + 3 Glowing Acrylic Es Buah Aquariums!
@@ -472,7 +469,7 @@ export class PasarMalamEnv {
       neonPinkGeos.push(boxAt(3.2, 0.07, 0.08, x, y + 2.82, z + 1.18));
       addStool(pinkGeos, x - 0.85, z + 1.48);
       addStool(greenGeos, x + 0.85, z + 1.48);
-      addSign(x, 3.68, -3.72, 0, 3.45, 0.74, 'ES CAMPUR SEGAR', 'ES BUAH • DURIAN • ALPUKAT KOCOK', '#3b1630', '#ff70b8');
+      addSign(x, 3.7, -3.72, 0, 3.65, 0.86, 'es_campur');
     }
 
     // 5. LEMPAR GELANG (x = 10.4) — Authentic Carnival Ring-Toss Game Booth with Prize Wall & Bottles!
@@ -512,7 +509,7 @@ export class PasarMalamEnv {
       for (let lx = -1.5; lx <= 1.51; lx += 0.5) {
         warmBulbGeos.push(sphereAt(0.09, x + lx, y + 2.86, z + 1.22));
       }
-      addSign(x, 3.72, -3.72, 0, 3.5, 0.76, 'LEMPAR GELANG', 'HADIAH BONEKA JUMBO • 5K', '#2c163a', '#f4c438');
+      addSign(x, 3.74, -3.72, 0, 3.7, 0.88, 'lempar_gelang');
     }
 
     // =========================================================================
@@ -542,7 +539,7 @@ export class PasarMalamEnv {
       lanternRedGeos.push(sphereAt(0.18, x + 1.48, y + 2.32, z - 1.18, 0.95, 1.35, 0.95));
       addStool(woodGeos, x - 0.85, z - 1.48);
       addStool(woodGeos, x + 0.85, z - 1.48);
-      addSign(x, 3.68, 7.98, Math.PI, 3.45, 0.74, 'TAKOYAKI & CILOK', 'KATSUOBUSHI • SAUS PEDAS', '#2b1414', '#f2b329');
+      addSign(x, 3.7, 7.98, Math.PI, 3.65, 0.86, 'takoyaki');
     }
 
     // 7. KERAK TELOR BETAWI (x = -3.4) — Traditional Pikulan Baskets + Anglo Wok + Mini Ondel-Ondel & Gigi Balang!
@@ -571,7 +568,7 @@ export class PasarMalamEnv {
         (isMale ? redGeos : creamGeos).push(sphereAt(0.24, x + ox, y + 1.38, z - 0.85));
         goldGeos.push(cylAt(0.26, 0.22, 0.16, 10, x + ox, y + 1.62, z - 0.85)); // crown kembang kelapa!
       }
-      addSign(x, 3.68, 7.98, Math.PI, 3.45, 0.74, 'KERAK TELOR', 'KHAS BETAWI ASLI • TELOR BEBEK', '#193822', '#f6c43c');
+      addSign(x, 3.7, 7.98, Math.PI, 3.65, 0.86, 'kerak_telor');
     }
 
     // 8. BONEKA CAPIT (x = 1.8) — REAL 3-UNIT 3D CLAW MACHINE ARCADE BOOTH (ZERO food counter!)
@@ -622,7 +619,7 @@ export class PasarMalamEnv {
         silverMetalGeos.push(cylAt(0.015, 0.015, 0.36, 6, mx + (mi - 1) * 0.14, y + 1.92, mz));
         silverMetalGeos.push(sphereAt(0.065, mx + (mi - 1) * 0.14, y + 1.72, mz));
       }
-      addSign(x, 3.74, 7.98, Math.PI, 3.6, 0.78, 'BONEKA CAPIT', 'ARCADE CLAW • RP 2.000 / KOIN', '#2c1438', '#ff66b2');
+      addSign(x, 3.76, 7.98, Math.PI, 3.8, 0.88, 'boneka_capit');
     }
 
     // 9. KOPI KELILING (x = 7.0) — Authentic Street Coffee Cart Trike + Espresso Machine & Pergola Cafe!
@@ -656,7 +653,7 @@ export class PasarMalamEnv {
       }
       addStool(woodGeos, x - 0.9, z - 1.52);
       addStool(woodGeos, x + 0.2, z - 1.52);
-      addSign(x, 3.68, 7.98, Math.PI, 3.5, 0.74, 'KOPI KELILING', 'ES KOPI SUSU • GULA AREN', '#162b22', '#f2b329');
+      addSign(x, 3.7, 7.98, Math.PI, 3.65, 0.86, 'kopi_keliling');
     }
 
     // =========================================================================
@@ -664,25 +661,40 @@ export class PasarMalamEnv {
     // =========================================================================
     // 10. WEST HORIZON (x = -19..-26): Iconic Pasar Malam "TONG SETAN" Big-Top Circus Tent + Komidi Putar + Trees!
     {
-      // Striped red-cream conical Big-Top Tent ("TONG SETAN / SIRKUS")
+      // Striped red-cream conical Big-Top Tent ("TONG SETAN / SIRKUS") + ticket booth & carnival bulb ring!
       const bx = -24.5;
       const bz = 2.0;
       redGeos.push(cylAt(4.8, 5.2, 3.8, 12, bx, y + 1.9, bz));
       creamGeos.push(cylAt(4.92, 4.92, 0.55, 12, bx, y + 3.65, bz));
-      // Tall pointed circus roof cone
+      // Ticket booth & entrance arch in front of Tong Setan!
+      goldGeos.push(boxAt(1.8, 2.5, 3.2, bx + 4.9, y + 1.25, bz));
+      darkMetalGeos.push(boxAt(1.86, 1.95, 1.85, bx + 4.92, y + 0.98, bz));
+      // Tall pointed circus roof cone + gold flag mast + glowing marquee ring
       const bigRoof = prepGeo(new THREE.ConeGeometry(5.6, 5.4, 12));
       bigRoof.translate(bx, y + 6.45, bz);
       redGeos.push(bigRoof);
-      goldGeos.push(cylAt(0.14, 0.14, 1.8, 6, bx, y + 9.6, bz));
+      goldGeos.push(cylAt(0.14, 0.14, 2.2, 6, bx, y + 9.8, bz));
+      goldGeos.push(boxAt(0.08, 0.55, 1.25, bx, y + 10.6, bz + 0.6)); // waving circus flag!
       neonCyanGeos.push(cylAt(5.05, 5.05, 0.18, 12, bx, y + 3.92, bz));
-      addSign(bx + 5.1, 4.4, bz, Math.PI / 2, 5.6, 1.05, 'TONG SETAN', 'ATRAKSI MOTOR TERBANG • 10K', '#381018', '#ffd236');
+      for (let bi = 0; bi < 8; bi++) {
+        const ba = -Math.PI * 0.4 + (bi / 7) * Math.PI * 0.8;
+        warmBulbGeos.push(sphereAt(0.16, bx + Math.cos(ba) * 5.2, y + 3.95, bz + Math.sin(ba) * 5.2));
+      }
+      addSign(bx + 5.1, 4.45, bz, Math.PI / 2, 5.9, 1.18, 'tong_setan');
 
-      // Flanking carnival food tents & Komidi Putar pavilion on North-West & South-West corners
-      blueGeos.push(cylAt(2.8, 3.0, 3.0, 10, -21.5, y + 1.5, -7.2));
+      // Mini Komidi Putar (Carousel) pavilion on North-West corner + Carnival tent on South-West!
+      blueGeos.push(cylAt(2.8, 3.0, 0.55, 10, -21.5, y + 0.28, -7.2)); // carousel deck
+      for (let ci = 0; ci < 6; ci++) {
+        const ca = (ci / 6) * Math.PI * 2;
+        goldGeos.push(cylAt(0.06, 0.06, 2.9, 6, -21.5 + Math.cos(ca) * 2.1, y + 1.75, -7.2 + Math.sin(ca) * 2.1));
+        (ci % 2 === 0 ? pinkGeos : creamGeos).push(
+          boxAt(0.45, 0.42, 0.72, -21.5 + Math.cos(ca) * 2.1, y + 1.25 + (ci % 2) * 0.25, -7.2 + Math.sin(ca) * 2.1, ca)
+        );
+      }
       const nwRoof = prepGeo(new THREE.ConeGeometry(3.4, 2.8, 10));
       nwRoof.translate(-21.5, y + 4.4, -7.2);
       goldGeos.push(nwRoof);
-      warmBulbGeos.push(cylAt(3.12, 3.12, 0.16, 10, -21.5, y + 3.05, -7.2));
+      warmBulbGeos.push(cylAt(3.12, 3.12, 0.16, 10, -21.5, y + 3.12, -7.2));
 
       pinkGeos.push(cylAt(2.8, 3.0, 3.0, 10, -21.5, y + 1.5, 11.2));
       const swRoof = prepGeo(new THREE.ConeGeometry(3.4, 2.8, 10));
@@ -690,65 +702,80 @@ export class PasarMalamEnv {
       creamGeos.push(swRoof);
       neonPinkGeos.push(cylAt(3.12, 3.12, 0.16, 10, -21.5, y + 3.05, 11.2));
 
-      // Festive Banyan / Alun-Alun Trees flanking West Gapura
+      // Festive Banyan / Alun-Alun Trees flanking West Gapura with glowing warm lantern lights!
       for (const tz of [-5.2, 9.2]) {
         woodGeos.push(cylAt(0.2, 0.28, 3.6, 7, -16.8, y + 1.8, tz));
-        greenGeos.push(sphereAt(1.75, -16.8, y + 4.3, tz));
-        greenGeos.push(sphereAt(1.25, -17.6, y + 3.7, tz + 0.6));
+        greenGeos.push(sphereAt(1.8, -16.8, y + 4.3, tz));
+        greenGeos.push(sphereAt(1.3, -17.6, y + 3.7, tz + 0.6));
+        warmBulbGeos.push(sphereAt(0.16, -16.2, y + 3.2, tz));
       }
     }
 
-    // 11. EAST HORIZON (x = +19..+26): Iconic Pasar Malam "RUMAH HANTU & KOMIDI PUTAR" + Big-Top Tents!
+    // 11. EAST HORIZON (x = +19..+26): Iconic Pasar Malam "RUMAH HANTU" Grand Spooky Pavilion + Big-Top Tents!
     {
       const ex = 24.5;
       const ez = 2.0;
-      // Spooky purple-blue Pasar Malam "RUMAH HANTU" grand facade pavilion!
-      darkMetalGeos.push(boxAt(4.8, 6.2, 9.6, ex, y + 3.1, ez));
-      blueGeos.push(boxAt(5.0, 0.45, 9.9, ex, y + 6.25, ez));
-      // Twin carnival turret spires flanking Rumah Hantu entrance
+      darkMetalGeos.push(boxAt(4.8, 6.4, 9.8, ex, y + 3.2, ez));
+      blueGeos.push(boxAt(5.0, 0.45, 10.1, ex, y + 6.45, ez));
+      // Spooky glowing dark-green arched entrance portal on Rumah Hantu!
+      redGeos.push(boxAt(0.45, 3.1, 3.4, ex - 2.38, y + 1.55, ez));
+      neonCyanGeos.push(boxAt(0.25, 2.55, 2.4, ex - 2.46, y + 1.28, ez));
       for (const tz of [-4.4, 4.4]) {
-        redGeos.push(cylAt(1.05, 1.15, 6.6, 8, ex - 1.6, y + 3.3, ez + tz));
-        const spire = prepGeo(new THREE.ConeGeometry(1.35, 2.6, 8));
-        spire.translate(ex - 1.6, y + 7.8, ez + tz);
+        redGeos.push(cylAt(1.05, 1.15, 6.8, 8, ex - 1.6, y + 3.4, ez + tz));
+        const spire = prepGeo(new THREE.ConeGeometry(1.35, 2.8, 8));
+        spire.translate(ex - 1.6, y + 8.0, ez + tz);
         goldGeos.push(spire);
-        warmBulbGeos.push(sphereAt(0.24, ex - 1.6, y + 9.2, ez + tz));
+        warmBulbGeos.push(sphereAt(0.26, ex - 1.6, y + 9.45, ez + tz));
       }
-      neonPinkGeos.push(boxAt(0.18, 0.16, 7.6, ex - 2.48, y + 5.65, ez));
-      neonCyanGeos.push(boxAt(0.18, 0.16, 7.6, ex - 2.48, y + 3.15, ez));
-      addSign(ex - 2.6, 4.4, ez, -Math.PI / 2, 5.8, 1.05, 'RUMAH HANTU', 'WAHANA UJI NYALI • 15K', '#1e1033', '#ff52b8');
+      neonPinkGeos.push(boxAt(0.18, 0.16, 7.8, ex - 2.48, y + 5.75, ez));
+      neonCyanGeos.push(boxAt(0.18, 0.16, 7.8, ex - 2.48, y + 3.25, ez));
+      addSign(ex - 2.6, 4.5, ez, -Math.PI / 2, 6.0, 1.18, 'rumah_hantu');
 
       // Flanking colorful carnival tents on North-East & South-East corners
       redGeos.push(cylAt(2.8, 3.0, 3.0, 10, 21.5, y + 1.5, -7.2));
       const neRoof = prepGeo(new THREE.ConeGeometry(3.4, 2.8, 10));
       neRoof.translate(21.5, y + 4.4, -7.2);
       creamGeos.push(neRoof);
+      warmBulbGeos.push(cylAt(3.12, 3.12, 0.16, 10, 21.5, y + 3.05, -7.2));
 
       goldGeos.push(cylAt(2.8, 3.0, 3.0, 10, 21.5, y + 1.5, 11.2));
       const seRoof = prepGeo(new THREE.ConeGeometry(3.4, 2.8, 10));
       seRoof.translate(21.5, y + 4.4, 11.2);
       blueGeos.push(seRoof);
+      neonCyanGeos.push(cylAt(3.12, 3.12, 0.16, 10, 21.5, y + 3.05, 11.2));
 
-      // Festive Alun-Alun Trees flanking East Gapura
+      // Festive Alun-Alun Trees flanking East Gapura with glowing lantern lights
       for (const tz of [-5.2, 9.2]) {
         woodGeos.push(cylAt(0.2, 0.28, 3.6, 7, 16.8, y + 1.8, tz));
-        greenGeos.push(sphereAt(1.75, 16.8, y + 4.3, tz));
-        greenGeos.push(sphereAt(1.25, 17.6, y + 3.7, tz - 0.5));
+        greenGeos.push(sphereAt(1.8, 16.8, y + 4.3, tz));
+        greenGeos.push(sphereAt(1.3, 17.6, y + 3.7, tz - 0.5));
+        warmBulbGeos.push(sphereAt(0.16, 16.2, y + 3.2, tz));
       }
     }
 
-    // Full 360° Distant Festival & City Skyline Ring (North, South, East & West — ZERO open void!)
+    // Full 360° Distant Festival & City Skyline Ring + Glowing Distant City Windows!
     const skylineGeos: THREE.BufferGeometry[] = [];
-    const tentHeights = [6.5, 5.2, 8.4, 5.8, 7.2, 5.4, 8.0, 6.0, 6.8, 7.4, 5.8, 6.6];
+    const tentHeights = [7.5, 5.8, 9.8, 6.4, 8.6, 6.0, 9.2, 6.8, 7.6, 8.8, 6.4, 7.8];
     for (let i = 0; i < tentHeights.length; i++) {
       const sx = -26 + i * 4.8;
-      skylineGeos.push(boxAt(4.2, tentHeights[i], 2.6, sx, tentHeights[i] / 2, -13.5));
-      skylineGeos.push(boxAt(4.2, tentHeights[i] * 0.9, 2.6, sx, tentHeights[i] * 0.45, 16.8));
+      const h = tentHeights[i];
+      skylineGeos.push(boxAt(4.3, h, 2.8, sx, h / 2, -14.2));
+      skylineGeos.push(boxAt(4.3, h * 0.9, 2.8, sx, h * 0.45, 17.2));
+      if (i % 2 === 0) {
+        warmBulbGeos.push(boxAt(0.55, 0.5, 0.08, sx - 0.8, h * 0.65, -12.75));
+        warmBulbGeos.push(boxAt(0.55, 0.5, 0.08, sx + 0.8, h * 0.65, 15.75));
+      }
     }
-    const ewSkyH = [7.5, 9.2, 6.8, 10.5, 8.0, 7.2, 8.8, 6.5];
+    const ewSkyH = [8.5, 11.2, 7.4, 12.5, 9.0, 7.8, 10.4, 7.2];
     for (let i = 0; i < ewSkyH.length; i++) {
-      const sz = -15 + i * 4.8;
-      skylineGeos.push(boxAt(3.0, ewSkyH[i], 4.4, -31.5, ewSkyH[i] / 2, sz));
-      skylineGeos.push(boxAt(3.0, ewSkyH[i] * 0.95, 4.4, 31.5, ewSkyH[i] * 0.475, sz));
+      const sz = -16 + i * 4.8;
+      const h = ewSkyH[i];
+      skylineGeos.push(boxAt(3.2, h, 4.4, -32.2, h / 2, sz));
+      skylineGeos.push(boxAt(3.2, h * 0.95, 4.4, 32.2, h * 0.475, sz));
+      if (i % 2 === 1) {
+        warmBulbGeos.push(boxAt(0.08, 0.55, 0.6, -30.55, h * 0.68, sz));
+        warmBulbGeos.push(boxAt(0.08, 0.55, 0.6, 30.55, h * 0.65, sz));
+      }
     }
 
     const emit = (geos: THREE.BufferGeometry[], hex: number, outline = 0.014) => {
@@ -926,12 +953,12 @@ export class PasarMalamEnv {
       goldParts.push(boxAt(0.64, 0.24, 10.1, gx, 6.36, 2.1));
       creamParts.push(boxAt(0.62, 0.2, 9.9, gx, 5.34, 2.1));
 
-      // Glowing festival banner on each Gapura
+      // Glowing authentic Nusantara Pasar Malam banner on each Gapura
       const bannerMat = new THREE.MeshBasicMaterial({
-        map: createShopSignTexture('PASAR MALAM', 'KEYSTRIKE STREET FEST', '#2a0f18', '#fff5de', '#f6c43c'),
+        map: getAuthenticSignTexture('gapura'),
       });
       this.stallSignMats.push(bannerMat);
-      const banner = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.92, 5.4), bannerMat);
+      const banner = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.05, 5.6), bannerMat);
       banner.position.set(gx, 5.88, 2.1);
       attachInkOutline(banner, 0.016, 0x0d0e12);
       this.group.add(banner);

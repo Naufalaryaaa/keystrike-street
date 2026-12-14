@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { TimeOfDay } from '../data/stages';
-import { createShopSignTexture } from './textures';
+import { getAuthenticSignTexture, type AuthenticSignId } from './AuthenticSignage';
 import { attachInkOutline, createToonMaterial } from './toon';
 
 export interface RukoShutterHandle {
@@ -110,41 +110,6 @@ function createVerticalBladeTexture(
   return tex;
 }
 
-/** Creates an iconic 3-stripe Indonesian Minimarket fascia texture (red-blue-yellow horizontal band!). */
-function createMinimarketFasciaTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 144;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#0f4fa8';
-  ctx.fillRect(0, 0, 512, 48);
-  ctx.fillStyle = '#e02828';
-  ctx.fillRect(0, 48, 512, 50);
-  ctx.fillStyle = '#f5c22c';
-  ctx.fillRect(0, 98, 512, 46);
-
-  ctx.strokeStyle = '#0d0e12';
-  ctx.lineWidth = 8;
-  ctx.strokeRect(4, 4, 504, 136);
-
-  ctx.fillStyle = '#ffffff';
-  ctx.strokeStyle = '#0d0e12';
-  ctx.lineWidth = 7;
-  ctx.font = '900 44px "Chakra Petch", Impact, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.strokeText('MAKMUR MART', 256, 56);
-  ctx.fillText('MAKMUR MART', 256, 56);
-
-  ctx.fillStyle = '#151822';
-  ctx.font = '800 22px "Space Grotesk", sans-serif';
-  ctx.fillText('MINIMARKET • KELONTONG • 24 JAM', 256, 120);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
 /** Creates a classic red-white-blue helical Barber Pole texture for Pangkas Rambut! */
 function createBarberPoleTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
@@ -166,94 +131,6 @@ function createBarberPoleTexture(): THREE.CanvasTexture {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(1, 2);
-  return tex;
-}
-
-/**
- * Authentic Indonesian "WARTEG BAHARI" Banner Texture!
- * Iconic bright yellow & emerald-green block design with bold red-white-outlined lettering,
- * classic left oval emblem badge ("WB"), vibrant red/green trim bars & "WARTEG MODERN • BUKA 24 JAM".
- */
-function createWartegBahariBannerTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 144;
-  const ctx = c.getContext('2d')!;
-
-  // Bright signature yellow-to-warm-gold top body + emerald green bottom strip
-  const bg = ctx.createLinearGradient(0, 0, 0, 102);
-  bg.addColorStop(0, '#fff029');
-  bg.addColorStop(1, '#f7d117');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 512, 102);
-
-  // Top crimson & emerald accent ribbons
-  ctx.fillStyle = '#0d9944';
-  ctx.fillRect(0, 0, 512, 12);
-  ctx.fillStyle = '#d92020';
-  ctx.fillRect(0, 12, 512, 6);
-
-  // Subtle decorative green-yellow diagonal speed swoosh on left/right
-  ctx.fillStyle = '#0f9e48';
-  ctx.beginPath();
-  ctx.moveTo(0, 102);
-  ctx.lineTo(512, 102);
-  ctx.lineTo(512, 144);
-  ctx.lineTo(0, 144);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = '#d92020';
-  ctx.fillRect(0, 98, 512, 5);
-
-  // Outer crisp comic ink border
-  ctx.strokeStyle = '#0d0e12';
-  ctx.lineWidth = 7;
-  ctx.strokeRect(3.5, 3.5, 505, 137);
-
-  // Iconic oval emblem badge on left ("WB" Warteg Bahari crest!)
-  ctx.save();
-  ctx.translate(60, 58);
-  ctx.fillStyle = '#0d9944';
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 42, 30, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = '#ffffff';
-  ctx.stroke();
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = '#d92020';
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 35, 23, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.fillStyle = '#fff029';
-  ctx.font = '900 28px "Chakra Petch", Impact, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('WB', 0, 2);
-  ctx.restore();
-
-  // Small stylized "WARTEG" green ribbon label above main title + iconic bold RED "WARTEG BAHARI"
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  ctx.font = '900 44px "Chakra Petch", Impact, sans-serif';
-  ctx.lineWidth = 9;
-  ctx.strokeStyle = '#ffffff';
-  ctx.strokeText('WARTEG BAHARI', 292, 56);
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = '#0b5c28';
-  ctx.strokeText('WARTEG BAHARI', 292, 56);
-  ctx.fillStyle = '#e01b1b';
-  ctx.fillText('WARTEG BAHARI', 292, 56);
-
-  // Crisp slogan on bottom emerald green band
-  ctx.fillStyle = '#fff9d6';
-  ctx.font = '800 19px "Space Grotesk", sans-serif';
-  ctx.fillText('WARTEG MODERN • NASI RAMES • OREK TEMPE • 24 JAM', 256, 122);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
@@ -391,23 +268,20 @@ export class StreetRukoEnv {
     };
 
     const addSignBox = (
-      title: string,
-      sub: string,
-      bg: string,
-      txt: string,
-      acc: string,
+      signId: AuthenticSignId,
       w: number,
       h: number,
       x: number,
       y: number,
       z: number,
-      ry = 0
+      ry = 0,
+      depth = 0.16
     ) => {
       const mat = new THREE.MeshBasicMaterial({
-        map: createShopSignTexture(title, sub, bg, txt, acc),
+        map: getAuthenticSignTexture(signId),
       });
       this.signMats.push(mat);
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.15), mat);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), mat);
       mesh.position.set(x, y, z);
       mesh.rotation.y = ry;
       attachInkOutline(mesh, 0.015, 0x0d0e12);
@@ -498,18 +372,7 @@ export class StreetRukoEnv {
       // Roof parapet cornice
       addBox('creamWall', 5.42, 0.34, 4.6, x, y0 + 7.22, -6.5);
       // Authentic horizontal spanduk / backlit Warkop sign
-      addSignBox(
-        'WARKOP 24 JAM',
-        'INDOMIE • KOPI TUBRUK • ES TEH',
-        '#143824',
-        '#fff5d6',
-        '#f2ba34',
-        4.15,
-        0.92,
-        x,
-        y0 + 3.68,
-        -3.55
-      );
+      addSignBox('warkop', 4.45, 1.0, x, y0 + 3.72, -3.55);
     }
 
     // 2. BENGKEL MOTOR "JAYA ABADI" (x = -5.4, h = 6.7m, gritty concrete/steel garage + tires & compressor!)
@@ -548,18 +411,7 @@ export class StreetRukoEnv {
       addAcUnit(x - 1.95, y0 + 5.9, -4.18, 1);
       addBox('redAccent', 5.36, 0.28, 4.52, x, y0 + 6.56, -6.5);
       // Horizontal garage sign + bold VERTICAL blade sign projecting toward street!
-      addSignBox(
-        'BENGKEL JAYA',
-        'SERVIS • GANTI OLI • TAMBAL BAN',
-        '#3a1616',
-        '#fff5ea',
-        '#e84234',
-        3.8,
-        0.82,
-        x - 0.15,
-        y0 + 3.66,
-        -3.55
-      );
+      addSignBox('bengkel', 4.1, 0.94, x - 0.15, y0 + 3.68, -3.55);
       addBladeSign(['BENG', 'KEL', 'OLI', 'BAN'], '#a61c1c', '#f5c22c', '#ffffff', x + 2.52, y0 + 4.7, -3.72);
     }
 
@@ -606,12 +458,7 @@ export class StreetRukoEnv {
         addCyl('greenAccent', 0.13, 0.13, 0.26, 8, x + 1.44 + g * 0.32, y0 + 0.62, -3.82);
       }
       // Iconic 3-Stripe Minimarket Fascia Canopy (Red/Blue/Yellow!)
-      const fasciaMat = new THREE.MeshBasicMaterial({ map: createMinimarketFasciaTexture() });
-      this.signMats.push(fasciaMat);
-      const fascia = new THREE.Mesh(new THREE.BoxGeometry(5.28, 1.08, 0.92), fasciaMat);
-      fascia.position.set(x, y0 + 3.45, -3.85);
-      attachInkOutline(fascia, 0.016, 0x0d0e12);
-      this.group.add(fascia);
+      addSignBox('minimarket', 5.28, 1.08, x, y0 + 3.45, -3.85, 0, 0.92);
       // 2nd & 3rd floor modern glass windows + twin AC units
       addBox('glassDark', 3.45, 1.25, 0.14, x, y0 + 5.1, -4.3);
       addBox('warmGlow', 3.45, 1.15, 0.14, x, y0 + 6.9, -4.3);
@@ -653,18 +500,7 @@ export class StreetRukoEnv {
       addBox('silverMetal', 0.95, 0.04, 0.04, x + 1.4, y0 + 8.55, -5.2);
       addBox('silverMetal', 0.65, 0.04, 0.04, x + 1.4, y0 + 8.25, -5.2);
       // Main sign + vertical projecting cyan/yellow blade sign!
-      addSignBox(
-        'FOTOCOPY & ATK',
-        'PRINT WARNA • JILID • LAMINATING',
-        '#142b47',
-        '#fff9e6',
-        '#46c4e8',
-        3.95,
-        0.84,
-        x - 0.1,
-        y0 + 3.68,
-        -3.62
-      );
+      addSignBox('fotocopy', 4.25, 0.94, x - 0.1, y0 + 3.7, -3.62);
       addBladeSign(['FOTO', 'COPY', 'ATK', '24H'], '#184b8c', '#f5c22c', '#ffffff', x + 2.48, y0 + 4.95, -3.72);
     }
 
@@ -699,18 +535,7 @@ export class StreetRukoEnv {
         addBox('greenAccent', 0.42, 1.55, 0.1, x + wx + 0.76, y0 + 5.2, -4.24);
       }
       addBox('creamWall', 5.45, 0.38, 4.65, x, y0 + 7.45, -6.5);
-      addSignBox(
-        'BAKMI KO ACIANG',
-        'BAKMI AYAM • PANGSIT • BUKA MALAM',
-        '#401414',
-        '#ffefd4',
-        '#f2b538',
-        4.1,
-        0.9,
-        x,
-        y0 + 3.74,
-        -3.55
-      );
+      addSignBox('bakmi', 4.35, 0.96, x, y0 + 3.74, -3.55);
     }
 
     // =========================================================================
@@ -766,13 +591,7 @@ export class StreetRukoEnv {
       addBox('warmGlow', 1.6, 1.4, 0.14, x + 1.1, y0 + 5.05, 8.54);
       addAcUnit(x, y0 + 4.35, 8.42, -1);
       // Authentic Warteg Kharisma Bahari bright yellow/green/red spanduk banner!
-      const wbMat = new THREE.MeshBasicMaterial({ map: createWartegBahariBannerTexture() });
-      this.signMats.push(wbMat);
-      const wbSign = new THREE.Mesh(new THREE.BoxGeometry(4.65, 1.05, 0.18), wbMat);
-      wbSign.position.set(x, y0 + 3.74, 7.82);
-      wbSign.rotation.y = Math.PI;
-      attachInkOutline(wbSign, 0.015, 0x0d0e12);
-      this.group.add(wbSign);
+      addSignBox('warteg', 4.65, 1.05, x, y0 + 3.74, 7.82, Math.PI, 0.18);
     }
 
     // 8. WARNET & GAMING 24 JAM (x = -2.7, dark cyber facade + glowing cyan/pink RGB LED strips!)
@@ -795,19 +614,7 @@ export class StreetRukoEnv {
       addAcUnit(x - 1.5, y0 + 4.35, 8.42, -1);
       addAcUnit(x + 1.5, y0 + 4.35, 8.42, -1);
       addTorenAir(x - 1.1, y0 + 7.5, 10.0);
-      addSignBox(
-        'WARNET 24 JAM',
-        'GAMING PC • HIGH SPEED • PRINT',
-        '#121933',
-        '#f4f9ff',
-        '#38ecff',
-        4.15,
-        0.88,
-        x,
-        y0 + 3.68,
-        7.85,
-        Math.PI
-      );
+      addSignBox('warnet', 4.4, 0.96, x, y0 + 3.7, 7.85, Math.PI);
     }
 
     // 9. PANGKAS RAMBUT "GARUT ASLI" (x = 2.7, cream/red barbershop + ROTATING 3D Barber Pole!)
@@ -844,19 +651,7 @@ export class StreetRukoEnv {
       addBox('glassDark', 1.45, 1.42, 0.14, x - 1.05, y0 + 5.1, 8.54);
       addBox('glassDark', 1.45, 1.42, 0.14, x + 1.05, y0 + 5.1, 8.54);
       addBox('redAccent', 5.34, 0.28, 4.35, x, y0 + 6.95, 10.65);
-      addSignBox(
-        'PANGKAS RAMBUT',
-        'ASLI GARUT • FADE • CUKUR RAPI',
-        '#3d1616',
-        '#fff6eb',
-        '#f24e42',
-        4.05,
-        0.86,
-        x,
-        y0 + 3.68,
-        7.85,
-        Math.PI
-      );
+      addSignBox('pangkas', 4.35, 0.94, x, y0 + 3.7, 7.85, Math.PI);
     }
 
     // 10. COUNTER PULSA & SERVIS HP (x = 8.1, bright yellow-red Indonesian konter HP!)
@@ -875,19 +670,7 @@ export class StreetRukoEnv {
       addBox('darkMetal', 5.0, 0.06, 0.06, x, y0 + 5.02, 7.98);
       addBox('warmGlow', 2.65, 1.45, 0.14, x, y0 + 5.32, 8.54);
       addAcUnit(x - 1.9, y0 + 5.2, 8.42, -1);
-      addSignBox(
-        'COUNTER PULSA',
-        'KUOTA • TOP UP • SERVIS HP',
-        '#8c1818',
-        '#fff9e2',
-        '#ffd236',
-        4.15,
-        0.88,
-        x,
-        y0 + 3.68,
-        7.85,
-        Math.PI
-      );
+      addSignBox('pulsa', 4.4, 0.96, x, y0 + 3.7, 7.85, Math.PI);
     }
 
     // =========================================================================
@@ -906,10 +689,13 @@ export class StreetRukoEnv {
       addBox('greenAccent', 0.28, 0.95, 0.18, x, y0 + 5.35, -4.24);
       addBox('glassDark', 1.2, 1.3, 0.14, x - 1.55, y0 + 5.35, -4.3);
       addBox('glassDark', 1.2, 1.3, 0.14, x + 1.55, y0 + 5.35, -4.3);
-      addSignBox('APOTEK SEHAT 24H', 'OBAT RESEP • VITAMIN • KLINIK', '#0e4a2b', '#ffffff', '#4ce88a', 4.1, 0.86, x, y0 + 3.7, -3.58);
-      // Far North-West corner block
+      addSignBox('apotek', 4.35, 0.94, x, y0 + 3.7, -3.58);
+      // Far North-West corner block with balcony, AC & lit storefront!
       addBox('ochreWall', 5.4, 8.2, 4.6, -21.6, y0 + 4.1, -6.5);
+      addBox('warmGlow', 3.6, 2.3, 0.14, -21.6, y0 + 1.45, -4.18);
+      addBox('greenAccent', 5.32, 0.14, 1.32, -21.6, y0 + 3.12, -3.62, 0.18);
       addBox('warmGlow', 3.2, 1.4, 0.14, -21.6, y0 + 5.4, -4.18);
+      addAcUnit(-19.8, y0 + 4.4, -4.08, 1);
       addBox('blueAccent', 5.44, 0.32, 4.7, -21.6, y0 + 8.24, -6.5);
     }
 
@@ -927,9 +713,11 @@ export class StreetRukoEnv {
       addBox('yellowWall', 5.26, 0.14, 1.35, x, y0 + 3.16, -3.72, 0.16);
       addBox('glassDark', 3.2, 1.35, 0.14, x, y0 + 5.2, -4.3);
       addAcUnit(x + 1.7, y0 + 4.35, -4.18, 1);
-      addSignBox('LAUNDRY KILAT', 'CUCI SETRIKA • 3 JAM SELESAI', '#123866', '#ffffff', '#ffe047', 4.05, 0.86, x, y0 + 3.68, -3.58);
+      addSignBox('laundry', 4.3, 0.94, x, y0 + 3.7, -3.58);
       // Far North-East corner block
       addBox('creamWall', 5.4, 8.6, 4.6, 21.6, y0 + 4.3, -6.5);
+      addBox('coolGlow', 3.6, 2.3, 0.14, 21.6, y0 + 1.45, -4.18);
+      addBox('redAccent', 5.32, 0.14, 1.32, 21.6, y0 + 3.12, -3.62, 0.18);
       addBox('warmGlow', 3.4, 1.5, 0.14, 21.6, y0 + 5.6, -4.18);
       addTorenAir(21.6, y0 + 8.6, -6.2);
     }
@@ -941,16 +729,18 @@ export class StreetRukoEnv {
       addBox('warmGlow', 3.7, 2.45, 0.14, x, y0 + 1.45, 8.54);
       // Iconic Minang Rumah Gadang upturned red-gold roof eaves!
       addBox('redAccent', 5.5, 0.24, 1.55, x, y0 + 3.25, 7.98, -0.25);
-      addBox('goldAccent' in buckets ? 'yellowWall' : 'yellowWall', 5.56, 0.16, 0.12, x, y0 + 3.02, 7.26);
+      addBox('yellowWall', 5.56, 0.16, 0.12, x, y0 + 3.02, 7.26);
       // Upturned Minang twin roof horns on top parapet!
       buckets.redAccent.push(cn(0.85, 1.65, 4, x - 2.1, y0 + 7.65, 10.1, 0, Math.PI / 4, 0.32));
       buckets.redAccent.push(cn(0.85, 1.65, 4, x + 2.1, y0 + 7.65, 10.1, 0, Math.PI / 4, -0.32));
       addBox('yellowWall', 5.38, 0.26, 4.35, x, y0 + 7.1, 10.65);
       addBox('glassDark', 1.5, 1.35, 0.14, x - 1.15, y0 + 5.15, 8.54);
       addBox('warmGlow', 1.5, 1.35, 0.14, x + 1.15, y0 + 5.15, 8.54);
-      addSignBox('RM PADANG ASLI', 'RENDANG • AYAM POP • GULAI', '#7a1616', '#fff8de', '#f6c438', 4.2, 0.9, x, y0 + 3.72, 7.82, Math.PI);
+      addSignBox('padang', 4.45, 0.98, x, y0 + 3.72, 7.82, Math.PI);
       // Far South-West corner block
       addBox('terracottaWall', 5.4, 7.8, 4.4, -21.2, y0 + 3.9, 10.65);
+      addBox('warmGlow', 3.6, 2.3, 0.14, -21.2, y0 + 1.45, 8.44);
+      addBox('yellowWall', 5.32, 0.14, 1.32, -21.2, y0 + 3.12, 7.88, -0.18);
       addBox('warmGlow', 3.1, 1.4, 0.14, -21.2, y0 + 5.2, 8.44);
     }
 
@@ -961,57 +751,76 @@ export class StreetRukoEnv {
       addBox('darkMetal', 4.1, 2.65, 0.16, x, y0 + 1.48, 8.56);
       addBox('orangeToren', 5.28, 0.14, 1.38, x, y0 + 3.16, 7.98, -0.16);
       addBox('glassDark', 3.2, 1.35, 0.14, x, y0 + 5.15, 8.54);
-      addSignBox('TB MAJU JAYA', 'CAT • SEMEN • ALAT LISTRIK', '#3b2416', '#fff5e0', '#ff8c29', 4.1, 0.86, x, y0 + 3.68, 7.82, Math.PI);
+      addSignBox('bangunan', 4.35, 0.94, x, y0 + 3.7, 7.82, Math.PI);
       // Far South-East corner block
       addBox('sageWall', 5.6, 8.0, 4.4, 19.0, y0 + 4.0, 10.65);
+      addBox('warmGlow', 3.6, 2.3, 0.14, 19.0, y0 + 1.45, 8.44);
+      addBox('blueAccent', 5.5, 0.14, 1.32, 19.0, y0 + 3.12, 7.88, -0.18);
       addBox('warmGlow', 3.2, 1.4, 0.14, 19.0, y0 + 5.3, 8.44);
     }
 
-    // 15. EAST & WEST T-JUNCTION CROSS-STREET BUILDINGS + STREET TREES + OVERHEAD JAKARTA JPO SKYBRIDGE!
-    // Sits cleanly at x = ±25.5 (just past vehicle wrap at ±22) so rotating 360° NEVER sees an empty sky void!
+    // 15. EAST & WEST T-JUNCTION CROSS-STREET BUILDINGS + TRAFFIC LIGHTS + LUSH TREES + JAKARTA JPO!
+    // Encloses ALL 360° with real Jakarta architectural detail (balconies, canopies, signals, signs & JPO!)
     const endColors: (keyof typeof buckets)[] = ['creamWall', 'terracottaWall', 'ochreWall', 'sageWall', 'slateWall'];
+    const endAwnings: (keyof typeof buckets)[] = ['redAccent', 'blueAccent', 'greenAccent', 'yellowWall', 'orangeToren'];
     for (const side of [-1, 1] as const) {
       const ex = side * 26.2;
-      // Continuous cross-street ruko wall spanning z = -14 to +18!
       const zSlots = [-11.5, -5.8, 0.0, 5.8, 11.6];
       zSlots.forEach((ez, idx) => {
-        const h = 7.4 + ((idx * 3 + (side > 0 ? 1 : 0)) % 4) * 1.45;
+        const h = 7.8 + ((idx * 3 + (side > 0 ? 1 : 0)) % 4) * 1.65;
         const col = endColors[(idx + (side > 0 ? 2 : 0)) % endColors.length];
+        const awn = endAwnings[(idx + (side > 0 ? 1 : 0)) % endAwnings.length];
         addBox(col, 4.8, h, 5.5, ex, y0 + h * 0.5, ez);
-        // Illuminated windows facing down the alley toward fighters
         const faceX = ex - side * 2.42;
-        addBox(idx % 2 === 0 ? 'warmGlow' : 'coolGlow', 0.12, 2.2, 3.8, faceX, y0 + 1.5, ez);
-        addBox('redAccent', 1.15, 0.16, 5.2, faceX - side * 0.45, y0 + 3.1, ez, 0, 0, side * 0.16);
-        addBox(idx % 2 === 1 ? 'warmGlow' : 'glassDark', 0.12, 1.4, 3.6, faceX, y0 + 5.2, ez);
+        // Ground-floor illuminated shopfront + mullions + colored awning + 2nd/3rd floor balconies!
+        addBox(idx % 2 === 0 ? 'warmGlow' : 'coolGlow', 0.14, 2.35, 4.0, faceX, y0 + 1.5, ez);
+        addBox('silverMetal', 0.18, 2.38, 0.08, faceX, y0 + 1.5, ez);
+        addBox(awn, 1.35, 0.16, 5.25, faceX - side * 0.55, y0 + 3.14, ez, 0, 0, side * 0.18);
+        // 2nd floor balcony + windows + parapet cornice
+        addBox('whiteTrim', 0.72, 0.2, 5.1, faceX - side * 0.26, y0 + 4.2, ez);
+        addBox('darkMetal', 0.06, 0.06, 4.9, faceX - side * 0.56, y0 + 5.0, ez);
+        addBox(idx % 2 === 1 ? 'warmGlow' : 'glassDark', 0.14, 1.45, 3.8, faceX, y0 + 5.3, ez);
+        if (h > 10) {
+          addBox('warmGlow', 0.14, 1.35, 3.6, faceX, y0 + 8.0, ez);
+        }
+        addBox(awn, 5.0, 0.3, 5.65, ex, y0 + h + 0.12, ez);
       });
 
       // Iconic Jakarta JPO (Pedestrian Skybridge) spanning high above both street ends (y = 6.2m, clear of traffic!)
       const jpoX = side * 21.8;
-      addBox('silverMetal', 2.2, 0.34, 15.5, jpoX, 6.2, 2.1);
-      addBox('blueAccent', 2.35, 1.05, 15.5, jpoX, 6.9, 2.1);
-      addBox('silverMetal', 2.4, 0.18, 15.8, jpoX, 8.2, 2.1); // JPO roof
-      addBox('concreteGrey', 0.65, 6.2, 0.65, jpoX, 3.1, -3.6); // North support column
-      addBox('concreteGrey', 0.65, 6.2, 0.65, jpoX, 3.1, 7.6);  // South support column
+      addBox('silverMetal', 2.2, 0.34, 16.0, jpoX, 6.2, 2.1);
+      addBox('blueAccent', 2.35, 1.05, 16.0, jpoX, 6.9, 2.1);
+      addBox('silverMetal', 2.4, 0.18, 16.4, jpoX, 8.2, 2.1);
+      addBox('concreteGrey', 0.65, 6.2, 0.65, jpoX, 3.1, -3.6);
+      addBox('concreteGrey', 0.65, 6.2, 0.65, jpoX, 3.1, 7.6);
       addSignBox(
-        side < 0 ? 'HALTE BLOK M' : 'PASAR BARU',
-        'JPO PENYEBERANGAN • HATI-HATI',
-        '#142c54',
-        '#ffffff',
-        '#f4c438',
+        side < 0 ? 'jpo_west' : 'jpo_east',
         6.8,
-        0.92,
+        0.96,
         jpoX - side * 1.24,
         7.0,
         2.1,
         side < 0 ? Math.PI / 2 : -Math.PI / 2
       );
 
-      // Lush tropical Indonesian Angsana street trees framing the corners
+      // Authentic Indonesian Intersection Traffic Light Mast (Lampu Merah!) on sidewalk corner!
+      const tlX = side * 18.2;
+      const tlZ = -2.55;
+      addCyl('silverMetal', 0.09, 0.11, 5.2, 8, tlX, y0 + 2.6, tlZ);
+      addBox('silverMetal', 0.1, 0.1, 2.8, tlX, y0 + 5.1, tlZ + 1.35);
+      addBox('darkMetal', 0.34, 0.92, 0.28, tlX, y0 + 4.75, tlZ + 2.55);
+      addCyl('lanternRed', 0.09, 0.09, 0.06, 8, tlX - side * 0.18, y0 + 5.02, tlZ + 2.55, 0, 0, Math.PI / 2);
+      addCyl('yellowWall', 0.09, 0.09, 0.06, 8, tlX - side * 0.18, y0 + 4.75, tlZ + 2.55, 0, 0, Math.PI / 2);
+      addCyl('neonCyan', 0.09, 0.09, 0.06, 8, tlX - side * 0.18, y0 + 4.48, tlZ + 2.55, 0, 0, Math.PI / 2);
+
+      // Lush tropical Indonesian Angsana street trees in concrete planter boxes framing all 4 corners!
       for (const tz of [-3.1, 7.1]) {
-        const tx = side * 18.8;
-        addCyl('wood', 0.16, 0.24, 3.2, 7, tx, y0 + 1.6, tz);
-        buckets.greenAccent.push(prep(new THREE.SphereGeometry(1.45, 9, 7)).translate(tx, y0 + 3.7, tz));
-        buckets.greenAccent.push(prep(new THREE.SphereGeometry(1.1, 8, 6)).translate(tx + side * 0.6, y0 + 3.2, tz + 0.4));
+        const tx = side * 19.1;
+        addBox('concreteGrey', 1.1, 0.42, 1.1, tx, y0 + 0.21, tz);
+        addCyl('wood', 0.16, 0.24, 3.2, 7, tx, y0 + 1.65, tz);
+        buckets.greenAccent.push(prep(new THREE.SphereGeometry(1.55, 9, 7)).translate(tx, y0 + 3.85, tz));
+        buckets.greenAccent.push(prep(new THREE.SphereGeometry(1.15, 8, 6)).translate(tx + side * 0.65, y0 + 3.35, tz + 0.45));
+        buckets.sageWall.push(prep(new THREE.SphereGeometry(1.05, 8, 6)).translate(tx - side * 0.5, y0 + 4.25, tz - 0.35));
       }
     }
 
@@ -1069,35 +878,39 @@ export class StreetRukoEnv {
     const darkGeos: THREE.BufferGeometry[] = [];
     const lampGlowGeos: THREE.BufferGeometry[] = [];
 
-    // Authentic Indonesian PLN concrete poles + cobra-head streetlamps + transformers!
-    for (const px of [-6.35, 6.35]) {
+    // Authentic Indonesian PLN concrete poles + cobra-head streetlamps spanning full block length!
+    for (const px of [-15.8, -6.35, 6.35, 15.8]) {
       poleGeos.push(cy(0.11, 0.16, 7.6, 8, px, 3.8, -2.52));
-      // Crossbars & ceramic insulators
       darkGeos.push(bx(1.1, 0.08, 0.08, px, 6.85, -2.52));
       darkGeos.push(bx(0.95, 0.07, 0.07, px, 6.35, -2.52));
-      // Cylindrical PLN transformer box on left pole
-      if (px < 0) {
+      if (px === -6.35 || px === 15.8) {
         poleGeos.push(cy(0.28, 0.28, 0.78, 10, px - 0.34, 5.55, -2.52));
       }
-      // Curved streetlamp arm & cobra hood reaching over the street
       darkGeos.push(bx(0.08, 0.08, 1.45, px, 7.12, -1.86, 0.12));
       darkGeos.push(bx(0.36, 0.12, 0.56, px, 7.18, -1.16));
       lampGlowGeos.push(bx(0.26, 0.05, 0.42, px, 7.11, -1.16));
     }
+    // Opposite-side South streetlamp poles so 360° street view is evenly lit & grounded!
+    for (const px of [-11.2, 0.0, 11.2]) {
+      poleGeos.push(cy(0.1, 0.14, 7.4, 8, px, 3.7, 6.85));
+      darkGeos.push(bx(0.08, 0.08, 1.35, px, 7.0, 6.22, -0.12));
+      darkGeos.push(bx(0.34, 0.12, 0.52, px, 7.06, 5.56));
+      lampGlowGeos.push(bx(0.24, 0.05, 0.4, px, 6.99, 5.56));
+    }
 
-    // Sagging tangled Indonesian PLN overhead power cables spanning the poles
+    // Sagging tangled Indonesian PLN overhead power cables spanning ALL poles (-23m to +23m)!
     const cableHeights = [6.85, 6.62, 6.35, 6.18];
-    const segs = 14;
+    const segs = 22;
     for (let ci = 0; ci < cableHeights.length; ci++) {
       const baseH = cableHeights[ci];
       const zOff = -2.52 + (ci - 1.5) * 0.12;
       for (let i = 0; i < segs; i++) {
         const u0 = -1 + (i / segs) * 2;
         const u1 = -1 + ((i + 1) / segs) * 2;
-        const x0 = u0 * 14.5;
-        const x1 = u1 * 14.5;
-        const y0 = baseH - (1 - u0 * u0) * (0.42 + ci * 0.08);
-        const y1 = baseH - (1 - u1 * u1) * (0.42 + ci * 0.08);
+        const x0 = u0 * 23.5;
+        const x1 = u1 * 23.5;
+        const y0 = baseH - (1 - Math.abs(((x0 % 10) / 5) - 1) ** 2) * 0.25 - ci * 0.05;
+        const y1 = baseH - (1 - Math.abs(((x1 % 10) / 5) - 1) ** 2) * 0.25 - ci * 0.05;
         const len = Math.hypot(x1 - x0, y1 - y0);
         darkGeos.push(
           bx(len + 0.02, 0.025, 0.025, (x0 + x1) * 0.5, (y0 + y1) * 0.5, zOff, 0, 0, Math.atan2(y1 - y0, x1 - x0))
@@ -1119,37 +932,50 @@ export class StreetRukoEnv {
     for (const g of lampGlowGeos) g.dispose();
     this.group.add(new THREE.Mesh(lgm, this.warmGlowMat));
 
-    // Full 360° Distant Urban Indonesian Skyline Ring (North, South, East & West — ZERO empty horizon!)
+    // Full 360° Realistic Stepped Jakarta Skyscraper Skyline Ring + Aviation Beacons!
     const skyGeos: THREE.BufferGeometry[] = [];
     const winGeos: THREE.BufferGeometry[] = [];
-    const heights = [12, 16, 9.5, 19, 13.5, 15, 11, 17.5, 10.5, 14, 16.5, 12.5];
+    const beaconGeos: THREE.BufferGeometry[] = [];
+    const heights = [14, 21, 11.5, 25, 16.5, 19, 13, 23, 12.5, 18, 22, 15];
     for (let i = 0; i < heights.length; i++) {
-      const sx = -27 + i * 4.9;
+      const sx = -29 + i * 5.2;
       const h = heights[i];
-      skyGeos.push(bx(4.2, h, 3.2, sx, h / 2, -16.5));
-      skyGeos.push(bx(4.2, h * 0.88, 3.2, sx, h * 0.44, 20.5));
-      for (let wy = 4.5; wy < h - 1.5; wy += 2.2) {
+      skyGeos.push(bx(4.4, h, 3.6, sx, h / 2, -16.8));
+      skyGeos.push(bx(4.4, h * 0.88, 3.6, sx, h * 0.44, 20.8));
+      // Stepped skyscraper crown setback & rooftop spire on taller towers!
+      if (h >= 18) {
+        skyGeos.push(bx(2.8, 2.4, 2.4, sx, h + 1.2, -16.8));
+        beaconGeos.push(bx(0.24, 0.24, 0.24, sx, h + 2.55, -16.8));
+        skyGeos.push(bx(2.8, 2.0, 2.4, sx, h * 0.88 + 1.0, 20.8));
+        beaconGeos.push(bx(0.24, 0.24, 0.24, sx, h * 0.88 + 2.15, 20.8));
+      }
+      for (let wy = 4.8; wy < h - 1.5; wy += 2.1) {
         if ((i + Math.floor(wy)) % 2 === 0) {
-          winGeos.push(bx(0.55, 0.65, 0.08, sx - 0.8, wy, -14.88));
-          winGeos.push(bx(0.55, 0.65, 0.08, sx + 0.8, wy, -14.88));
-          winGeos.push(bx(0.55, 0.65, 0.08, sx - 0.8, wy * 0.85, 18.88));
-          winGeos.push(bx(0.55, 0.65, 0.08, sx + 0.8, wy * 0.85, 18.88));
+          winGeos.push(bx(0.6, 0.62, 0.08, sx - 0.9, wy, -14.96));
+          winGeos.push(bx(0.6, 0.62, 0.08, sx + 0.9, wy, -14.96));
+          winGeos.push(bx(0.6, 0.62, 0.08, sx - 0.9, wy * 0.85, 18.96));
+          winGeos.push(bx(0.6, 0.62, 0.08, sx + 0.9, wy * 0.85, 18.96));
         }
       }
     }
-    // East & West skyscraper skyline walls behind the T-junction blocks!
-    const ewHeights = [14, 18.5, 11.5, 20, 15, 13, 17, 12];
+    const ewHeights = [16, 22, 13, 24, 17, 15, 20, 14, 18];
     for (let i = 0; i < ewHeights.length; i++) {
-      const sz = -17 + i * 5.2;
+      const sz = -19 + i * 5.0;
       const h = ewHeights[i];
-      skyGeos.push(bx(3.6, h, 4.4, -33.5, h / 2, sz));
-      skyGeos.push(bx(3.6, h * 0.92, 4.4, 33.5, h * 0.46, sz));
-      for (let wy = 5.0; wy < h - 1.5; wy += 2.4) {
+      skyGeos.push(bx(3.8, h, 4.5, -33.8, h / 2, sz));
+      skyGeos.push(bx(3.8, h * 0.92, 4.5, 33.8, h * 0.46, sz));
+      if (h >= 18) {
+        skyGeos.push(bx(2.4, 2.4, 2.8, -33.8, h + 1.2, sz));
+        beaconGeos.push(bx(0.24, 0.24, 0.24, -33.8, h + 2.55, sz));
+        skyGeos.push(bx(2.4, 2.2, 2.8, 33.8, h * 0.92 + 1.1, sz));
+        beaconGeos.push(bx(0.24, 0.24, 0.24, 33.8, h * 0.92 + 2.35, sz));
+      }
+      for (let wy = 5.0; wy < h - 1.5; wy += 2.2) {
         if ((i + Math.floor(wy)) % 2 === 0) {
-          winGeos.push(bx(0.08, 0.68, 0.65, -31.65, wy, sz - 0.85));
-          winGeos.push(bx(0.08, 0.68, 0.65, -31.65, wy, sz + 0.85));
-          winGeos.push(bx(0.08, 0.68, 0.65, 31.65, wy * 0.9, sz - 0.85));
-          winGeos.push(bx(0.08, 0.68, 0.65, 31.65, wy * 0.9, sz + 0.85));
+          winGeos.push(bx(0.08, 0.65, 0.65, -31.85, wy, sz - 0.9));
+          winGeos.push(bx(0.08, 0.65, 0.65, -31.85, wy, sz + 0.9));
+          winGeos.push(bx(0.08, 0.65, 0.65, 31.85, wy * 0.9, sz - 0.9));
+          winGeos.push(bx(0.08, 0.65, 0.65, 31.85, wy * 0.9, sz + 0.9));
         }
       }
     }
@@ -1160,6 +986,12 @@ export class StreetRukoEnv {
     const wm = mergeGeometries(winGeos, false)!;
     for (const g of winGeos) g.dispose();
     this.group.add(new THREE.Mesh(wm, this.skylineWinMat));
+
+    if (beaconGeos.length > 0) {
+      const bm = mergeGeometries(beaconGeos, false)!;
+      for (const g of beaconGeos) g.dispose();
+      this.group.add(new THREE.Mesh(bm, this.lanternRedMat));
+    }
   }
 
   public setTimeOfDay(mode: TimeOfDay): void {

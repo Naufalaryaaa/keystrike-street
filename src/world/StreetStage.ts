@@ -193,8 +193,10 @@ export class StreetStage {
       markingGeos.push(bakeBox(2.2, 0.008, 0.16, x, 0.005, 1.95));
     }
     for (let z = -1.8; z <= 5.4; z += 0.9) {
+      markingGeos.push(bakeBox(2.2, 0.008, 0.36, -17.5, 0.006, z));
       markingGeos.push(bakeBox(2.2, 0.008, 0.36, -8.2, 0.006, z));
       markingGeos.push(bakeBox(2.2, 0.008, 0.36, 13.5, 0.006, z));
+      markingGeos.push(bakeBox(2.2, 0.008, 0.36, 17.5, 0.006, z));
     }
     const markingsMesh = new THREE.Mesh(
       mergeGeometries(markingGeos, false)!,
@@ -221,7 +223,7 @@ export class StreetStage {
     // Indonesian black-and-white curb blocks along BOTH sides of the street (2 draw calls!)
     const whiteCurbGeos: THREE.BufferGeometry[] = [];
     const blackCurbGeos: THREE.BufferGeometry[] = [];
-    for (let i = -20; i <= 20; i++) {
+    for (let i = -24; i <= 24; i++) {
       const gBack = bakeBox(0.95, 0.21, 0.26, i * 1.0, 0.105, -2.35);
       const gFront = bakeBox(0.95, 0.21, 0.26, i * 1.0, 0.105, 6.55);
       if (Math.abs(i) % 2 === 0) whiteCurbGeos.push(gBack, gFront);
