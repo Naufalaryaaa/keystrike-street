@@ -249,6 +249,7 @@ export class GameUI {
     acc: HTMLElement;
     overdrive: HTMLElement;
     koCutscene: HTMLElement;
+    koBadge: HTMLElement;
     koKicker: HTMLElement;
     koTitle: HTMLElement;
     koSub: HTMLElement;
@@ -2579,11 +2580,14 @@ export class GameUI {
       </div>
 
       <div class="ko-cutscene-overlay" id="hud-ko-cutscene" aria-hidden="true">
+        <div class="ko-vignette-frame"></div>
         <div class="ko-letterbox ko-letterbox-top"></div>
         <div class="ko-letterbox ko-letterbox-bottom"></div>
         <div class="ko-speedlines"></div>
+        <div class="ko-diag-slash"></div>
         <div class="ko-flash-burst"></div>
         <div class="ko-stamp-wrap">
+          <div class="ko-tier-badge" id="hud-ko-badge" style="display:none;"></div>
           <div class="ko-stamp-kicker" id="hud-ko-kicker">OVERDRIVE FINISH</div>
           <div class="ko-stamp-title" id="hud-ko-title">K.O.!</div>
           <div class="ko-stamp-sub" id="hud-ko-sub"></div>
@@ -2689,6 +2693,7 @@ export class GameUI {
       acc: this.root.querySelector('#hud-acc')!,
       overdrive: this.root.querySelector('#hud-overdrive')!,
       koCutscene: this.root.querySelector('#hud-ko-cutscene')!,
+      koBadge: this.root.querySelector('#hud-ko-badge')!,
       koKicker: this.root.querySelector('#hud-ko-kicker')!,
       koTitle: this.root.querySelector('#hud-ko-title')!,
       koSub: this.root.querySelector('#hud-ko-sub')!,
@@ -2768,22 +2773,53 @@ export class GameUI {
     title: string;
     subtitle: string;
     tone: 'gold' | 'crimson';
+    tier?: 'standard' | 'vip' | 'hero';
+    tierBadge?: string;
+    accentHex?: string;
+    accentHex2?: string;
     isMatchOver: boolean;
   }): void {
     if (!this.hudRefs) return;
     const el = this.hudRefs.koCutscene;
+    const tier = opts.tier ?? 'standard';
+    if (opts.tierBadge) {
+      this.hudRefs.koBadge.textContent = opts.tierBadge;
+      this.hudRefs.koBadge.style.display = 'inline-block';
+    } else {
+      this.hudRefs.koBadge.style.display = 'none';
+    }
     this.hudRefs.koKicker.textContent = opts.kicker;
     this.hudRefs.koTitle.textContent = opts.title;
     this.hudRefs.koSub.textContent = opts.subtitle;
-    el.classList.remove('active', 'gold', 'crimson', 'match-over', 'stamp-hidden');
+    el.style.setProperty('--ko-accent', opts.accentHex ?? (opts.tone === 'gold' ? '#ffd447' : '#ff4b45'));
+    el.style.setProperty('--ko-accent-2', opts.accentHex2 ?? '#ffffff');
+    el.classList.remove(
+      'active',
+      'gold',
+      'crimson',
+      'tier-standard',
+      'tier-vip',
+      'tier-hero',
+      'match-over',
+      'stamp-hidden'
+    );
     void el.offsetWidth;
-    el.classList.add('active', opts.tone);
+    el.classList.add('active', opts.tone, `tier-${tier}`);
     if (opts.isMatchOver) el.classList.add('match-over');
   }
 
   public clearKoCutscene(): void {
     if (!this.hudRefs) return;
-    this.hudRefs.koCutscene.classList.remove('active', 'gold', 'crimson', 'match-over', 'stamp-hidden');
+    this.hudRefs.koCutscene.classList.remove(
+      'active',
+      'gold',
+      'crimson',
+      'tier-standard',
+      'tier-vip',
+      'tier-hero',
+      'match-over',
+      'stamp-hidden'
+    );
   }
 
   public focusMobileKeyboard(): void {

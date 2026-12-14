@@ -889,6 +889,106 @@ export class StreetAudio {
     this.playHitFxSignature(strength, now, mul);
   }
 
+  /**
+   * Bespoke cinematic KO audio sting differentiated by costume tier:
+   * - standard: Deep street-brawler sub-bass cinema drop
+   * - vip:      Imperial resonant golden gong + cascading royal pentatonic chime + taiko boom
+   * - hero:     Blockbuster BRAAAM low-brass sub-drop + heroic rising power chord + plasma shimmer!
+   */
+  public playKoCutsceneSting(tier: 'standard' | 'vip' | 'hero'): void {
+    if (!this.ctx || !this.sfxGain) return;
+    const now = this.ctx.currentTime;
+
+    // Universal sub-bass cinema boom
+    const sub = this.ctx.createOscillator();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(tier === 'hero' ? 115 : tier === 'vip' ? 98 : 88, now);
+    sub.frequency.exponentialRampToValueAtTime(28, now + (tier === 'standard' ? 0.72 : 1.15));
+    const subG = this.ctx.createGain();
+    subG.gain.setValueAtTime(0.001, now);
+    subG.gain.linearRampToValueAtTime(tier === 'standard' ? 0.34 : 0.44, now + 0.025);
+    subG.gain.exponentialRampToValueAtTime(0.0008, now + (tier === 'standard' ? 0.78 : 1.25));
+    sub.connect(subG);
+    this.connectBus(subG, 'sfx', 0, 0.72);
+    sub.start(now);
+    sub.stop(now + 1.3);
+
+    if (tier === 'vip') {
+      // Imperial Resonant Gong + Shimmering Royal Golden Pentatonic Cascade!
+      const gongPartials = [164.81, 246.94, 329.63, 493.88, 659.25];
+      gongPartials.forEach((freq, i) => {
+        const osc = this.ctx!.createOscillator();
+        osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, now + 0.04);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.992, now + 1.65);
+        const g = this.ctx!.createGain();
+        g.gain.setValueAtTime(0.001, now + 0.04);
+        g.gain.linearRampToValueAtTime(0.14 / (1 + i * 0.35), now + 0.075);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + 1.65);
+        osc.connect(g);
+        this.connectBus(g, 'sfx', (i - 2) * 0.2, 0.8);
+        osc.start(now + 0.04);
+        osc.stop(now + 1.7);
+      });
+
+      const chimeNotes = [587.33, 739.99, 880.0, 1174.66, 1479.98];
+      chimeNotes.forEach((freq, idx) => {
+        const t0 = now + 0.22 + idx * 0.068;
+        const osc = this.ctx!.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t0);
+        const g = this.ctx!.createGain();
+        g.gain.setValueAtTime(0.001, t0);
+        g.gain.linearRampToValueAtTime(0.11, t0 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.85);
+        osc.connect(g);
+        this.connectBus(g, 'sfx', idx % 2 === 0 ? -0.35 : 0.35, 0.72);
+        osc.start(t0);
+        osc.stop(t0 + 0.9);
+      });
+    } else if (tier === 'hero') {
+      // Blockbuster Superhero BRAAAM Brass Saw Stack + Rising Heroic 5th Chord!
+      const braamFreqs = [65.41, 98.0, 130.81, 131.65]; // C2 + G2 + C3 detuned brass
+      braamFreqs.forEach((freq, i) => {
+        const osc = this.ctx!.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq * 1.03, now + 0.03);
+        osc.frequency.exponentialRampToValueAtTime(freq, now + 0.22);
+        const lp = this.ctx!.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(1650, now + 0.03);
+        lp.frequency.exponentialRampToValueAtTime(340, now + 1.4);
+        lp.Q.value = 2.6;
+        const g = this.ctx!.createGain();
+        g.gain.setValueAtTime(0.001, now + 0.03);
+        g.gain.linearRampToValueAtTime(0.13 / (1 + i * 0.2), now + 0.09);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + 1.45);
+        osc.connect(lp);
+        lp.connect(g);
+        this.connectBus(g, 'sfx', (i - 1.5) * 0.25, 0.78);
+        osc.start(now + 0.03);
+        osc.stop(now + 1.5);
+      });
+
+      // Rising Heroic Victory Fanfare Power-Chord (C4 -> G4 -> C5 -> E5)
+      const heroNotes = [261.63, 392.0, 523.25, 659.25];
+      heroNotes.forEach((freq, idx) => {
+        const t0 = now + 0.32 + idx * 0.07;
+        const osc = this.ctx!.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t0);
+        const g = this.ctx!.createGain();
+        g.gain.setValueAtTime(0.001, t0);
+        g.gain.linearRampToValueAtTime(0.12, t0 + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0008, t0 + 1.05);
+        osc.connect(g);
+        this.connectBus(g, 'sfx', idx % 2 === 0 ? -0.3 : 0.3, 0.75);
+        osc.start(t0);
+        osc.stop(t0 + 1.1);
+      });
+    }
+  }
+
   private playHitFxSignature(
     strength: 'light' | 'heavy' | 'finisher' | 'ko',
     now: number,

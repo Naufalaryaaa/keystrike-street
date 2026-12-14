@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import './styles.css';
 import {
+  type CostumeDefinition,
   CustomCostumeData,
   customDataToCostume,
   getCostumeById,
@@ -33,7 +34,7 @@ import {
 } from './core/leaderboard';
 import { cloudService, CloudUser } from './core/cloudService';
 import { getCostumeCopy, type UiLang } from './core/i18n';
-import { StreetStage } from './world/StreetStage';
+import { StreetStage, type KoCinematicTier } from './world/StreetStage';
 import { StreetParticles } from './world/Particles';
 import { FighterAnimState, FighterRig, isKoAnimState } from './fighters/FighterRig';
 import { TypingCombatEngine } from './combat/TypingCombatEngine';
@@ -369,21 +370,169 @@ function clearKoTimeouts(): void {
   pendingKoEvent = null;
 }
 
+function resolveKoPresentation(
+  costume: CostumeDefinition,
+  playerWon: boolean,
+  isId: boolean
+): {
+  tier: KoCinematicTier;
+  vipSet: NonNullable<CostumeDefinition['extras']['vipSet']> | null;
+  primaryHex: number;
+  secondaryHex: number;
+  cssPrimary: string;
+  cssSecondary: string;
+  tierBadge: string;
+  signatureKicker: string;
+  matchKoTitle: string;
+  roundKoTitle: string;
+} {
+  const vipSet = costume.extras.vipSet ?? null;
+  const isHero = costume.vipPack === 'superhero_pack' || vipSet === 'iron_striker' || vipSet === 'street_arachnid' || vipSet === 'captain_sentinel';
+  const isPrestige = costume.originTag === 'PRESTIGE' || vipSet === 'gold_sovereign';
+  const isVip = !isHero && (costume.vipPack === 'mythic_vip' || costume.originTag === 'VIP' || isPrestige);
+
+  if (isHero) {
+    if (vipSet === 'iron_striker') {
+      return {
+        tier: 'hero',
+        vipSet,
+        primaryHex: 0x4ef8ff,
+        secondaryHex: 0xffd23f,
+        cssPrimary: '#4ef8ff',
+        cssSecondary: '#ff2b2b',
+        tierBadge: isId ? '⚡ SUPERHERO FINISH • MK-88 ⚡' : '⚡ SUPERHERO FINISH • MK-88 ⚡',
+        signatureKicker: 'ARC REPULSOR OVERKILL',
+        matchKoTitle: 'HERO K.O.!',
+        roundKoTitle: 'REPULSOR K.O.!',
+      };
+    }
+    if (vipSet === 'street_arachnid') {
+      return {
+        tier: 'hero',
+        vipSet,
+        primaryHex: 0x38b6ff,
+        secondaryHex: 0xff2942,
+        cssPrimary: '#38b6ff',
+        cssSecondary: '#ff2942',
+        tierBadge: isId ? '⚡ SUPERHERO FINISH • ARACHNID ⚡' : '⚡ SUPERHERO FINISH • ARACHNID ⚡',
+        signatureKicker: 'BIO-ELECTRIC WEB STRIKE',
+        matchKoTitle: 'HERO K.O.!',
+        roundKoTitle: 'VOLTAGE K.O.!',
+      };
+    }
+    return {
+      tier: 'hero',
+      vipSet,
+      primaryHex: 0x2f80ff,
+      secondaryHex: 0xff2b3a,
+      cssPrimary: '#4aa3ff',
+      cssSecondary: '#ff2b3a',
+      tierBadge: isId ? '⚡ SUPERHERO FINISH • SENTINEL ⚡' : '⚡ SUPERHERO FINISH • SENTINEL ⚡',
+      signatureKicker: 'VIBRANIUM STAR IMPACT',
+      matchKoTitle: 'HERO K.O.!',
+      roundKoTitle: 'SENTINEL K.O.!',
+    };
+  }
+
+  if (isVip) {
+    if (vipSet === 'barongsai') {
+      return {
+        tier: 'vip',
+        vipSet,
+        primaryHex: 0xff3b1f,
+        secondaryHex: 0xffd447,
+        cssPrimary: '#ffd447',
+        cssSecondary: '#ff3b1f',
+        tierBadge: '★ MYTHIC VIP • BARONGSAI ★',
+        signatureKicker: 'DRAGON FLAME IMPERIAL',
+        matchKoTitle: 'MYTHIC K.O.!',
+        roundKoTitle: 'IMPERIAL K.O.!',
+      };
+    }
+    if (vipSet === 'gatotkaca') {
+      return {
+        tier: 'vip',
+        vipSet,
+        primaryHex: 0x3ef5ff,
+        secondaryHex: 0xffd447,
+        cssPrimary: '#ffd447',
+        cssSecondary: '#3ef5ff',
+        tierBadge: '★ MYTHIC VIP • GATOTKACA ★',
+        signatureKicker: 'OTOT KAWAT THUNDER',
+        matchKoTitle: 'MYTHIC K.O.!',
+        roundKoTitle: 'THUNDER K.O.!',
+      };
+    }
+    if (vipSet === 'oni_shogun') {
+      return {
+        tier: 'vip',
+        vipSet,
+        primaryHex: 0xff2e93,
+        secondaryHex: 0x3ef5ff,
+        cssPrimary: '#ff52a8',
+        cssSecondary: '#3ef5ff',
+        tierBadge: '★ MYTHIC VIP • ONI SHOGUN ★',
+        signatureKicker: 'SHOGUN DEMON SLASH',
+        matchKoTitle: 'MYTHIC K.O.!',
+        roundKoTitle: 'SHOGUN K.O.!',
+      };
+    }
+    return {
+      tier: 'vip',
+      vipSet,
+      primaryHex: 0xffe46b,
+      secondaryHex: 0xffffff,
+      cssPrimary: '#ffe46b',
+      cssSecondary: '#ffffff',
+      tierBadge: isPrestige ? '★ 24K GRANDMASTER PRESTIGE ★' : '★ MYTHIC VIP FINISH ★',
+      signatureKicker: isPrestige ? '24K SOVEREIGN JUDGMENT' : 'MYTHIC ROYAL FINISHER',
+      matchKoTitle: isPrestige ? '24K K.O.!' : 'MYTHIC K.O.!',
+      roundKoTitle: isPrestige ? 'SOVEREIGN K.O.!' : 'ROYAL K.O.!',
+    };
+  }
+
+  return {
+    tier: 'standard',
+    vipSet: null,
+    primaryHex: playerWon ? 0xffd447 : 0xff4540,
+    secondaryHex: 0xfff4d4,
+    cssPrimary: playerWon ? '#ffd447' : '#ff4b45',
+    cssSecondary: '#ffffff',
+    tierBadge: '',
+    signatureKicker: '',
+    matchKoTitle: playerWon ? 'FINAL K.O.!' : isId ? 'KALAH K.O.!' : 'DEFEATED!',
+    roundKoTitle: playerWon ? 'ROUND K.O.!' : isId ? 'RONDE KALAH!' : 'DOWN!',
+  };
+}
+
 function executeKoSequence(
   ev: { playerWonRound: boolean; matchOver: boolean; playerWonMatch: boolean },
   contactPos?: THREE.Vector3
 ): void {
   clearKoTimeouts();
   enemyFighter.setTelegraph(0);
+  const snapNow = combat.getSnapshot();
+  const winnerCostume = ev.playerWonRound
+    ? getEquippedCostume()
+    : currentMode === 'pvp' && activePvpOpponent
+      ? activePvpOpponent.costume
+      : getCostumeById(snapNow.stage.costumeId);
+  const isId = profile.uiLang === 'id';
+  const koPres = resolveKoPresentation(winnerCostume, ev.playerWonRound, isId);
+
   audio.playImpact('ko');
+  audio.playKoCutsceneSting(koPres.tier);
   audio.playShutterRattle();
   flashHitVignette(true);
-  stage.triggerShutterRattle(ev.playerWonRound ? 2.5 : -2.5, 1.45);
+  stage.triggerShutterRattle(ev.playerWonRound ? 2.5 : -2.5, koPres.tier === 'standard' ? 1.45 : 1.85);
   stage.exciteCrowd(1.0);
 
-  hitStopTimer = 0.155;
-  startSlowMo(ev.matchOver ? 2.15 : 1.55, ev.matchOver ? 0.19 : 0.24);
-  cameraRig.addTrauma(0.98);
+  hitStopTimer = koPres.tier === 'hero' ? 0.19 : koPres.tier === 'vip' ? 0.175 : 0.155;
+  startSlowMo(
+    ev.matchOver ? (koPres.tier === 'standard' ? 2.15 : 2.45) : 1.65,
+    koPres.tier === 'hero' ? 0.14 : koPres.tier === 'vip' ? 0.16 : ev.matchOver ? 0.19 : 0.24
+  );
+  cameraRig.addTrauma(koPres.tier === 'standard' ? 0.98 : 1.0);
   cameraRig.triggerFocusPush(1.2);
   cameraRig.triggerActionBeat('ko_impact');
 
@@ -391,33 +540,51 @@ function executeKoSequence(
   const vPose = pickVariedAnim(victoryPoses, lastVictoryPose);
   lastVictoryPose = vPose;
 
-  const snapNow = combat.getSnapshot();
   const winnerX = ev.playerWonRound ? playerFighter.getWorldX() : enemyFighter.getWorldX();
   const loserX = ev.playerWonRound ? enemyFighter.getWorldX() : playerFighter.getWorldX();
-  cameraRig.startKoCutscene(winnerX, loserX, ev.playerWonRound, ev.matchOver);
+  cameraRig.startKoCutscene(winnerX, loserX, ev.playerWonRound, ev.matchOver, koPres.tier);
+  stage.triggerKoSpotlight(
+    winnerX,
+    loserX,
+    koPres.tier,
+    koPres.primaryHex,
+    koPres.secondaryHex,
+    ev.matchOver ? (koPres.tier === 'standard' ? 2.9 : 3.4) : 2.35
+  );
 
-  const isId = profile.uiLang === 'id';
+  const impactPt =
+    contactPos ??
+    (ev.playerWonRound ? enemyFighter.getImpactPointWorld() : playerFighter.getImpactPointWorld());
+  const winnerPt = new THREE.Vector3(winnerX, 0.9, 0);
+  particles.emitKoCutsceneFx(
+    impactPt,
+    winnerPt,
+    koPres.tier,
+    koPres.vipSet,
+    koPres.primaryHex,
+    koPres.secondaryHex
+  );
+
   const winnerName = (ev.playerWonRound ? profile.playerName : snapNow.stage.name).toUpperCase();
   const moveLabel = lastKillingBlow.replace(/_/g, ' ').toUpperCase();
-  const koKicker =
-    ev.matchOver
+  const koKicker = koPres.signatureKicker
+    ? `${koPres.signatureKicker} • ${moveLabel}`
+    : ev.matchOver
       ? isId
         ? `SERANGAN PAMUNGKAS • ${moveLabel}`
         : `FINAL BLOW • ${moveLabel}`
       : `${moveLabel} • IMPACT`;
   const koTitle = ev.matchOver
     ? ev.playerWonMatch
-      ? 'FINAL K.O.!'
-      : isId
-        ? 'KALAH K.O.!'
-        : 'DEFEATED!'
+      ? koPres.matchKoTitle
+      : koPres.tier !== 'standard'
+        ? koPres.matchKoTitle
+        : isId
+          ? 'KALAH K.O.!'
+          : 'DEFEATED!'
     : snapNow.mode === 'endless' && ev.playerWonRound
       ? `WAVE ${snapNow.endlessWave} CLEAR!`
-      : ev.playerWonRound
-        ? 'ROUND K.O.!'
-        : isId
-          ? 'RONDE KALAH!'
-          : 'DOWN!';
+      : koPres.roundKoTitle;
   const koSubtitle = ev.playerWonRound
     ? isId
       ? `${winnerName} MENANG!`
@@ -431,22 +598,26 @@ function executeKoSequence(
     title: koTitle,
     subtitle: koSubtitle,
     tone: ev.playerWonRound ? 'gold' : 'crimson',
+    tier: koPres.tier,
+    tierBadge: koPres.tierBadge || undefined,
+    accentHex: koPres.cssPrimary,
+    accentHex2: koPres.cssSecondary,
     isMatchOver: ev.matchOver,
   });
 
   if (ev.playerWonRound) {
     enemyFighter.triggerAnim(koAnim);
     victoryDelayTimeout = window.setTimeout(() => {
-      if (ui.getView() === 'fight') playerFighter.triggerAnim(vPose, 2.8);
-    }, 820);
-    particles.emitImpactSpray(contactPos ?? enemyFighter.getImpactPointWorld(), 1, 38, 1.78, 'finisher');
+      if (ui.getView() === 'fight') playerFighter.triggerAnim(vPose, 3.0);
+    }, 780);
+    particles.emitImpactSpray(impactPt, 1, 38, 1.82, 'finisher');
     particles.emitFootScuff(enemyFighter.root.position.x, 0, 14);
   } else {
     playerFighter.triggerAnim(koAnim);
     victoryDelayTimeout = window.setTimeout(() => {
-      if (ui.getView() === 'fight') enemyFighter.triggerAnim(vPose, 2.8);
-    }, 820);
-    particles.emitImpactSpray(contactPos ?? playerFighter.getImpactPointWorld(), -1, 32, 1.62, 'player_hit');
+      if (ui.getView() === 'fight') enemyFighter.triggerAnim(vPose, 3.0);
+    }, 780);
+    particles.emitImpactSpray(impactPt, -1, 32, 1.66, 'player_hit');
     particles.emitFootScuff(playerFighter.root.position.x, 0, 14);
   }
 
@@ -481,7 +652,7 @@ function executeKoSequence(
 
     resultModalTimeout = window.setTimeout(() => {
       if (ui.getView() === 'fight') ui.showMatchResult(lastResultSnapshot);
-    }, 2550);
+    }, koPres.tier === 'standard' ? 2550 : 2850);
   } else if (ev.playerWonRound) {
     // Endless Survival: checkpoint & sync wave + peak WPM/combo after EVERY wave cleared!
     const snap = combat.getSnapshot();
@@ -878,6 +1049,8 @@ const ui = new GameUI(uiRoot, {
   onReturnMenu: () => {
     ui.closeSettings();
     clearKoTimeouts();
+    stage.clearKoSpotlight();
+    particles.clearKoCutsceneFx();
     particles.clearBloodDecals();
     combat.stop();
     pvp.setInMatch(false);
@@ -1258,6 +1431,8 @@ combat.onEvent((ev) => {
   switch (ev.type) {
     case 'stage_ready':
       clearKoTimeouts();
+      stage.clearKoSpotlight();
+      particles.clearKoCutsceneFx();
       particles.clearBloodDecals();
       applyStageEnvironment(
         ev.stage.timeOfDay,
@@ -1663,8 +1838,8 @@ function animate(now: number): void {
 
   if (!inPhotoMode && !isPaused) {
     combat.update(rawDt);
-    stage.update(simDt, midX);
-    particles.update(simDt);
+    stage.update(simDt, midX, rawDt);
+    particles.update(simDt, rawDt);
     playerFighter.update(simDt);
     enemyFighter.update(simDt);
 

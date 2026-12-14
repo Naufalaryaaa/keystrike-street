@@ -27,6 +27,19 @@ interface MangaSpriteSlot {
   spin: number;
 }
 
+interface KoRing3DSlot {
+  mesh: THREE.Mesh;
+  mat: THREE.MeshBasicMaterial;
+  active: boolean;
+  delay: number;
+  age: number;
+  life: number;
+  startScale: number;
+  endScale: number;
+  riseSpeed: number;
+  spinSpeed: number;
+}
+
 function makeCanvas(size = 256): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
   c.width = size;
@@ -566,6 +579,8 @@ export class StreetParticles {
 
   private readonly mangaFxPool: MangaSpriteSlot[] = [];
   private readonly dustPool: MangaSpriteSlot[] = [];
+  private readonly koRings3D: KoRing3DSlot[] = [];
+  private readonly koWinnerHalos: KoRing3DSlot[] = [];
 
   private readonly dummy = new THREE.Object3D();
   private timeOfDay: TimeOfDay = 'day';
@@ -693,6 +708,62 @@ export class StreetParticles {
         endScale: 0.72,
         vel: new THREE.Vector3(),
         spin: 0,
+      });
+    }
+
+    // Pool of 5 3D Volumetric KO Shockwave Rings (Standard 1x, VIP 2x, HERO 3x staggered plasma rings!)
+    const ringGeo = new THREE.TorusGeometry(0.65, 0.055, 8, 28);
+    for (let i = 0; i < 5; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xffd447,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const mesh = new THREE.Mesh(ringGeo, mat);
+      mesh.visible = false;
+      mesh.renderOrder = 18;
+      this.group.add(mesh);
+      this.koRings3D.push({
+        mesh,
+        mat,
+        active: false,
+        delay: 0,
+        age: 0,
+        life: 0.6,
+        startScale: 0.4,
+        endScale: 4.5,
+        riseSpeed: 0,
+        spinSpeed: 0,
+      });
+    }
+
+    // Pool of 4 Ascending 3D Winner Aura Halos (Exclusive VIP Imperial Gold & HERO Energy Ribbons!)
+    const haloGeo = new THREE.TorusGeometry(0.74, 0.032, 6, 24);
+    for (let i = 0; i < 4; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xffd447,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const mesh = new THREE.Mesh(haloGeo, mat);
+      mesh.visible = false;
+      mesh.renderOrder = 19;
+      this.group.add(mesh);
+      this.koWinnerHalos.push({
+        mesh,
+        mat,
+        active: false,
+        delay: 0,
+        age: 0,
+        life: 1.5,
+        startScale: 0.85,
+        endScale: 1.35,
+        riseSpeed: 1.35,
+        spinSpeed: 4.0,
       });
     }
 
@@ -1218,6 +1289,156 @@ export class StreetParticles {
     }
   }
 
+  public clearKoCutsceneFx(): void {
+    for (const r of this.koRings3D) {
+      r.active = false;
+      r.mesh.visible = false;
+    }
+    for (const h of this.koWinnerHalos) {
+      h.active = false;
+      h.mesh.visible = false;
+    }
+  }
+
+  /**
+   * High-impact 3D KO Cutscene VFX differentiated across Standard, VIP Mythic, and Superhero tiers!
+   */
+  public emitKoCutsceneFx(
+    impactPos: THREE.Vector3,
+    winnerPos: THREE.Vector3,
+    tier: 'standard' | 'vip' | 'hero',
+    vipSet: VipGearSetId | null,
+    primaryHex: number,
+    secondaryHex: number
+  ): void {
+    this.clearKoCutsceneFx();
+
+    // 1. Staggered 3D Volumetric Shockwave Rings blasting from the KO impact point
+    const ringConfigs =
+      tier === 'hero'
+        ? [
+            { rx: Math.PI / 2, ry: 0, delay: 0, life: 0.72, end: 5.8, col: primaryHex, spin: 3.5 },
+            { rx: Math.PI / 2 + 0.58, ry: 0.35, delay: 0.06, life: 0.78, end: 5.2, col: secondaryHex, spin: -4.2 },
+            { rx: Math.PI / 2 - 0.55, ry: -0.4, delay: 0.13, life: 0.84, end: 4.8, col: 0xffffff, spin: 5.0 },
+            { rx: 0.12, ry: 0.25, delay: 0.04, life: 0.65, end: 4.4, col: primaryHex, spin: 2.8 },
+          ]
+        : tier === 'vip'
+          ? [
+              { rx: Math.PI / 2, ry: 0, delay: 0, life: 0.75, end: 5.1, col: primaryHex, spin: 2.2 },
+              { rx: Math.PI / 2 + 0.42, ry: 0.2, delay: 0.08, life: 0.8, end: 4.4, col: secondaryHex, spin: -2.8 },
+              { rx: Math.PI / 2 - 0.32, ry: -0.2, delay: 0.16, life: 0.85, end: 3.9, col: 0xffe885, spin: 2.4 },
+            ]
+          : [
+              { rx: Math.PI / 2, ry: 0, delay: 0, life: 0.58, end: 3.9, col: primaryHex, spin: 1.5 },
+              { rx: 0.18, ry: 0.1, delay: 0.05, life: 0.5, end: 3.1, col: 0xfff4d4, spin: -1.4 },
+            ];
+
+    for (let i = 0; i < ringConfigs.length && i < this.koRings3D.length; i++) {
+      const cfg = ringConfigs[i];
+      const slot = this.koRings3D[i];
+      slot.active = true;
+      slot.delay = cfg.delay;
+      slot.age = 0;
+      slot.life = cfg.life;
+      slot.startScale = 0.28;
+      slot.endScale = cfg.end;
+      slot.riseSpeed = 0;
+      slot.spinSpeed = cfg.spin;
+      slot.mat.color.setHex(cfg.col);
+      slot.mat.opacity = 0;
+      slot.mesh.position.set(impactPos.x, Math.max(0.28, impactPos.y), impactPos.z);
+      slot.mesh.rotation.set(cfg.rx, cfg.ry, 0);
+      slot.mesh.scale.setScalar(slot.startScale);
+      slot.mesh.visible = cfg.delay <= 0;
+    }
+
+    // 2. Signature oversized Manga/Elemental Finisher Starburst right on impact!
+    const sigTex =
+      vipSet === 'barongsai'
+        ? this.fxTex.dragonFlameBurst
+        : vipSet === 'gatotkaca'
+          ? this.fxTex.wayangThunder
+          : vipSet === 'oni_shogun'
+            ? this.fxTex.katanaXSlash
+            : vipSet === 'iron_striker'
+              ? this.fxTex.repulsorRing
+              : vipSet === 'street_arachnid'
+                ? this.fxTex.spiderWebSplat
+                : vipSet === 'captain_sentinel'
+                  ? this.fxTex.sentinelShieldStar
+                  : vipSet === 'gold_sovereign'
+                    ? this.fxTex.sovereignSunburst
+                    : this.fxTex.animeStar;
+
+    const mainScale = tier === 'hero' ? 3.55 : tier === 'vip' ? 3.15 : 2.35;
+    this.spawnMangaSprite(sigTex, impactPos, 0.55, mainScale, 0.42, 0xffffff, 0, 0, tier === 'hero' ? 2.4 : 1.4);
+    if (tier !== 'standard') {
+      this.spawnMangaSprite(
+        this.fxTex.lightningBolt,
+        impactPos.clone().add(new THREE.Vector3(0, 0.35, 0.15)),
+        0.5,
+        mainScale * 0.92,
+        0.36,
+        secondaryHex,
+        0,
+        0.8,
+        -2.0
+      );
+      this.spawnMangaSprite(
+        this.fxTex.animeStar,
+        impactPos,
+        0.45,
+        mainScale * 0.85,
+        0.3,
+        primaryHex,
+        0,
+        0,
+        1.6
+      );
+    }
+
+    // 3. Ascending 3D Winner Aura Halos for VIP & HERO during their victorious camera close-up!
+    if (tier !== 'standard') {
+      const haloCount = tier === 'hero' ? 4 : 3;
+      for (let i = 0; i < haloCount && i < this.koWinnerHalos.length; i++) {
+        const h = this.koWinnerHalos[i];
+        h.active = true;
+        h.delay = 0.55 + i * 0.24;
+        h.age = 0;
+        h.life = tier === 'hero' ? 1.55 : 1.45;
+        h.startScale = tier === 'hero' ? 0.72 + i * 0.14 : 0.88 + i * 0.16;
+        h.endScale = tier === 'hero' ? 1.75 + i * 0.2 : 1.55 + i * 0.15;
+        h.riseSpeed = tier === 'hero' ? 1.85 : 1.25;
+        h.spinSpeed = (i % 2 === 0 ? 1 : -1) * (tier === 'hero' ? 5.6 : 2.8);
+        h.mat.color.setHex(i % 2 === 0 ? primaryHex : secondaryHex);
+        h.mat.opacity = 0;
+        h.mesh.position.set(winnerPos.x, 0.18, winnerPos.z);
+        h.mesh.rotation.set(Math.PI / 2 + (tier === 'hero' ? (i - 1.5) * 0.22 : 0), 0, 0);
+        h.mesh.scale.setScalar(h.startScale);
+        h.mesh.visible = false;
+      }
+    }
+
+    // 4. Celebratory skyward shard fountain erupting around the KO / Winner!
+    const fountainCount = tier === 'hero' ? 28 : tier === 'vip' ? 22 : 12;
+    let spawned = 0;
+    for (const p of this.shardPool) {
+      if (p.active) continue;
+      const a = (spawned / fountainCount) * Math.PI * 2 + Math.random() * 0.3;
+      const radial = (tier === 'hero' ? 2.6 : tier === 'vip' ? 2.1 : 1.6) + Math.random() * 2.4;
+      const anchor = spawned % 2 === 0 ? impactPos : winnerPos;
+      p.active = true;
+      p.age = 0;
+      p.life = (tier === 'standard' ? 0.45 : 0.85) + Math.random() * 0.45;
+      p.scale = (tier === 'hero' ? 1.45 : tier === 'vip' ? 1.25 : 0.9) + Math.random() * 0.6;
+      p.gravity = tier === 'standard' ? 11.5 : 5.2; // low-gravity dramatic slow-fall embers for VIP/HERO!
+      p.pos.set(anchor.x + Math.cos(a) * 0.35, 0.35 + Math.random() * 0.9, anchor.z + Math.sin(a) * 0.35);
+      p.vel.set(Math.cos(a) * radial, 2.8 + Math.random() * 3.8, Math.sin(a) * radial);
+      spawned++;
+      if (spawned >= fountainCount) break;
+    }
+  }
+
   public emitBreathVapor(origin: THREE.Vector3, facingDir: number): void {
     if (this.timeOfDay !== 'night' && this.weather === 'clear') return;
     const slot = this.dustPool.find((s) => !s.active);
@@ -1235,7 +1456,7 @@ export class StreetParticles {
     slot.sprite.visible = true;
   }
 
-  public update(dt: number): void {
+  public update(dt: number, realDt = dt): void {
     // Animate Manga/Anime Hit FX sprites (snappy anime pop-in & crisp dissolve)
     for (const slot of this.mangaFxPool) {
       if (!slot.active) continue;
@@ -1252,6 +1473,49 @@ export class StreetParticles {
       const mat = slot.sprite.material as THREE.SpriteMaterial;
       mat.rotation += slot.spin * dt;
       mat.opacity = t < 0.65 ? 1.0 : 1.0 - (t - 0.65) / 0.35;
+    }
+
+    // Animate 3D Volumetric KO Shockwave Rings (driven by realDt so they sync crisply with the 3D KO camera!)
+    const koDt = realDt * 0.85;
+    for (const r of this.koRings3D) {
+      if (!r.active) continue;
+      if (r.delay > 0) {
+        r.delay -= koDt;
+        if (r.delay <= 0) r.mesh.visible = true;
+        continue;
+      }
+      r.age += koDt;
+      if (r.age >= r.life) {
+        r.active = false;
+        r.mesh.visible = false;
+        continue;
+      }
+      const t = r.age / r.life;
+      const easeOut = 1 - Math.pow(1 - t, 3);
+      r.mesh.scale.setScalar(THREE.MathUtils.lerp(r.startScale, r.endScale, easeOut));
+      r.mesh.rotation.z += r.spinSpeed * koDt;
+      r.mat.opacity = Math.pow(1 - t, 1.45) * 0.92;
+    }
+
+    // Animate Ascending 3D Winner Aura Halos (VIP & HERO)
+    for (const h of this.koWinnerHalos) {
+      if (!h.active) continue;
+      if (h.delay > 0) {
+        h.delay -= realDt;
+        if (h.delay <= 0) h.mesh.visible = true;
+        continue;
+      }
+      h.age += realDt;
+      if (h.age >= h.life) {
+        h.active = false;
+        h.mesh.visible = false;
+        continue;
+      }
+      const t = h.age / h.life;
+      h.mesh.position.y += h.riseSpeed * realDt;
+      h.mesh.scale.setScalar(THREE.MathUtils.lerp(h.startScale, h.endScale, Math.sqrt(t)));
+      h.mesh.rotation.z += h.spinSpeed * realDt;
+      h.mat.opacity = (t < 0.2 ? t / 0.2 : 1 - (t - 0.2) / 0.8) * 0.85;
     }
 
     // Animate Black-Outlined Street Generals Dust Puffs

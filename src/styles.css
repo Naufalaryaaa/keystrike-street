@@ -851,6 +851,8 @@ body,
 
 /* ---------- CINEMATIC 3D KO CUTSCENE OVERLAY ---------- */
 .ko-cutscene-overlay {
+  --ko-accent: #ffd447;
+  --ko-accent-2: #ffffff;
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -859,6 +861,56 @@ body,
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.28s ease-out, visibility 0.28s ease-out;
+}
+
+.ko-vignette-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(circle at center, transparent 42%, rgba(5, 6, 12, 0.72) 100%);
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+
+.ko-cutscene-overlay.active .ko-vignette-frame {
+  opacity: 1;
+}
+
+.ko-cutscene-overlay.tier-vip .ko-vignette-frame {
+  background: radial-gradient(circle at center, transparent 36%, rgba(36, 20, 4, 0.45) 75%, rgba(8, 6, 10, 0.85) 100%);
+}
+
+.ko-cutscene-overlay.tier-hero .ko-vignette-frame {
+  background:
+    radial-gradient(circle at center, transparent 34%, rgba(6, 12, 28, 0.52) 74%, rgba(4, 6, 14, 0.88) 100%);
+}
+
+.ko-diag-slash {
+  position: absolute;
+  left: -25%;
+  top: 50%;
+  width: 150%;
+  height: 16px;
+  z-index: 3;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent 0%, var(--ko-accent-2) 25%, var(--ko-accent) 50%, var(--ko-accent-2) 75%, transparent 100%);
+  box-shadow: 0 0 36px var(--ko-accent), 0 0 12px #ffffff;
+  transform: translateY(-50%) rotate(-16deg) scaleX(0);
+}
+
+.ko-cutscene-overlay.active .ko-diag-slash {
+  animation: koDiagSlash 0.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ko-cutscene-overlay.tier-hero.active .ko-diag-slash {
+  height: 24px;
+  box-shadow: 0 0 54px var(--ko-accent), 0 0 22px var(--ko-accent-2), 0 0 10px #ffffff;
+}
+
+@keyframes koDiagSlash {
+  0% { opacity: 0; transform: translateY(-50%) rotate(-16deg) scaleX(0.05) scaleY(2.2); }
+  22% { opacity: 0.98; transform: translateY(-50%) rotate(-16deg) scaleX(1.1) scaleY(1.25); }
+  100% { opacity: 0; transform: translateY(-50%) rotate(-16deg) scaleX(1.3) scaleY(0.15); }
 }
 
 .ko-cutscene-overlay.active {
@@ -892,6 +944,18 @@ body,
 
 .ko-cutscene-overlay.crimson .ko-letterbox {
   border-color: rgba(255, 72, 72, 0.6);
+}
+
+.ko-cutscene-overlay.tier-vip .ko-letterbox {
+  background: linear-gradient(180deg, #0b0806 0%, #171007 100%);
+  border-color: #ffd447;
+  box-shadow: 0 0 26px rgba(255, 212, 71, 0.45);
+}
+
+.ko-cutscene-overlay.tier-hero .ko-letterbox {
+  background: linear-gradient(180deg, #070b14 0%, #0e1628 100%);
+  border-color: var(--ko-accent);
+  box-shadow: 0 0 32px var(--ko-accent);
 }
 
 .ko-cutscene-overlay.active .ko-letterbox-top,
@@ -1039,6 +1103,92 @@ body,
   color: var(--ink);
   border: 3px solid var(--ink);
   box-shadow: 5px 5px 0 var(--ink);
+}
+
+/* Tiered KO Badges & Signature Finisher Treatments (VIP Mythic vs Superhero!) */
+.ko-tier-badge {
+  font-family: var(--font-mono);
+  font-size: clamp(11px, 1.35vw, 14px);
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  padding: 5px 18px;
+  border-radius: var(--radius-pill);
+  border: 2.5px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.ko-cutscene-overlay.tier-vip .ko-tier-badge {
+  background: linear-gradient(90deg, #e09a16, #ffe885, #e09a16);
+  color: #160d04;
+  box-shadow: 0 0 24px rgba(255, 212, 71, 0.78), 4px 4px 0 var(--ink);
+}
+
+.ko-cutscene-overlay.tier-vip .ko-stamp-kicker {
+  background: #1a1106;
+  color: #ffe885;
+  border-color: #ffd447;
+}
+
+.ko-cutscene-overlay.tier-vip .ko-stamp-title {
+  background: linear-gradient(110deg, #fff5c2 0%, #ffd447 32%, #ff9d1c 56%, #fff7cc 78%, #ffd447 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 3.5px var(--ink);
+  filter: drop-shadow(6px 6px 0 var(--ink)) drop-shadow(0 0 28px rgba(255, 200, 48, 0.8));
+  animation: vipGoldSheen 1.4s linear infinite;
+}
+
+@keyframes vipGoldSheen {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 220% 50%; }
+}
+
+.ko-cutscene-overlay.tier-vip .ko-stamp-sub {
+  background: linear-gradient(90deg, #fff4cc, #ffe07d);
+  border-color: var(--ink);
+}
+
+.ko-cutscene-overlay.tier-hero .ko-tier-badge {
+  background: var(--ko-accent);
+  color: #090d16;
+  border-color: #ffffff;
+  box-shadow: 0 0 28px var(--ko-accent), 4px 4px 0 var(--ink);
+}
+
+.ko-cutscene-overlay.tier-hero .ko-stamp-kicker {
+  background: #0a1020;
+  color: var(--ko-accent);
+  border-color: var(--ko-accent);
+  box-shadow: 0 0 18px var(--ko-accent), 4px 4px 0 var(--ink);
+}
+
+.ko-cutscene-overlay.tier-hero .ko-stamp-title {
+  color: #ffffff;
+  -webkit-text-stroke: 3.5px var(--ink);
+  text-shadow:
+    -5px -3px 0 var(--ko-accent),
+    6px 6px 0 var(--ko-accent-2),
+    10px 10px 0 var(--ink),
+    0 0 42px var(--ko-accent);
+}
+
+.ko-cutscene-overlay.tier-hero .ko-stamp-sub {
+  background: #0b1120;
+  color: #ffffff;
+  border: 3px solid var(--ko-accent);
+  box-shadow: 0 0 22px var(--ko-accent), 5px 5px 0 var(--ink);
+}
+
+.ko-cutscene-overlay.tier-hero .ko-speedlines {
+  background: repeating-conic-gradient(
+    from 0deg,
+    var(--ko-accent) 0deg 2.2deg,
+    transparent 2.2deg 8deg
+  );
+  opacity: 0.45;
 }
 
 .round-row {

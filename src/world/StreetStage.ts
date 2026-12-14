@@ -24,6 +24,8 @@ function bakeBox(
   return g;
 }
 
+export type KoCinematicTier = 'standard' | 'vip' | 'hero';
+
 export class StreetStage {
   public readonly group = new THREE.Group();
 
@@ -69,6 +71,26 @@ export class StreetStage {
   private lightningTimer = 5.5;
   private lightningFlash = 0;
   public onLightningFlash?: () => void;
+
+  // Dramatic 3D KO Cutscene Lighting + Volumetric Skybeam Rig
+  private readonly koGroup = new THREE.Group();
+  private readonly koPointLight: THREE.PointLight;
+  private readonly koBeamCone: THREE.Mesh;
+  private readonly koBeamMat: THREE.MeshBasicMaterial;
+  private readonly koCorePillar: THREE.Mesh;
+  private readonly koCoreMat: THREE.MeshBasicMaterial;
+  private readonly koGroundRing: THREE.Mesh;
+  private readonly koGroundRingMat: THREE.MeshBasicMaterial;
+  private readonly koGroundOuter: THREE.Mesh;
+  private readonly koGroundOuterMat: THREE.MeshBasicMaterial;
+  private koSpotActive = false;
+  private koSpotElapsed = 0;
+  private koSpotDuration = 2.6;
+  private koSpotTier: KoCinematicTier = 'standard';
+  private koSpotWinnerX = 0;
+  private koSpotLoserX = 0;
+  private readonly koTintColor = new THREE.Color(0x0b0e18);
+  private readonly koTempColor = new THREE.Color();
 
   constructor(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
     this.scene = scene;
@@ -145,6 +167,64 @@ export class StreetStage {
     this.pasarMalam = new PasarMalamEnv();
     this.pasarMalam.group.visible = false;
     this.group.add(this.pasarMalam.group);
+
+    // 4. Dramatic 3D KO Cutscene Spotlight + Sky-Beam + Ground Halo (hidden outside KO!)
+    this.koPointLight = new THREE.PointLight(0xffd447, 0, 12, 1.5);
+    this.koPointLight.position.set(0, 3.2, 0.8);
+    this.koGroup.add(this.koPointLight);
+
+    this.koBeamMat = new THREE.MeshBasicMaterial({
+      color: 0xffd447,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+    });
+    this.koBeamCone = new THREE.Mesh(new THREE.ConeGeometry(2.3, 9.5, 20, 1, true), this.koBeamMat);
+    this.koBeamCone.position.set(0, 4.75, 0);
+    this.koGroup.add(this.koBeamCone);
+
+    this.koCoreMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+    });
+    this.koCorePillar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.72, 10.5, 16, 1, true), this.koCoreMat);
+    this.koCorePillar.position.set(0, 5.2, 0);
+    this.koGroup.add(this.koCorePillar);
+
+    this.koGroundRingMat = new THREE.MeshBasicMaterial({
+      color: 0xffd447,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+    });
+    this.koGroundRing = new THREE.Mesh(new THREE.RingGeometry(0.68, 0.96, 28), this.koGroundRingMat);
+    this.koGroundRing.rotation.x = -Math.PI / 2;
+    this.koGroundRing.position.set(0, 0.035, 0);
+    this.koGroup.add(this.koGroundRing);
+
+    this.koGroundOuterMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+    });
+    this.koGroundOuter = new THREE.Mesh(new THREE.RingGeometry(1.18, 1.32, 6), this.koGroundOuterMat);
+    this.koGroundOuter.rotation.x = -Math.PI / 2;
+    this.koGroundOuter.position.set(0, 0.04, 0);
+    this.koGroup.add(this.koGroundOuter);
+
+    this.koGroup.visible = false;
+    this.group.add(this.koGroup);
 
     this.scene.add(this.group);
     this.setTimeOfDay('day');
@@ -457,7 +537,46 @@ export class StreetStage {
     return this.currentTimeOfDay;
   }
 
-  public update(dt: number, focusX = 0): void {
+  public triggerKoSpotlight(
+    winnerX: number,
+    loserX: number,
+    tier: KoCinematicTier,
+    primaryHex: number,
+    secondaryHex: number,
+    duration = 2.8
+  ): void {
+    this.koSpotActive = true;
+    this.koSpotElapsed = 0;
+    this.koSpotDuration = Math.max(1.8, duration);
+    this.koSpotTier = tier;
+    this.koSpotWinnerX = winnerX;
+    this.koSpotLoserX = loserX;
+    this.koPointLight.color.setHex(primaryHex);
+    this.koBeamMat.color.setHex(primaryHex);
+    this.koCoreMat.color.setHex(secondaryHex);
+    this.koGroundRingMat.color.setHex(primaryHex);
+    this.koGroundOuterMat.color.setHex(secondaryHex);
+    this.koTintColor.setHex(primaryHex).multiplyScalar(tier === 'hero' ? 0.24 : tier === 'vip' ? 0.2 : 0.12);
+    this.koGroup.position.set(loserX, 0, 0);
+    this.koGroup.visible = true;
+  }
+
+  public clearKoSpotlight(): void {
+    this.koSpotActive = false;
+    this.koSpotElapsed = 0;
+    this.koPointLight.intensity = 0;
+    this.koBeamMat.opacity = 0;
+    this.koCoreMat.opacity = 0;
+    this.koGroundRingMat.opacity = 0;
+    this.koGroundOuterMat.opacity = 0;
+    this.koGroup.visible = false;
+    this.keyLight.intensity = this.baseKeyIntensity;
+    this.hemiLight.intensity = this.baseHemiIntensity;
+    this.skyUniforms.uTopColor.value.copy(this.baseTopColor);
+    this.skyUniforms.uHorizonColor.value.copy(this.baseHorizonColor);
+  }
+
+  public update(dt: number, focusX = 0, realDt = dt): void {
     this.elapsed += dt;
     this.crowd.update(dt, focusX);
     if (this.currentArena === 'pasar-malam') {
@@ -476,7 +595,70 @@ export class StreetStage {
         this.onLightningFlash?.();
       }
     }
-    if (this.lightningFlash > 0.001) {
+    if (this.koSpotActive) {
+      this.koSpotElapsed += realDt;
+      const t = this.koSpotElapsed;
+      const dur = this.koSpotDuration;
+      // Dramatic world dimming that snaps in on impact and smoothly lifts at end of cutscene
+      const fadeIn = Math.min(1, t / 0.14);
+      const fadeOut = t > dur - 0.55 ? Math.max(0, (dur - t) / 0.55) : 1;
+      const envWeight = fadeIn * fadeOut;
+      const dimFloor = this.koSpotTier === 'hero' ? 0.2 : this.koSpotTier === 'vip' ? 0.28 : 0.44;
+      const dimMul = THREE.MathUtils.lerp(1, dimFloor, envWeight);
+
+      this.keyLight.intensity = this.baseKeyIntensity * dimMul;
+      this.hemiLight.intensity = this.baseHemiIntensity * dimMul;
+      this.koTempColor.copy(this.baseTopColor).lerp(this.koTintColor, envWeight * (this.koSpotTier === 'standard' ? 0.48 : 0.72));
+      this.skyUniforms.uTopColor.value.copy(this.koTempColor);
+      this.koTempColor.copy(this.baseHorizonColor).lerp(this.koTintColor, envWeight * (this.koSpotTier === 'standard' ? 0.42 : 0.65));
+      this.skyUniforms.uHorizonColor.value.copy(this.koTempColor);
+
+      // Glide dramatic 3D spotlight from loser impact over to victorious fighter!
+      const panStart = this.koSpotTier === 'hero' ? 0.42 : 0.5;
+      const panProgress = THREE.MathUtils.clamp((t - panStart) / 0.85, 0, 1);
+      const panEase = panProgress < 0.5
+        ? 4 * panProgress * panProgress * panProgress
+        : 1 - Math.pow(-2 * panProgress + 2, 3) / 2;
+      const curX = THREE.MathUtils.lerp(this.koSpotLoserX, this.koSpotWinnerX, panEase);
+      this.koGroup.position.set(curX, 0, 0);
+
+      const impactSpike = Math.max(0, 1 - t / 0.38);
+      const pulse = 0.88 + Math.sin(t * (this.koSpotTier === 'hero' ? 14 : 9)) * 0.12;
+      const tierBoost = this.koSpotTier === 'hero' ? 1.45 : this.koSpotTier === 'vip' ? 1.25 : 0.72;
+
+      this.koPointLight.intensity = (3.6 * tierBoost * pulse + impactSpike * 5.2) * envWeight;
+      this.koPointLight.position.set(0, 2.5 + Math.sin(t * 3.5) * 0.25, 0.9);
+
+      // Volumetric sky-beam cone & slim plasma/gold core pillar
+      this.koBeamMat.opacity = (0.14 * tierBoost * pulse + impactSpike * 0.16) * envWeight;
+      const beamScale = (this.koSpotTier === 'hero' ? 1.12 : this.koSpotTier === 'vip' ? 1.0 : 0.78) + impactSpike * 0.35;
+      this.koBeamCone.scale.set(beamScale, 1, beamScale);
+
+      const showCore = this.koSpotTier !== 'standard';
+      this.koCorePillar.visible = showCore;
+      if (showCore) {
+        this.koCoreMat.opacity = (this.koSpotTier === 'hero' ? 0.34 : 0.24) * pulse * envWeight + impactSpike * 0.35;
+        const cScale = (this.koSpotTier === 'hero' ? 1.05 : 0.88) + Math.sin(t * 11) * 0.12;
+        this.koCorePillar.scale.set(cScale, 1, cScale);
+      }
+
+      // Rotating glowing ground halo / rune hexagon under the winner
+      this.koGroundRingMat.opacity = (this.koSpotTier === 'standard' ? 0.32 : 0.62) * pulse * envWeight;
+      const ringScale = 0.85 + panEase * 0.48 + impactSpike * 0.55;
+      this.koGroundRing.scale.setScalar(ringScale);
+      this.koGroundRing.rotation.z = t * (this.koSpotTier === 'hero' ? 2.4 : 1.3);
+
+      this.koGroundOuter.visible = showCore;
+      if (showCore) {
+        this.koGroundOuterMat.opacity = 0.55 * pulse * envWeight;
+        this.koGroundOuter.scale.setScalar(0.9 + panEase * 0.55);
+        this.koGroundOuter.rotation.z = -t * (this.koSpotTier === 'hero' ? 3.2 : 1.7);
+      }
+
+      if (t >= dur) {
+        this.clearKoSpotlight();
+      }
+    } else if (this.lightningFlash > 0.001) {
       this.lightningFlash = Math.max(0, this.lightningFlash - dt * 3.8);
       // Double-strobe lightning flicker feel
       const flicker =
