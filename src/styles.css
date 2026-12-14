@@ -893,6 +893,7 @@ body,
   height: 16px;
   z-index: 3;
   opacity: 0;
+  will-change: transform, opacity;
   background: linear-gradient(90deg, transparent 0%, var(--ko-accent-2) 25%, var(--ko-accent) 50%, var(--ko-accent-2) 75%, transparent 100%);
   box-shadow: 0 0 36px var(--ko-accent), 0 0 12px #ffffff;
   transform: translateY(-50%) rotate(-16deg) scaleX(0);
@@ -922,11 +923,12 @@ body,
   position: absolute;
   left: 0;
   right: 0;
-  height: 11.5vh;
-  max-height: 98px;
+  height: 11vh;
+  max-height: 94px;
   background: #090a0e;
   border-color: rgba(255, 212, 71, 0.45);
-  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  transition: transform 0.48s cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 2;
 }
 
@@ -968,13 +970,14 @@ body,
   inset: -12%;
   z-index: 1;
   opacity: 0;
+  will-change: transform, opacity;
   background: repeating-conic-gradient(
     from 0deg,
-    rgba(255, 232, 130, 0.26) 0deg 2.2deg,
+    rgba(255, 232, 130, 0.24) 0deg 2.2deg,
     transparent 2.2deg 9deg
   );
-  -webkit-mask-image: radial-gradient(circle at center, transparent 30%, #000 72%);
-  mask-image: radial-gradient(circle at center, transparent 30%, #000 72%);
+  -webkit-mask-image: radial-gradient(circle at center, transparent 34%, #000 76%);
+  mask-image: radial-gradient(circle at center, transparent 34%, #000 76%);
 }
 
 .ko-cutscene-overlay.crimson .ko-speedlines {
@@ -1001,6 +1004,7 @@ body,
   inset: 0;
   z-index: 3;
   opacity: 0;
+  will-change: transform, opacity;
   background: radial-gradient(circle at center, rgba(255, 255, 255, 0.92) 0%, rgba(255, 214, 72, 0.45) 45%, transparent 78%);
 }
 
@@ -1022,7 +1026,7 @@ body,
   position: absolute;
   left: 50%;
   top: 50%;
-  transform: translate(-50%, -50%) rotate(-5deg) scale(2.1);
+  transform: translate3d(-50%, -50%, 0) rotate(-5deg) scale(1.9);
   z-index: 4;
   display: flex;
   flex-direction: column;
@@ -1030,24 +1034,41 @@ body,
   text-align: center;
   gap: 6px;
   opacity: 0;
-  transition: opacity 0.25s ease-out;
+  will-change: transform, opacity;
+  transition: opacity 0.28s ease-out;
 }
 
 .ko-cutscene-overlay.active .ko-stamp-wrap {
-  animation: koStampSlam 0.52s cubic-bezier(0.16, 1.18, 0.34, 1) forwards;
+  animation: koStampCinema 2.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .ko-cutscene-overlay.stamp-hidden .ko-stamp-wrap {
   opacity: 0 !important;
-  transform: translate(-50%, -56%) rotate(-5deg) scale(0.86) !important;
+  transform: translate3d(-50%, -180%, 0) rotate(-3deg) scale(0.68) !important;
   animation: none !important;
 }
 
-@keyframes koStampSlam {
-  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-12deg) scale(2.35); }
-  45% { opacity: 1; transform: translate(-50%, -50%) rotate(-4deg) scale(0.92); }
-  70% { opacity: 1; transform: translate(-50%, -50%) rotate(-6deg) scale(1.05); }
-  100% { opacity: 1; transform: translate(-50%, -50%) rotate(-5deg) scale(1); }
+@keyframes koStampCinema {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) rotate(-10deg) scale(2.05);
+  }
+  16% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) rotate(-4.5deg) scale(0.95);
+  }
+  26% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) rotate(-5deg) scale(1.0);
+  }
+  52% {
+    opacity: 1;
+    transform: translate3d(-50%, -52%, 0) rotate(-5deg) scale(1.02);
+  }
+  100% {
+    opacity: 0.94;
+    transform: translate3d(-50%, -165%, 0) rotate(-2deg) scale(0.66);
+  }
 }
 
 .ko-stamp-kicker {
@@ -1131,19 +1152,12 @@ body,
 }
 
 .ko-cutscene-overlay.tier-vip .ko-stamp-title {
-  background: linear-gradient(110deg, #fff5c2 0%, #ffd447 32%, #ff9d1c 56%, #fff7cc 78%, #ffd447 100%);
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #ffe374;
   -webkit-text-stroke: 3.5px var(--ink);
-  filter: drop-shadow(6px 6px 0 var(--ink)) drop-shadow(0 0 28px rgba(255, 200, 48, 0.8));
-  animation: vipGoldSheen 1.4s linear infinite;
-}
-
-@keyframes vipGoldSheen {
-  0% { background-position: 0% 50%; }
-  100% { background-position: 220% 50%; }
+  text-shadow:
+    -3px -2px 0 #fff7cc,
+    6px 6px 0 var(--ink),
+    0 0 28px rgba(255, 200, 48, 0.85);
 }
 
 .ko-cutscene-overlay.tier-vip .ko-stamp-sub {

@@ -527,18 +527,22 @@ function executeKoSequence(
   stage.triggerShutterRattle(ev.playerWonRound ? 2.5 : -2.5, koPres.tier === 'standard' ? 1.45 : 1.85);
   stage.exciteCrowd(1.0);
 
-  hitStopTimer = koPres.tier === 'hero' ? 0.19 : koPres.tier === 'vip' ? 0.175 : 0.155;
+  hitStopTimer = koPres.tier === 'hero' ? 0.095 : koPres.tier === 'vip' ? 0.088 : 0.075;
   startSlowMo(
-    ev.matchOver ? (koPres.tier === 'standard' ? 2.15 : 2.45) : 1.65,
-    koPres.tier === 'hero' ? 0.14 : koPres.tier === 'vip' ? 0.16 : ev.matchOver ? 0.19 : 0.24
+    ev.matchOver ? (koPres.tier === 'standard' ? 1.85 : 2.1) : 1.5,
+    koPres.tier === 'hero' ? 0.24 : koPres.tier === 'vip' ? 0.26 : 0.3
   );
-  cameraRig.addTrauma(koPres.tier === 'standard' ? 0.98 : 1.0);
-  cameraRig.triggerFocusPush(1.2);
-  cameraRig.triggerActionBeat('ko_impact');
+  cameraRig.addTrauma(koPres.tier === 'standard' ? 0.82 : 0.92);
+  cameraRig.triggerFocusPush(1.0);
 
   const koAnim = pickDramaticKoAnim(lastKillingBlow);
-  const vPose = pickVariedAnim(victoryPoses, lastVictoryPose);
-  lastVictoryPose = vPose;
+  const vPose: FighterAnimState =
+    koPres.tier === 'hero'
+      ? 'victory_hero'
+      : koPres.tier === 'vip'
+        ? 'victory_vip'
+        : pickVariedAnim(victoryPoses, lastVictoryPose);
+  if (koPres.tier === 'standard') lastVictoryPose = vPose;
 
   const winnerX = ev.playerWonRound ? playerFighter.getWorldX() : enemyFighter.getWorldX();
   const loserX = ev.playerWonRound ? enemyFighter.getWorldX() : playerFighter.getWorldX();
@@ -608,15 +612,15 @@ function executeKoSequence(
   if (ev.playerWonRound) {
     enemyFighter.triggerAnim(koAnim);
     victoryDelayTimeout = window.setTimeout(() => {
-      if (ui.getView() === 'fight') playerFighter.triggerAnim(vPose, 3.0);
-    }, 780);
+      if (ui.getView() === 'fight') playerFighter.triggerAnim(vPose, 3.2);
+    }, 680);
     particles.emitImpactSpray(impactPt, 1, 38, 1.82, 'finisher');
     particles.emitFootScuff(enemyFighter.root.position.x, 0, 14);
   } else {
     playerFighter.triggerAnim(koAnim);
     victoryDelayTimeout = window.setTimeout(() => {
-      if (ui.getView() === 'fight') enemyFighter.triggerAnim(vPose, 3.0);
-    }, 780);
+      if (ui.getView() === 'fight') enemyFighter.triggerAnim(vPose, 3.2);
+    }, 680);
     particles.emitImpactSpray(impactPt, -1, 32, 1.66, 'player_hit');
     particles.emitFootScuff(playerFighter.root.position.x, 0, 14);
   }
@@ -1816,7 +1820,10 @@ function animate(now: number): void {
 
   if (hitStopTimer > 0) {
     hitStopTimer = Math.max(0, hitStopTimer - rawDt);
-    cameraRig.update(rawDt, (playerFighter.root.position.x + enemyFighter.root.position.x) * 0.5);
+    const midX = (playerFighter.root.position.x + enemyFighter.root.position.x) * 0.5;
+    stage.update(0, midX, rawDt);
+    particles.update(0, rawDt);
+    cameraRig.update(rawDt, midX);
     renderer.render(scene, cameraRig.camera);
     return;
   }
@@ -1824,9 +1831,10 @@ function animate(now: number): void {
   let simDt = rawDt;
   if (slowMoTimer > 0) {
     slowMoTimer = Math.max(0, slowMoTimer - rawDt);
-    const progress = 1 - slowMoTimer / Math.max(0.05, slowMoDuration);
-    const ramp = progress < 0.45 ? 0 : Math.pow((progress - 0.45) / 0.55, 1.6);
-    const scale = THREE.MathUtils.lerp(slowMoMinScale, 0.92, ramp);
+    const progress = THREE.MathUtils.clamp(1 - slowMoTimer / Math.max(0.05, slowMoDuration), 0, 1);
+    // Smooth cosine speed-ramp: holds silky bullet-time on impact then glides back to 1.0x seamlessly!
+    const ramp = progress < 0.25 ? 0 : 0.5 - 0.5 * Math.cos(((progress - 0.25) / 0.75) * Math.PI);
+    const scale = THREE.MathUtils.lerp(slowMoMinScale, 1.0, ramp);
     simDt = rawDt * scale;
   }
 

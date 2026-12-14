@@ -265,13 +265,21 @@ export class CameraRig {
       this.targetFov = 40;
     }
 
-    const dynLerp = Math.min(1, dt * 5.2);
+    const dynLerp = 1 - Math.exp(-5.8 * dt);
     this.dynamicYaw = THREE.MathUtils.lerp(this.dynamicYaw, this.targetDynamicYaw, dynLerp);
     this.dynamicPitch = THREE.MathUtils.lerp(this.dynamicPitch, this.targetDynamicPitch, dynLerp);
     this.dynamicDist = THREE.MathUtils.lerp(this.dynamicDist, this.targetDynamicDist, dynLerp);
-    this.dynamicRoll = THREE.MathUtils.lerp(this.dynamicRoll, this.targetDynamicRoll, Math.min(1, dt * 6.5));
-    this.currentFov = THREE.MathUtils.lerp(this.currentFov, this.targetFov, Math.min(1, dt * 7.0));
-    if (Math.abs(this.camera.fov - this.currentFov) > 0.05) {
+    this.dynamicRoll = THREE.MathUtils.lerp(
+      this.dynamicRoll,
+      this.targetDynamicRoll,
+      1 - Math.exp(-(this.mode === 'ko_replay' ? 9.5 : 7.0) * dt)
+    );
+    this.currentFov = THREE.MathUtils.lerp(
+      this.currentFov,
+      this.targetFov,
+      1 - Math.exp(-(this.mode === 'ko_replay' ? 9.0 : 7.5) * dt)
+    );
+    if (Math.abs(this.camera.fov - this.currentFov) > 0.02) {
       this.camera.fov = this.currentFov;
       this.camera.updateProjectionMatrix();
     }
@@ -315,169 +323,131 @@ export class CameraRig {
         this.desiredLook.set(midpointX * 0.35, 1.12, 0.0);
       }
     } else if (this.mode === 'ko_replay') {
+      // C2-continuous parametric cinema curves — ZERO jumps, ZERO velocity kinks across all phases!
       this.koElapsed += dt;
       const t = this.koElapsed;
+      const s5 = (x: number) => {
+        const c = THREE.MathUtils.clamp(x, 0, 1);
+        return c * c * c * (c * (c * 6 - 15) + 10);
+      };
+
+      // Smoothly blend between impact close-up (0..0.48s), sweeping orbit (0.48..1.65s), and heroic victory showcase (1.65s+)
+      const impactSettle = s5(t / 0.52);
+      const panU = s5((t - 0.36) / 1.24);
+      const arcBell = Math.sin(panU * Math.PI);
+      const showcaseU = s5((t - 1.52) / 1.15);
+      const driftTime = Math.max(0, t - 1.35);
+      const smoothDrift = (driftTime * driftTime) / (driftTime + 0.55); // C1-smooth start from 0 velocity!
 
       if (this.koTier === 'hero') {
-        // HERO SUPERHERO CUTSCENE: Comic Snap-Freeze -> 185° Hyper-Low Bullet-Time Whip -> Avengers Low-Angle Push-In!
-        if (t < 0.46) {
-          const p = Math.min(1, t / 0.46);
-          const ease = 1 - Math.pow(1 - p, 3);
-          const yaw = this.koDir * THREE.MathUtils.lerp(0.86, 0.56, ease);
-          const r = THREE.MathUtils.lerp(1.98, 2.48, ease);
-          this.koOrbitAngle = yaw;
-          this.targetFov = THREE.MathUtils.lerp(20.5, 25.5, ease);
-          this.targetDynamicRoll = this.koDir * THREE.MathUtils.lerp(0.185, 0.125, ease);
-          this.orbitTarget.set(this.koLoserX, THREE.MathUtils.lerp(0.96, 0.56, ease), 0.04);
-          this.desiredPos.set(
-            this.orbitTarget.x + Math.sin(yaw) * r,
-            THREE.MathUtils.lerp(0.76, 0.92, ease),
-            this.orbitTarget.z + Math.cos(yaw) * r
-          );
-          this.desiredLook.copy(this.orbitTarget);
-        } else if (t < 1.44) {
-          // 185° Bullet-Time Asphalt Skim Whip-Sweep behind the flying rival straight onto the Hero!
-          const p = Math.min(1, (t - 0.46) / 0.98);
-          const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-          const startYaw = this.koDir * 0.56;
-          const endYaw = -this.koDir * 2.55; // wide dramatic 185° sweep -> settles front-3/4 opposite!
-          const yaw = THREE.MathUtils.lerp(startYaw, -this.koDir * 0.58, ease) + Math.sin(p * Math.PI) * (-this.koDir * 1.15);
-          this.koOrbitAngle = yaw;
-          const r = THREE.MathUtils.lerp(2.95, 2.32, ease) + Math.sin(p * Math.PI) * 0.95;
-          const camY = THREE.MathUtils.lerp(0.72, 0.84, ease) + Math.sin(p * Math.PI) * 0.28;
-          const lookX = THREE.MathUtils.lerp(this.koLoserX, this.koWinnerX, ease);
-          const lookY = THREE.MathUtils.lerp(0.56, 1.24, ease);
-          this.targetFov = THREE.MathUtils.lerp(26.5, 34.5, ease);
-          this.targetDynamicRoll = THREE.MathUtils.lerp(this.koDir * 0.12, -this.koDir * 0.055, ease);
-          this.orbitTarget.set(lookX, lookY, 0.06);
-          this.desiredPos.set(
-            lookX + Math.sin(yaw) * r,
-            camY,
-            this.orbitTarget.z + Math.cos(yaw) * r
-          );
-          this.desiredLook.copy(this.orbitTarget);
-          void endYaw;
-        } else {
-          // Iconic Worm's-Eye Superhero Poster Shot with smooth cinematic dolly push-in!
-          const post = t - 1.44;
-          const push = Math.min(1, post / 1.25);
-          const pushEase = 1 - Math.pow(1 - push, 2);
-          this.koOrbitAngle += dt * (-this.koDir * 0.36);
-          const r = THREE.MathUtils.lerp(2.42, 2.08, pushEase);
-          const camY = THREE.MathUtils.lerp(0.84, 0.78, pushEase) + Math.sin(post * 1.1) * 0.06;
-          this.targetFov = THREE.MathUtils.lerp(33.5, 27.5, pushEase);
-          this.targetDynamicRoll = THREE.MathUtils.lerp(this.targetDynamicRoll, -this.koDir * 0.035, Math.min(1, dt * 4));
-          this.orbitTarget.set(this.koWinnerX, 1.26, 0.06);
-          this.desiredPos.set(
-            this.orbitTarget.x + Math.sin(this.koOrbitAngle) * r,
-            camY,
-            this.orbitTarget.z + Math.cos(this.koOrbitAngle) * r
-          );
-          this.desiredLook.copy(this.orbitTarget);
-        }
+        // SUPERHERO CINEMA: Tight Dutch-tilt snap -> 185° hyper-low asphalt whip-orbit -> Avengers low-angle dolly push-in!
+        const baseYaw = THREE.MathUtils.lerp(this.koDir * 0.82, -this.koDir * 0.52, panU);
+        const whipArc = -this.koDir * 1.18 * arcBell;
+        const yaw = baseYaw + whipArc - this.koDir * smoothDrift * 0.28;
+        this.koOrbitAngle = yaw;
+
+        const r =
+          THREE.MathUtils.lerp(2.05, 2.52, impactSettle) +
+          arcBell * 0.88 -
+          showcaseU * 0.42;
+        const camY =
+          THREE.MathUtils.lerp(0.84, 0.9, impactSettle) -
+          arcBell * 0.14 -
+          showcaseU * 0.1 +
+          Math.sin(t * 1.1) * 0.04 * showcaseU;
+        const lookX = THREE.MathUtils.lerp(this.koLoserX, this.koWinnerX, panU);
+        const lookY = THREE.MathUtils.lerp(
+          THREE.MathUtils.lerp(0.94, 0.56, impactSettle),
+          1.24,
+          panU
+        );
+
+        this.targetFov =
+          THREE.MathUtils.lerp(21.5, 26.5, impactSettle) +
+          arcBell * 8.0 +
+          THREE.MathUtils.lerp(0, 1.5, showcaseU);
+        this.targetDynamicRoll =
+          THREE.MathUtils.lerp(this.koDir * 0.165, -this.koDir * 0.035, panU) * (1 - showcaseU * 0.65);
+
+        this.orbitTarget.set(lookX, lookY, 0.06);
+        this.desiredPos.set(
+          lookX + Math.sin(yaw) * r,
+          Math.max(0.58, camY),
+          this.orbitTarget.z + Math.cos(yaw) * r
+        );
+        this.desiredLook.copy(this.orbitTarget);
       } else if (this.koTier === 'vip') {
-        // VIP MYTHIC CUTSCENE: Impact Snap -> 155° Imperial High-Crane Arc -> Regal Worm's-Eye Crown Close-Up!
-        if (t < 0.48) {
-          const p = Math.min(1, t / 0.48);
-          const ease = 1 - Math.pow(1 - p, 3);
-          const yaw = this.koDir * THREE.MathUtils.lerp(0.76, 0.48, ease);
-          const r = THREE.MathUtils.lerp(2.15, 2.62, ease);
-          this.koOrbitAngle = yaw;
-          this.targetFov = THREE.MathUtils.lerp(22.5, 27.5, ease);
-          this.targetDynamicRoll = this.koDir * THREE.MathUtils.lerp(0.155, 0.1, ease);
-          this.orbitTarget.set(this.koLoserX, THREE.MathUtils.lerp(0.94, 0.56, ease), 0.05);
-          this.desiredPos.set(
-            this.orbitTarget.x + Math.sin(yaw) * r,
-            THREE.MathUtils.lerp(0.85, 1.15, ease),
-            this.orbitTarget.z + Math.cos(yaw) * r
-          );
-          this.desiredLook.copy(this.orbitTarget);
-        } else if (t < 1.54) {
-          // Regal 155° Crane Orbit soaring smoothly above the golden rings then swooping down to the VIP champion!
-          const p = Math.min(1, (t - 0.48) / 1.06);
-          const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-          const yaw = THREE.MathUtils.lerp(this.koDir * 0.48, -this.koDir * 0.54, ease) + Math.sin(p * Math.PI) * (-this.koDir * 0.72);
-          this.koOrbitAngle = yaw;
-          const r = THREE.MathUtils.lerp(3.25, 2.42, ease) + Math.sin(p * Math.PI) * 0.75;
-          const camY = THREE.MathUtils.lerp(1.18, 0.9, ease) + Math.sin(p * Math.PI) * 1.18;
-          const lookX = THREE.MathUtils.lerp(this.koLoserX, this.koWinnerX, ease);
-          const lookY = THREE.MathUtils.lerp(0.56, 1.22, ease);
-          this.targetFov = THREE.MathUtils.lerp(28, 33.5, ease);
-          this.targetDynamicRoll = THREE.MathUtils.lerp(this.koDir * 0.1, 0, ease);
-          this.orbitTarget.set(lookX, lookY, 0.08);
-          this.desiredPos.set(
-            lookX + Math.sin(yaw) * r,
-            camY,
-            this.orbitTarget.z + Math.cos(yaw) * r
-          );
-          this.desiredLook.copy(this.orbitTarget);
-        } else {
-          // Majestic Royal Orbit framing VIP Crown / Wings / Mask!
-          const post = t - 1.54;
-          this.koOrbitAngle += dt * (-this.koDir * 0.34);
-          const r = 2.38 + Math.sin(post * 0.9) * 0.12;
-          const camY = 0.92 + Math.sin(post * 0.85) * 0.1;
-          this.targetFov = 29.5;
-          this.targetDynamicRoll = THREE.MathUtils.lerp(this.targetDynamicRoll, 0, Math.min(1, dt * 4));
-          this.orbitTarget.set(this.koWinnerX, 1.22, 0.08);
-          this.desiredPos.set(
-            this.orbitTarget.x + Math.sin(this.koOrbitAngle) * r,
-            camY,
-            this.orbitTarget.z + Math.cos(this.koOrbitAngle) * r
-          );
-          this.desiredLook.copy(this.orbitTarget);
-        }
+        // VIP MYTHIC CINEMA: Dramatic close-up -> 155° Imperial High-Crane Arch -> Regal worm's-eye crown close-up!
+        const baseYaw = THREE.MathUtils.lerp(this.koDir * 0.74, -this.koDir * 0.5, panU);
+        const craneYaw = -this.koDir * 0.78 * arcBell;
+        const yaw = baseYaw + craneYaw - this.koDir * smoothDrift * 0.26;
+        this.koOrbitAngle = yaw;
+
+        const r =
+          THREE.MathUtils.lerp(2.18, 2.6, impactSettle) +
+          arcBell * 0.92 -
+          showcaseU * 0.28;
+        const camY =
+          THREE.MathUtils.lerp(0.88, 1.05, impactSettle) +
+          arcBell * 1.18 -
+          showcaseU * 0.18 +
+          Math.sin(t * 0.95) * 0.05 * showcaseU;
+        const lookX = THREE.MathUtils.lerp(this.koLoserX, this.koWinnerX, panU);
+        const lookY = THREE.MathUtils.lerp(
+          THREE.MathUtils.lerp(0.92, 0.56, impactSettle),
+          1.22,
+          panU
+        );
+
+        this.targetFov =
+          THREE.MathUtils.lerp(23.0, 27.5, impactSettle) +
+          arcBell * 6.5 +
+          THREE.MathUtils.lerp(0, 2.0, showcaseU);
+        this.targetDynamicRoll =
+          THREE.MathUtils.lerp(this.koDir * 0.145, 0, panU);
+
+        this.orbitTarget.set(lookX, lookY, 0.08);
+        this.desiredPos.set(
+          lookX + Math.sin(yaw) * r,
+          Math.max(0.68, camY),
+          this.orbitTarget.z + Math.cos(yaw) * r
+        );
+        this.desiredLook.copy(this.orbitTarget);
       } else {
-        // STANDARD STREET KO CUTSCENE (upgraded with snappier crash-zoom & cleaner sweeping orbit!)
-        if (t < 0.5) {
-          const p = Math.min(1, t / 0.5);
-          const ease = 1 - Math.pow(1 - p, 3);
-          const yaw = this.koDir * THREE.MathUtils.lerp(0.7, 0.42, ease);
-          const r = THREE.MathUtils.lerp(2.25, 2.7, ease);
-          this.koOrbitAngle = yaw;
-          this.targetFov = THREE.MathUtils.lerp(24.0, 28.5, ease);
-          this.targetDynamicRoll = this.koDir * THREE.MathUtils.lerp(0.145, 0.09, ease);
-          this.orbitTarget.set(this.koLoserX, THREE.MathUtils.lerp(0.92, 0.54, ease), 0.05);
-          this.desiredPos.set(
-            this.orbitTarget.x + Math.sin(yaw) * r,
-            THREE.MathUtils.lerp(0.86, 1.08, ease),
-            this.orbitTarget.z + Math.cos(yaw) * r
-          );
-          this.desiredLook.copy(this.orbitTarget);
-        } else if (t < 1.48) {
-          const p = Math.min(1, (t - 0.5) / 0.98);
-          const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-          const yaw = THREE.MathUtils.lerp(this.koDir * 0.42, -this.koDir * 0.55, ease);
-          this.koOrbitAngle = yaw;
-          const r = THREE.MathUtils.lerp(3.15, 2.65, ease) + Math.sin(p * Math.PI) * 0.62;
-          const camY = THREE.MathUtils.lerp(1.12, 1.06, ease) + Math.sin(p * Math.PI) * 0.52;
-          const lookX = THREE.MathUtils.lerp(this.koLoserX, this.koWinnerX, ease);
-          const lookY = THREE.MathUtils.lerp(0.54, 1.18, ease);
-          this.targetFov = THREE.MathUtils.lerp(28.5, 32.5, ease);
-          this.targetDynamicRoll = THREE.MathUtils.lerp(this.koDir * 0.09, -this.koDir * 0.025, ease);
-          this.orbitTarget.set(lookX, lookY, 0.08);
-          this.desiredPos.set(
-            lookX + Math.sin(yaw) * r,
-            camY,
-            this.orbitTarget.z + Math.cos(yaw) * r
-          );
-          this.desiredLook.copy(this.orbitTarget);
-        } else {
-          const post = t - 1.48;
-          const driftSpeed = this.koIsMatchOver ? 0.3 : 0.22;
-          this.koOrbitAngle += dt * (-this.koDir * driftSpeed);
-          const r = this.koIsMatchOver ? 2.75 + Math.sin(post * 0.8) * 0.14 : 2.62;
-          const camY = 1.08 + Math.sin(post * 0.9) * 0.1;
-          this.targetFov = 32.5;
-          this.targetDynamicRoll = THREE.MathUtils.lerp(this.targetDynamicRoll, 0, Math.min(1, dt * 4));
-          this.orbitTarget.set(this.koWinnerX, 1.16, 0.08);
-          this.desiredPos.set(
-            this.orbitTarget.x + Math.sin(this.koOrbitAngle) * r,
-            camY,
-            this.orbitTarget.z + Math.cos(this.koOrbitAngle) * r
-          );
-          this.desiredLook.copy(this.orbitTarget);
-        }
+        // STANDARD STREET CINEMA: Smooth crash-zoom -> 115° sweeping street arc -> heroic low-angle victory hold!
+        const yaw =
+          THREE.MathUtils.lerp(this.koDir * 0.68, -this.koDir * 0.52, panU) -
+          this.koDir * smoothDrift * (this.koIsMatchOver ? 0.24 : 0.16);
+        this.koOrbitAngle = yaw;
+
+        const r =
+          THREE.MathUtils.lerp(2.28, 2.68, impactSettle) +
+          arcBell * 0.72;
+        const camY =
+          THREE.MathUtils.lerp(0.9, 1.06, impactSettle) +
+          arcBell * 0.52 +
+          Math.sin(t * 0.9) * 0.05 * showcaseU;
+        const lookX = THREE.MathUtils.lerp(this.koLoserX, this.koWinnerX, panU);
+        const lookY = THREE.MathUtils.lerp(
+          THREE.MathUtils.lerp(0.92, 0.56, impactSettle),
+          1.16,
+          panU
+        );
+
+        this.targetFov =
+          THREE.MathUtils.lerp(24.5, 29.0, impactSettle) +
+          arcBell * 3.8 +
+          THREE.MathUtils.lerp(0, 3.2, showcaseU);
+        this.targetDynamicRoll =
+          THREE.MathUtils.lerp(this.koDir * 0.13, 0, panU);
+
+        this.orbitTarget.set(lookX, lookY, 0.08);
+        this.desiredPos.set(
+          lookX + Math.sin(yaw) * r,
+          Math.max(0.75, camY),
+          this.orbitTarget.z + Math.cos(yaw) * r
+        );
+        this.desiredLook.copy(this.orbitTarget);
       }
     } else {
       const horiz = Math.cos(this.orbitPitch) * this.orbitDistance;
@@ -491,17 +461,29 @@ export class CameraRig {
 
     const smooth =
       this.mode === 'locker' || this.mode === 'photo_mode'
-        ? 12
+        ? 12.5
         : this.mode === 'ko_replay'
-          ? 11.2
-          : 8.2;
-    this.currentPos.lerp(this.desiredPos, Math.min(1, dt * smooth));
-    this.currentLook.lerp(this.desiredLook, Math.min(1, dt * smooth));
+          ? 7.8
+          : 8.5;
+    const dampAlpha = 1 - Math.exp(-smooth * dt);
+    this.currentPos.lerp(this.desiredPos, dampAlpha);
+    this.currentLook.lerp(this.desiredLook, dampAlpha);
 
     const shake = this.trauma * this.trauma;
-    const sx = (Math.random() - 0.5) * 0.28 * shake;
-    const sy = (Math.random() - 0.5) * 0.22 * shake;
-    const sr = (Math.random() - 0.5) * 0.055 * shake;
+    let sx: number;
+    let sy: number;
+    let sr: number;
+    if (this.mode === 'ko_replay') {
+      // Silky cinema harmonic impact rumble instead of high-frequency random jitter!
+      const e = this.elapsed;
+      sx = (Math.sin(e * 33) * 0.65 + Math.sin(e * 51) * 0.35) * 0.14 * shake;
+      sy = (Math.cos(e * 29) * 0.65 + Math.sin(e * 47) * 0.35) * 0.11 * shake;
+      sr = Math.sin(e * 37) * 0.026 * shake;
+    } else {
+      sx = (Math.random() - 0.5) * 0.26 * shake;
+      sy = (Math.random() - 0.5) * 0.2 * shake;
+      sr = (Math.random() - 0.5) * 0.05 * shake;
+    }
 
     this.camera.position.set(this.currentPos.x + sx, this.currentPos.y + sy, this.currentPos.z);
     this.camera.lookAt(this.currentLook);

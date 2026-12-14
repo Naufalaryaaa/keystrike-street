@@ -70,7 +70,9 @@ export type FighterAnimState =
   | 'ko_skid'
   | 'victory'
   | 'victory_roar'
-  | 'victory_brush';
+  | 'victory_brush'
+  | 'victory_vip'
+  | 'victory_hero';
 
 export type FighterStance =
   | 'boxer'
@@ -102,7 +104,13 @@ export function isKoAnimState(state: FighterAnimState): boolean {
 }
 
 export function isVictoryAnimState(state: FighterAnimState): boolean {
-  return state === 'victory' || state === 'victory_roar' || state === 'victory_brush';
+  return (
+    state === 'victory' ||
+    state === 'victory_roar' ||
+    state === 'victory_brush' ||
+    state === 'victory_vip' ||
+    state === 'victory_hero'
+  );
 }
 
 export interface FighterAppearance {
@@ -956,6 +964,8 @@ export class FighterRig {
       victory: 2.2,
       victory_roar: 2.4,
       victory_brush: 2.4,
+      victory_vip: 3.0,
+      victory_hero: 3.0,
     };
     this.animDuration = duration ?? defaults[state];
 
@@ -2714,45 +2724,168 @@ export class FighterRig {
       }
 
       case 'victory': {
-        const lift = Math.min(1, t * 2.5);
-        targetHipY = this.restHipsPos.y + Math.sin(this.idleClock * 2.5) * 0.015;
-        spineRx = -0.08 * lift;
-        uaR = [-0.35, 0.9, 0.2];
-        faR = [-0.15, 0.98, 0.12];
-        uaL = [0.35, -0.88, 0.25];
-        faL = [0.22, -0.92, 0.3];
+        const p = Math.min(1, t * 1.9);
+        const lift = p * p * p * (p * (p * 6 - 15) + 10);
+        targetHipY = this.restHipsPos.y + Math.sin(this.idleClock * 2.4) * 0.015;
+        spineRx = -0.1 * lift;
+        headRx = -0.06 * lift;
+        uaR = [
+          THREE.MathUtils.lerp(-0.26, -0.34, lift),
+          THREE.MathUtils.lerp(-0.66, 0.92, lift),
+          THREE.MathUtils.lerp(0.7, 0.18, lift),
+        ];
+        faR = [
+          THREE.MathUtils.lerp(0.3, -0.14, lift),
+          THREE.MathUtils.lerp(0.85, 0.98, lift),
+          THREE.MathUtils.lerp(0.44, 0.12, lift),
+        ];
+        uaL = [
+          THREE.MathUtils.lerp(0.24, 0.36, lift),
+          THREE.MathUtils.lerp(-0.6, -0.86, lift),
+          THREE.MathUtils.lerp(0.76, 0.24, lift),
+        ];
+        faL = [
+          THREE.MathUtils.lerp(-0.26, 0.2, lift),
+          THREE.MathUtils.lerp(0.82, -0.92, lift),
+          THREE.MathUtils.lerp(0.52, 0.28, lift),
+        ];
         break;
       }
 
       case 'victory_roar': {
-        const lift = Math.min(1, t * 2.4);
-        const pulse = Math.sin(this.idleClock * 4.5) * 0.04;
-        targetHipY = this.restHipsPos.y + 0.03 * lift + pulse * 0.35;
+        const p = Math.min(1, t * 1.85);
+        const lift = p * p * p * (p * (p * 6 - 15) + 10);
+        const pulse = Math.sin(this.idleClock * 3.8) * 0.03 * lift;
+        targetHipY = this.restHipsPos.y + 0.03 * lift + pulse * 0.3;
         spineRx = -0.18 * lift;
         chestRx = -0.12 * lift;
-        headRx = -0.32 * lift;
-        uaR = [-0.62, 0.78 + pulse, 0.12];
-        faR = [-0.34, 0.94, 0.18];
-        uaL = [0.62, 0.78 + pulse, 0.12];
-        faL = [0.34, 0.94, 0.18];
-        thL = [0.22, -0.88, 0.38];
-        thR = [-0.22, -0.88, -0.38];
+        headRx = -0.3 * lift;
+        uaR = [
+          THREE.MathUtils.lerp(-0.26, -0.62, lift),
+          THREE.MathUtils.lerp(-0.66, 0.78 + pulse, lift),
+          THREE.MathUtils.lerp(0.7, 0.12, lift),
+        ];
+        faR = [
+          THREE.MathUtils.lerp(0.3, -0.34, lift),
+          THREE.MathUtils.lerp(0.85, 0.94, lift),
+          THREE.MathUtils.lerp(0.44, 0.18, lift),
+        ];
+        uaL = [
+          THREE.MathUtils.lerp(0.24, 0.62, lift),
+          THREE.MathUtils.lerp(-0.6, 0.78 + pulse, lift),
+          THREE.MathUtils.lerp(0.76, 0.12, lift),
+        ];
+        faL = [
+          THREE.MathUtils.lerp(-0.26, 0.34, lift),
+          THREE.MathUtils.lerp(0.82, 0.94, lift),
+          THREE.MathUtils.lerp(0.52, 0.18, lift),
+        ];
         break;
       }
 
       case 'victory_brush': {
-        const settle = Math.min(1, t * 2.2);
-        const flick = Math.sin(this.idleClock * 4.2) * 0.16;
+        const p = Math.min(1, t * 1.8);
+        const settle = p * p * p * (p * (p * 6 - 15) + 10);
+        const flick = Math.sin(this.idleClock * 3.6) * 0.14 * settle;
         targetHipY = this.restHipsPos.y + Math.sin(this.idleClock * 2.0) * 0.01;
-        hipsRy = 0.58 * settle;
+        hipsRy = 0.56 * settle;
         spineRx = -0.1 * settle;
-        spineRy = -0.25 * settle;
+        spineRy = -0.24 * settle;
         headRy = -0.32 * settle;
         headRx = -0.08 * settle;
-        uaL = [0.38, -0.88, 0.14];
-        faL = [-0.12, -0.78, 0.56];
-        uaR = [-0.32, -0.34, 0.86];
-        faR = [0.68 + flick, 0.62, 0.38];
+        uaL = [
+          THREE.MathUtils.lerp(0.24, 0.38, settle),
+          THREE.MathUtils.lerp(-0.6, -0.88, settle),
+          THREE.MathUtils.lerp(0.76, 0.14, settle),
+        ];
+        faL = [
+          THREE.MathUtils.lerp(-0.26, -0.12, settle),
+          THREE.MathUtils.lerp(0.82, -0.78, settle),
+          THREE.MathUtils.lerp(0.52, 0.56, settle),
+        ];
+        uaR = [
+          THREE.MathUtils.lerp(-0.26, -0.32, settle),
+          THREE.MathUtils.lerp(-0.66, -0.34, settle),
+          THREE.MathUtils.lerp(0.7, 0.86, settle),
+        ];
+        faR = [
+          THREE.MathUtils.lerp(0.3, 0.68 + flick, settle),
+          THREE.MathUtils.lerp(0.85, 0.62, settle),
+          THREE.MathUtils.lerp(0.44, 0.38, settle),
+        ];
+        break;
+      }
+
+      case 'victory_vip': {
+        // Regal Mythic VIP Power-Stance: broad chest expansion, slow martial-arts salute & imperial aura hover!
+        const p = Math.min(1, t * 1.55);
+        const ease = p * p * p * (p * (p * 6 - 15) + 10);
+        const breathe = Math.sin(this.idleClock * 2.6) * 0.025 * ease;
+        targetHipY = this.restHipsPos.y + 0.045 * ease + breathe * 0.4;
+        hipsRy = 0.32 * ease;
+        spineRx = -0.16 * ease;
+        chestRx = -0.1 * ease;
+        spineRy = -0.18 * ease;
+        headRy = -0.14 * ease;
+        headRx = -0.12 * ease;
+        // Right fist raised high with regal confidence, left palm open low in martial discipline
+        uaR = [
+          THREE.MathUtils.lerp(-0.26, -0.58, ease),
+          THREE.MathUtils.lerp(-0.66, 0.72 + breathe, ease),
+          THREE.MathUtils.lerp(0.7, 0.34, ease),
+        ];
+        faR = [
+          THREE.MathUtils.lerp(0.3, -0.18, ease),
+          THREE.MathUtils.lerp(0.85, 0.96, ease),
+          THREE.MathUtils.lerp(0.44, 0.22, ease),
+        ];
+        uaL = [
+          THREE.MathUtils.lerp(0.24, 0.72, ease),
+          THREE.MathUtils.lerp(-0.6, -0.42 + breathe * 0.5, ease),
+          THREE.MathUtils.lerp(0.76, 0.52, ease),
+        ];
+        faL = [
+          THREE.MathUtils.lerp(-0.26, 0.44, ease),
+          THREE.MathUtils.lerp(0.82, -0.24, ease),
+          THREE.MathUtils.lerp(0.52, 0.86, ease),
+        ];
+        break;
+      }
+
+      case 'victory_hero': {
+        // Iconic Blockbuster Superhero Pose: deep knee-charge dip -> explosive upward chest-out Hero Power Stance!
+        const dip = t < 0.22 ? Math.sin((t / 0.22) * Math.PI) : 0;
+        const p = Math.min(1, Math.max(0, (t - 0.12) / 0.52));
+        const ease = p * p * p * (p * (p * 6 - 15) + 10);
+        const hover = Math.sin(this.idleClock * 3.2) * 0.025 * ease;
+        targetHipY = this.restHipsPos.y - dip * 0.14 + 0.055 * ease + hover;
+        hipsRy = -0.28 * ease;
+        spineRx = dip * 0.22 - 0.18 * ease;
+        chestRx = -0.12 * ease;
+        spineRy = 0.22 * ease;
+        headRx = -0.15 * ease;
+        headRy = 0.08 * ease;
+        // Hero right arm punches skyward / repulsor-aimed forward-up, left arm clenched powerfully at hip-side!
+        uaR = [
+          THREE.MathUtils.lerp(-0.26, -0.42, ease),
+          THREE.MathUtils.lerp(-0.66, 0.88 + hover, ease),
+          THREE.MathUtils.lerp(0.7, 0.24, ease),
+        ];
+        faR = [
+          THREE.MathUtils.lerp(0.3, -0.12, ease),
+          THREE.MathUtils.lerp(0.85, 0.98, ease),
+          THREE.MathUtils.lerp(0.44, 0.16, ease),
+        ];
+        uaL = [
+          THREE.MathUtils.lerp(0.24, 0.68, ease),
+          THREE.MathUtils.lerp(-0.6, -0.68, ease),
+          THREE.MathUtils.lerp(0.76, -0.24, ease),
+        ];
+        faL = [
+          THREE.MathUtils.lerp(-0.26, 0.52, ease),
+          THREE.MathUtils.lerp(0.82, -0.78, ease),
+          THREE.MathUtils.lerp(0.52, 0.34, ease),
+        ];
         break;
       }
     }
@@ -2782,14 +2915,16 @@ export class FighterRig {
       this.animState === 'axe_kick' ||
       this.animState === 'ko_spin';
     const boneSpeed = isFastSpinMove
-      ? 28.0
+      ? 26.0
       : isStrike
-        ? 24.0
+        ? 22.0
         : isKo
-          ? 13.0
-          : this.animState === 'idle'
-            ? 15.5
-            : 16.0;
+          ? 11.5
+          : isVictory
+            ? 10.5
+            : this.animState === 'idle'
+              ? 14.5
+              : 15.0;
     const boneAlpha = 1 - Math.exp(-boneSpeed * dt);
 
     if (hipsBone) {
